@@ -189,6 +189,7 @@ public sealed class AdminFeature : IModFeature
                 "respec" => Grant(AdminAction.Respec, args, -1, sender),
                 "give" => Give(args, sender),
                 "giveall" => GiveAll(args, sender),
+                "guns" => Guns(args, sender),
                 "learnall" => Grant(AdminAction.LearnAllSpells, args, -1, sender),
                 "playtest" => Playtest(args, sender),
                 "mastery" => Mastery(args, sender),
@@ -222,6 +223,7 @@ public sealed class AdminFeature : IModFeature
         ("respec [player]", "refund every perk and spell"),
         ("give <item id | random[:rarity]> [level] [player]", "roll an item into the bag (rarity 0-3; level defaults to the target's)"),
         ("giveall <item type | all> [rarity 0-3] [player]", "one of every item of that type into the bag (cots list items shows types)"),
+        ("guns [rounds] [player]", "every game firearm plus its ammo (default 100 rounds of each)"),
         ("learnall [player]", "every spell unlocked for free, empty spell slots filled"),
         ("playtest [player]", "playtest setup: level 30, god mode, no cooldowns, infinite energy, every spell fully mastered, one of every weapon, every Legendary armor piece and arrows for the bows"),
         ("mastery <spell id | all> <0-5> [player]", "set spell mastery: its cost and cooldown cuts and upgrades"),
@@ -337,6 +339,13 @@ public sealed class AdminFeature : IModFeature
         // Without on/off it flips the local state; for another player "on" is the default.
         bool value = on ?? (player == null ? !current : true);
         return Send(new AdminGrant(action, value ? 1 : 0, ""), player, sender);
+    }
+
+    private static bool Guns(string[] args, BoltConnection? sender)
+    {
+        int rounds = 100;
+        if (args.Length > 0 && (!int.TryParse(args[0], out rounds) || rounds < 1)) return Reply(false, "guns [rounds] [player]");
+        return Send(new AdminGrant(AdminAction.GiveGuns, rounds, ""), args.Length > 1 ? args[1] : null, sender);
     }
 
     private static bool Give(string[] args, BoltConnection? sender)
