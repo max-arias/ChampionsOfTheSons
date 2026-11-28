@@ -3075,6 +3075,68 @@
       ]
     },
     {
+      "id": "perk.starfall_swift_descent",
+      "name": "Swift Descent",
+      "category": "mastery",
+      "cost": 1,
+      "levelReq": 60,
+      "stackable": false,
+      "x": 0.0,
+      "y": 0.0,
+      "unlockPath": [],
+      "requires": [],
+      "effects": [
+        {
+          "stat": "spell_starfall_fall_seconds",
+          "op": "add",
+          "value": -1.0
+        }
+      ]
+    },
+    {
+      "id": "perk.starfall_cinder_field",
+      "name": "Cinder Field",
+      "category": "mastery",
+      "cost": 1,
+      "levelReq": 60,
+      "stackable": false,
+      "x": 0.0,
+      "y": 0.0,
+      "unlockPath": [],
+      "requires": [],
+      "effects": [
+        {
+          "stat": "spell_starfall_burn_seconds",
+          "op": "add",
+          "value": 6.0
+        },
+        {
+          "stat": "spell_starfall_burn_radius_share",
+          "op": "add",
+          "value": 0.4
+        }
+      ]
+    },
+    {
+      "id": "perk.starfall_trailing_stars",
+      "name": "Trailing Stars",
+      "category": "mastery",
+      "cost": 1,
+      "levelReq": 60,
+      "stackable": false,
+      "x": 0.0,
+      "y": 0.0,
+      "unlockPath": [],
+      "requires": [],
+      "effects": [
+        {
+          "stat": "spell_starfall_shower",
+          "op": "add",
+          "value": 4.0
+        }
+      ]
+    },
+    {
       "id": "perk.target_practise",
       "legacyIndex": 218,
       "name": "Range Drills",

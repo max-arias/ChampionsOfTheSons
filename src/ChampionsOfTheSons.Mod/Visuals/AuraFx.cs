@@ -18,17 +18,18 @@ internal sealed class FlameRing
     private readonly GameObject? _engulf;
     private bool _placed;
 
-    public FlameRing(Color? color = null)
+    /// <param name="scale">Flame size times this (Starfall's burning ground is seen from afar).</param>
+    public FlameRing(Color? color = null, float scale = 1f)
     {
         _root = new GameObject("cots-flame-ring");
         for (int i = 0; i < Count; i++)
         {
-            var go = FxKit.Spawn(FxKit.Flame, Vector3.zero, Size(i), color ?? Violet, essential: true);
+            var go = FxKit.Spawn(FxKit.Flame, Vector3.zero, Size(i) * scale, color ?? Violet, essential: true);
             if (go == null) continue;
             go.transform.SetParent(_root.transform, true);
             _flames[i] = go;
         }
-        _engulf = FxKit.Spawn(FxKit.Flame, Vector3.zero, 1.6f, color ?? Violet, essential: true);
+        _engulf = FxKit.Spawn(FxKit.Flame, Vector3.zero, 1.6f * scale, color ?? Violet, essential: true);
         if (_engulf != null)
         {
             _engulf.transform.SetParent(_root.transform, true);
@@ -67,6 +68,12 @@ internal sealed class FlameRing
     public void Destroy()
     {
         if (_root != null) UnityEngine.Object.Destroy(_root);
+    }
+
+    /// <summary>A field that stays where it was placed: it lives and dies with <paramref name="owner"/> (Starfall's burning ground).</summary>
+    public void Attach(Transform owner)
+    {
+        if (_root != null) _root.transform.SetParent(owner, true);
     }
 
     /// <summary>Flames in the field (self-tests).</summary>

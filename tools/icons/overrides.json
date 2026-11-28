@@ -313,5 +313,9 @@
  "perk.overcharge": "power-lightning",
  "perk.exposure": "targeted",
  "perk.enchant_weapon": "flaming-claw",
- "perk.temple_of_protection": "bolt-shield"
+ "perk.temple_of_protection": "bolt-shield",
+ "spell.starfall": "burning-meteor",
+ "perk.starfall_swift_descent": "falling-star",
+ "perk.starfall_cinder_field": "burning-forest",
+ "perk.starfall_trailing_stars": "fragmented-meteor"
 }

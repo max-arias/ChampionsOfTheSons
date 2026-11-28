@@ -1220,6 +1220,44 @@
       "default": 0.0
     },
     {
+      "id": "spell_starfall_damage",
+      "kind": "add",
+      "default": 600.0,
+      "percent": true
+    },
+    {
+      "id": "spell_starfall_damage_scaling",
+      "kind": "add",
+      "default": 400.0,
+      "percent": true
+    },
+    {
+      "id": "spell_starfall_radius",
+      "kind": "add",
+      "default": 12.0
+    },
+    {
+      "id": "spell_starfall_fall_seconds",
+      "kind": "add",
+      "default": 3.0
+    },
+    {
+      "id": "spell_starfall_burn_seconds",
+      "kind": "add",
+      "default": 10.0
+    },
+    {
+      "id": "spell_starfall_burn_radius_share",
+      "kind": "add",
+      "default": 0.6
+    },
+    {
+      "id": "spell_starfall_shower",
+      "kind": "add",
+      "default": 0.0,
+      "integer": true
+    },
+    {
       "id": "spell_bia_spell_dm_mult",
       "legacyName": "spell_bia_SpellDmMult",
       "kind": "add",

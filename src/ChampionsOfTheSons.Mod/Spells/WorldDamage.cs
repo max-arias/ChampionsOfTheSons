@@ -187,6 +187,16 @@ internal static class WorldDamage
                     if (HitTree(tree, hit.Amount, pullTo ?? center, pullTo != null, now)) felled++;
                     continue;
                 }
+                // COS-220: a tree nobody has touched yet is a TreeSwapper (found in game: no TreeCutManager exists until a
+                // tree is first hit), so spells felled nothing but trees already chopped at. Same pool, the swapper's own fall.
+                var standing = c.GetComponentInParent<TreeSwapper>();
+                if (standing != null)
+                {
+                    if (!Seen.Add(standing.GetInstanceID()) || standing._isSwapped) continue;
+                    trees++;
+                    if (HitTree(standing.GetInstanceID(), standing.transform.position, standing.InstantCutForceFall, hit.Amount, pullTo ?? center, pullTo != null, now)) felled++;
+                    continue;
+                }
                 var breakable = c.GetComponentInParent<BreakableObject>();
                 if (breakable != null)
                 {
@@ -275,18 +285,19 @@ internal static class WorldDamage
     }
 
     /// <summary>Spell damage on one tree: its pool goes down, and at zero the tree falls. True when it fell.</summary>
-    private static bool HitTree(TreeCutManager tree, double amount, Vector3 point, bool toward, float now)
+    private static bool HitTree(TreeCutManager tree, double amount, Vector3 point, bool toward, float now) =>
+        HitTree(tree.GetInstanceID(), tree.transform.position, tree.InstantCutForceFall, amount, point, toward, now);
+
+    private static bool HitTree(int id, Vector3 at, Action<Vector3> fall, double amount, Vector3 point, bool toward, float now)
     {
-        int id = tree.GetInstanceID();
         double left = TreePools.TryGetValue(id, out var pool) && now - pool.Time <= WorldDamageRules.TreeForgetSeconds ? pool.Left : WorldDamageRules.TreeHealth;
         if (left <= 0) return false; // already felled by a spell
         var (after, fell) = WorldDamageRules.TreeHit(left, amount);
         TreePools[id] = (after, fell ? float.MaxValue : now);
         if (!fell) return false;
-        var at = tree.transform.position;
         var dir = toward ? point - at : at - point;
         dir.y = 0;
-        tree.InstantCutForceFall(dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector3.forward);
+        fall(dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector3.forward);
         World.WorldXpFeature.PaySpellFelledTree(at);
         return true;
     }

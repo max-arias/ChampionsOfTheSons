@@ -18,7 +18,9 @@ internal static class SpellFx
     /// </summary>
     public enum Look { Auto, Burst, Ring, Dome, Orb, Bubble, BlackHole, Snow, Gas, Glyph, Flame, SunFlare, BallLightning,
         // Appended only: the value travels in the co-op cast message.
-        HitFire, HitIce, HitArcane, HitStone }
+        HitFire, HitIce, HitArcane, HitStone,
+        // COS-220 Starfall: the ground mark, the falling meteor, its impact, the burning ground left behind.
+        StarMark, Starfall, StarImpact, StarBurn }
 
     private sealed class Item
     {
@@ -81,6 +83,7 @@ internal static class SpellFx
         if (look == Look.Auto)
             look = seconds <= BurstSeconds && follow == null ? Look.Burst : follow != null ? Look.Bubble : radius <= 1f ? Look.Orb : Look.Bubble;
         var go = Fx(look, pos, radius, color, seconds, follow) ?? Make(PrimitiveType.Sphere, pos, Vector3.one * radius * 2, color, seconds, follow);
+        StarfallFx.Drawn(look, pos, radius, seconds);
         return Record(go, FxKind.Sphere, look, pos, radius, 0, color, seconds, follow != null, Vector3.zero);
     }
 
@@ -89,6 +92,7 @@ internal static class SpellFx
     {
         if (look == Look.Auto) look = seconds <= BurstSeconds ? Look.Burst : Look.Ring;
         var go = Fx(look, pos, radius, color, seconds, follow) ?? Make(PrimitiveType.Cylinder, pos, new Vector3(radius * 2, 0.04f, radius * 2), color, seconds, follow);
+        StarfallFx.Drawn(look, pos, radius, seconds);
         return Record(go, FxKind.Disc, look, pos, radius, 0, color, seconds, follow != null, Vector3.zero);
     }
 
@@ -226,6 +230,31 @@ internal static class SpellFx
                     var beam = FxKit.Spawn(FxKit.Beam, pos, new Vector3(radius * 0.4f, 60, radius * 0.4f), color);
                     beam?.transform.SetParent(go.transform, true);
                     FxKit.AddLight(go, color, radius + 10, 200, essential: true, offset: Vector3.up * 4);
+                }
+                break;
+            // Starfall (COS-220). Each falls back to an older prefab until the bundle carries its own.
+            case Look.StarMark:
+                go = FxKit.Spawn(FxKit.StarMark, pos, radius, color, essential: true) ?? FxKit.Spawn(FxKit.Glyph, pos, radius, color, essential: true);
+                break;
+            case Look.Starfall:
+                go = FxKit.Spawn(FxKit.Starfall, pos, radius, color, essential: true) ?? FxKit.Spawn(FxKit.Orb, pos, radius, color);
+                // The meteor lights the ground it is about to hit.
+                if (go != null) FxKit.AddLight(go, new Color(1f, 0.6f, 0.3f), 40 + radius * 20, 600, essential: true);
+                break;
+            case Look.StarImpact:
+                go = FxKit.Spawn(FxKit.StarImpact, pos, radius, color, essential: true) ?? FxKit.Spawn(FxKit.HitFire, pos, radius, color);
+                if (go != null) FxKit.AddLight(go, new Color(1f, 0.7f, 0.4f), radius * 3 + 10, 400, essential: true, offset: Vector3.up * 2);
+                seconds = Mathf.Max(seconds, 2.5f); // smoke and debris outlive the flash
+                break;
+            case Look.StarBurn:
+                go = FxKit.Spawn(FxKit.StarScorch, pos, radius, color, essential: true) ?? FxKit.Spawn(FxKit.Ring, pos, radius, color);
+                if (go != null)
+                {
+                    // Flames standing on the ground all over the field (the Black Flame field, in fire colours).
+                    var field = new FlameRing(color, 2f);
+                    field.Update(pos, radius);
+                    field.Attach(go.transform);
+                    FxKit.AddLight(go, color, radius + 6, 60, offset: Vector3.up * 1.5f);
                 }
                 break;
             default:

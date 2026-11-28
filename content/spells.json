@@ -350,6 +350,20 @@
       "levelReq": 30,
       "energyCost": 120.0,
       "cooldown": 45.0
+    },
+    {
+      "id": "spell.starfall",
+      "name": "Starfall",
+      "levelReq": 60,
+      "energyCost": 600.0,
+      "cooldown": 360.0,
+      "castOnRelease": true,
+      "aim": "sphere",
+      "mastery": [
+        "perk.starfall_swift_descent",
+        "perk.starfall_cinder_field",
+        "perk.starfall_trailing_stars"
+      ]
     }
   ]
 }

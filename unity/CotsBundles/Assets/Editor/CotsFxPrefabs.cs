@@ -118,6 +118,248 @@ public static class CotsFxPrefabs
         TierShimmer();
         TierPower();
         LootBeam();
+        StarMark();
+        Starfall();
+        StarImpact();
+        StarScorch();
+    }
+
+    // ---- Starfall (COS-220): the ground mark, the meteor, its impact and the scorched, burning ground ----
+
+    /// <summary>Fx_StarMark, radius 1 (the mod draws it small): a pulsing ember glow under a turning rune ring, with motes rising.</summary>
+    private static void StarMark()
+    {
+        var go = new GameObject("Fx_StarMark");
+        CotsGen.Child(go, "glow", _disc, CotsGen.Fx("FxStarMarkGlow", SoftDot(), Color.white, 2.2f, pulse: 2.5f), pos: new Vector3(0, 0.04f, 0));
+        var ring = Particles(Sub(go, "sigil"), CotsGen.Fx("FxStarMarkSigil", _glyph, Color.white, 2.5f));
+        ring.GetComponent<ParticleSystemRenderer>().alignment = ParticleSystemRenderSpace.Local;
+        Steady(ring, 0.8f, 2.5f, 2f);
+        Spin(ring, 90);
+        FadeInOut(ring);
+        ring.transform.localPosition = new Vector3(0, 0.06f, 0);
+        ring.transform.localEulerAngles = new Vector3(90, 0, 0);
+        var motes = Particles(Sub(go, "motes"), CotsGen.Fx("FxStarMarkMotes", SoftDot(), Color.white, 3f));
+        Steady(motes, 14, 0.9f, 0.09f);
+        var ms = motes.shape;
+        ms.enabled = true;
+        ms.shapeType = ParticleSystemShapeType.Circle;
+        ms.radius = 0.7f;
+        ms.rotation = new Vector3(90, 0, 0);
+        Velocity(motes, new Vector3(0, 1.6f, 0));
+        FadeOut(motes);
+        CotsGen.SavePrefab(go);
+    }
+
+    /// <summary>
+    /// Fx_Starfall, the meteor, radius 1 = its glowing head (fire colours are authored here; the mod tints it a hot near-white,
+    /// and the brightness is far above 1 so it still reads white-hot under the dark sky grade): a white-hot core in an orange corona, and behind it in world
+    /// space a long tail of fire, dark smoke and shed embers (emitted per metre flown, so the tail is as dense at any speed).
+    /// </summary>
+    private static void Starfall()
+    {
+        var go = new GameObject("Fx_Starfall");
+        var core = Particles(Sub(go, "core"), CotsGen.Fx("FxStarCore", SoftDot(), Color.white, 30f));
+        Steady(core, 12, 0.2f, 2.2f);
+        FadeInOut(core);
+        var corona = Particles(Sub(go, "corona"), CotsGen.Fx("FxStarCorona", SoftDot(), new Color(1f, 0.6f, 0.25f, 1f), 6f));
+        Steady(corona, 24, 0.3f, 4.5f);
+        { var m = corona.main; m.startSize = new ParticleSystem.MinMaxCurve(3.5f, 5f); }
+        FadeInOut(corona);
+
+        var fire = Tail(Sub(go, "fire"), CotsGen.Fx("FxStarTailFire", _smoke, new Color(1f, 0.5f, 0.15f, 1f), 6f), perMetre: 0.7f, life: 0.9f, size: 2.6f, max: 140);
+        Shrink(fire);
+        FadeOut(fire);
+
+        var smoke = Tail(Sub(go, "smoke"), CotsGen.Fx("FxStarTailSmoke", _smoke, new Color(0.22f, 0.2f, 0.2f, 0.55f), 1, additive: false), perMetre: 0.25f, life: 2.6f, size: 3.2f, max: 110);
+        { var m = smoke.main; m.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2); }
+        Grow(smoke, 0.5f);
+        FadeInOut(smoke);
+
+        var embers = Tail(Sub(go, "embers"), CotsGen.Fx("FxStarTailEmbers", SoftDot(), new Color(1f, 0.6f, 0.2f, 1f), 8f), perMetre: 0.9f, life: 1.3f, size: 0.22f, max: 200,
+            ParticleSystemRenderMode.Stretch);
+        {
+            var m = embers.main;
+            m.startSpeed = new ParticleSystem.MinMaxCurve(2f, 7f);
+            m.startSize = new ParticleSystem.MinMaxCurve(0.1f, 0.28f);
+            m.gravityModifier = 0.6f;
+            var sh = embers.shape;
+            sh.enabled = true;
+            sh.shapeType = ParticleSystemShapeType.Sphere;
+            sh.radius = 0.8f;
+            embers.GetComponent<ParticleSystemRenderer>().velocityScale = 0.05f;
+        }
+        FadeOut(embers);
+        CotsGen.SavePrefab(go);
+    }
+
+    /// <summary>A world-space tail layer: particles left behind per metre the effect moves.</summary>
+    private static ParticleSystem Tail(GameObject host, Material mat, float perMetre, float life, float size, int max,
+        ParticleSystemRenderMode mode = ParticleSystemRenderMode.Billboard)
+    {
+        var ps = Particles(host, mat, mode);
+        var m = ps.main;
+        m.simulationSpace = ParticleSystemSimulationSpace.World;
+        m.startLifetime = life;
+        m.startSpeed = 0;
+        m.startSize = size;
+        m.maxParticles = max;
+        var em = ps.emission;
+        em.rateOverTime = 0;
+        em.rateOverDistance = perMetre;
+        return ps;
+    }
+
+    /// <summary>Particles start at <paramref name="from"/> of their size and reach it at the end of their life.</summary>
+    private static void Grow(ParticleSystem ps, float from)
+    {
+        var s = ps.sizeOverLifetime;
+        s.enabled = true;
+        s.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, from, 0, 2 * (1 - from)), new Keyframe(1, 1, 0, 0)));
+    }
+
+    /// <summary>
+    /// Fx_StarImpact, one shot, radius 1 = the blast radius: a white flash, a fireball rolling up from the middle, a shock
+    /// ring racing along the ground to the edge, glowing debris thrown high, a ring of dust and a column of smoke.
+    /// </summary>
+    private static void StarImpact()
+    {
+        var go = new GameObject("Fx_StarImpact");
+        var flash = Particles(Sub(go, "flash"), CotsGen.Fx("FxStarFlash", SoftDot(), Color.white, 14f));
+        OneShot(flash, 1, 0.3f);
+        { var m = flash.main; m.startSize = 2.6f; }
+        flash.transform.localPosition = new Vector3(0, 0.15f, 0);
+        FadeOut(flash);
+
+        var ball = Particles(Sub(go, "fireball"), CotsGen.Fx("FxStarFireball", _smoke, new Color(1f, 0.55f, 0.18f, 1f), 7f));
+        OneShot(ball, 16, 1.3f);
+        {
+            var m = ball.main;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.3f);
+            m.startSpeed = new ParticleSystem.MinMaxCurve(0.25f, 0.7f);
+            m.startSize = new ParticleSystem.MinMaxCurve(0.55f, 0.95f);
+            m.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
+            var sh = ball.shape;
+            sh.enabled = true;
+            sh.shapeType = ParticleSystemShapeType.Hemisphere;
+            sh.radius = 0.2f;
+            sh.rotation = new Vector3(-90, 0, 0);
+        }
+        Drag(ball, 2.5f);
+        Grow(ball, 0.45f);
+        FadeOut(ball);
+
+        var wave = Particles(Sub(go, "wave"), CotsGen.Fx("FxStarWave", _ring, new Color(1f, 0.7f, 0.35f, 1f), 6f), ParticleSystemRenderMode.HorizontalBillboard);
+        OneShot(wave, 1, 0.7f);
+        { var m = wave.main; m.startSize = 2.1f; }
+        Grow(wave, 0.08f);
+        wave.transform.localPosition = new Vector3(0, 0.03f, 0);
+        FadeOut(wave);
+
+        var debris = Particles(Sub(go, "debris"), CotsGen.Fx("FxStarDebris", SoftDot(), new Color(1f, 0.6f, 0.2f, 1f), 8f), ParticleSystemRenderMode.Stretch);
+        OneShot(debris, 70, 1.9f);
+        {
+            var m = debris.main;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 1.9f);
+            m.startSpeed = new ParticleSystem.MinMaxCurve(0.5f, 1.5f);
+            m.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.035f);
+            m.gravityModifier = 1.2f;
+            var sh = debris.shape;
+            sh.enabled = true;
+            sh.shapeType = ParticleSystemShapeType.Cone;
+            sh.angle = 55;
+            sh.radius = 0.12f;
+            sh.rotation = new Vector3(-90, 0, 0);
+            debris.GetComponent<ParticleSystemRenderer>().velocityScale = 0.06f;
+        }
+        FadeOut(debris);
+
+        var dust = Particles(Sub(go, "dust"), CotsGen.Fx("FxStarDust", _smoke, new Color(0.32f, 0.27f, 0.22f, 0.5f), 1, additive: false));
+        OneShot(dust, 28, 2.4f);
+        {
+            var m = dust.main;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 2.4f);
+            m.startSpeed = new ParticleSystem.MinMaxCurve(0.6f, 0.95f);
+            m.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.6f);
+            m.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
+            var sh = dust.shape;
+            sh.enabled = true;
+            sh.shapeType = ParticleSystemShapeType.Circle;
+            sh.radius = 0.3f;
+            sh.radiusThickness = 0;
+            sh.rotation = new Vector3(90, 0, 0);
+        }
+        dust.transform.localPosition = new Vector3(0, 0.08f, 0);
+        Drag(dust, 1.6f);
+        Grow(dust, 0.5f);
+        FadeOut(dust);
+
+        var plume = Particles(Sub(go, "plume"), CotsGen.Fx("FxStarPlume", _smoke, new Color(0.2f, 0.18f, 0.17f, 0.6f), 1, additive: false));
+        {
+            var m = plume.main;
+            m.loop = false;
+            m.duration = 0.7f;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(1.8f, 2.5f);
+            m.startSpeed = 0;
+            m.startSize = new ParticleSystem.MinMaxCurve(0.4f, 0.7f);
+            m.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
+            m.maxParticles = 24;
+            var em = plume.emission;
+            em.rateOverTime = 24;
+            var sh = plume.shape;
+            sh.enabled = true;
+            sh.shapeType = ParticleSystemShapeType.Circle;
+            sh.radius = 0.25f;
+            sh.rotation = new Vector3(90, 0, 0);
+        }
+        Velocity(plume, new Vector3(0, 0.45f, 0));
+        Grow(plume, 0.5f);
+        FadeInOut(plume);
+        CotsGen.SavePrefab(go);
+    }
+
+    /// <summary>
+    /// Fx_StarScorch, radius 1 = the burning ground's radius: a blackened, uneven patch with a dull glow, embers lifting off
+    /// it and smoke drifting up. The mod stands flames on it (the same flames as the Black Flame field).
+    /// </summary>
+    private static void StarScorch()
+    {
+        var go = new GameObject("Fx_StarScorch");
+        var scorch = CotsGen.Tex("FxScorch", 256, (u, v) =>
+        {
+            float r = Dist(u, v);
+            float edge = 0.6f + 0.38f * CotsGen.Fbm(u, v, 4, 13);
+            return White(Mathf.Clamp01(1 - CotsGen.Smooth(edge * 0.75f, edge, r)));
+        });
+        CotsGen.Child(go, "scorch", _disc, CotsGen.Fx("FxStarScorchMark", scorch, new Color(0.04f, 0.03f, 0.03f, 0.85f), 1, additive: false), pos: new Vector3(0, 0.05f, 0));
+        CotsGen.Child(go, "glow", _disc, CotsGen.Fx("FxStarScorchGlow", SoftDot(), Color.white, 0.55f, pulse: 0.6f), pos: new Vector3(0, 0.07f, 0), scale: Vector3.one * 0.9f);
+        var embers = Particles(Sub(go, "embers"), CotsGen.Fx("FxStarScorchEmbers", SoftDot(), Color.white, 3.5f));
+        Steady(embers, 34, 1.7f, 0.012f);
+        {
+            var m = embers.main;
+            m.startSize = new ParticleSystem.MinMaxCurve(0.007f, 0.016f);
+            var sh = embers.shape;
+            sh.enabled = true;
+            sh.shapeType = ParticleSystemShapeType.Circle;
+            sh.radius = 0.95f;
+            sh.rotation = new Vector3(90, 0, 0);
+        }
+        Velocity(embers, new Vector3(0, 0.22f, 0));
+        FadeOut(embers);
+        var smoke = Particles(Sub(go, "smoke"), CotsGen.Fx("FxStarScorchSmoke", _smoke, new Color(0.2f, 0.18f, 0.17f, 0.4f), 1, additive: false));
+        Steady(smoke, 5, 3.6f, 0.55f);
+        {
+            var m = smoke.main;
+            m.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
+            var sh = smoke.shape;
+            sh.enabled = true;
+            sh.shapeType = ParticleSystemShapeType.Circle;
+            sh.radius = 0.7f;
+            sh.rotation = new Vector3(90, 0, 0);
+        }
+        Velocity(smoke, new Vector3(0, 0.3f, 0));
+        Grow(smoke, 0.5f);
+        FadeInOut(smoke);
+        CotsGen.SavePrefab(go);
     }
 
     // ---- ground drops (COS-96, Max 2026-11-21: a glow pool, a beam and rising sparks, sized by rarity) ----

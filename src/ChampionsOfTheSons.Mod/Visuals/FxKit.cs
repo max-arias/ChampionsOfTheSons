@@ -16,11 +16,13 @@ internal static class FxKit
         Glyph = "Fx_Glyph", Gas = "Fx_Gas", BallLightning = "Fx_BallLightning",
         // COS-211: hits by kind of magic and the self-buff aura (from the effect packs).
         HitFire = "Fx_HitFire", HitIce = "Fx_HitIce", HitArcane = "Fx_HitArcane", HitStone = "Fx_HitStone", AuraBuff = "Fx_AuraBuff",
-        Bolt = "Fx_Bolt", HitLightning = "Fx_HitLightning";
+        Bolt = "Fx_Bolt", HitLightning = "Fx_HitLightning",
+        // COS-220: Starfall's ground mark, meteor, impact and scorched ground.
+        StarMark = "Fx_StarMark", Starfall = "Fx_Starfall", StarImpact = "Fx_StarImpact", StarScorch = "Fx_StarScorch";
 
     /// <summary>Every effect prefab name (self-tests, the frame-cost check).</summary>
     public static readonly string[] All = { Ring, Burst, Orb, Bubble, Dome, Column, BlackHole, Snow, Portal, Beam, Chain, Flame, Glyph, Gas, BallLightning,
-        HitFire, HitIce, HitArcane, HitStone, AuraBuff, Bolt, HitLightning };
+        HitFire, HitIce, HitArcane, HitStone, AuraBuff, Bolt, HitLightning, StarMark, Starfall, StarImpact, StarScorch };
 
     /// <summary>Effects that only decorate (hand flames, hand glyphs): hidden under "reduce heavy effects".</summary>
     private static readonly HashSet<string> Decorative = new() { Flame, Glyph };

@@ -39,10 +39,12 @@ public sealed class VisualsFeature : IModFeature
         {
             PlayerStateFx.Clear();
             ScreenFx.Clear();
+            SkyFx.Clear();
             return;
         }
         PlayerStateFx.Update();
         ScreenFx.Update(Time.unscaledDeltaTime);
+        SkyFx.Update(Time.unscaledDeltaTime);
         FrameMeter.Sample(Time.unscaledDeltaTime);
     }
 

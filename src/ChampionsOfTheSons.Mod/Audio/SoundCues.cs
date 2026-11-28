@@ -15,6 +15,7 @@ public static class SoundCues
         ["spell.black_flame"] = "cast_fire",
         ["spell.sun_flare"] = "cast_fire",
         ["spell.cataclysm"] = "cast_fire",
+        ["spell.starfall"] = "cast_fire",
         ["spell.snap_freeze"] = "cast_ice",
         ["spell.snow_storm"] = "cast_ice",
         ["spell.ball_lightning"] = "cast_lightning",
