@@ -9,7 +9,7 @@ namespace ChampionsOfTheSons.Mod.Visuals;
 
 /// <summary>
 /// Bundled visuals (COS-63, COS-102): the "reduce heavy effects" setting, effects for the player's toggles and long buffs
-/// (Black Flame and Multishot at the hand, Berserk and Golden Skin at the feet), and the self-tests that show every drop
+/// (Black Flame and Multishot at the hand, Golden Skin at the feet), and the self-tests that show every drop
 /// model and effect on screen and measure the frame cost of many effects.
 /// </summary>
 public sealed class VisualsFeature : IModFeature

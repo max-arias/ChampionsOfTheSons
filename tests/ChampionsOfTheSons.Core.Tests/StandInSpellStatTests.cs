@@ -12,7 +12,6 @@ public class StandInSpellStatTests
             { "id": "debuff_resistance", "kind": "add", "default": 0 },
             { "id": "perk_multishot_projectile_count", "kind": "add", "default": 1, "integer": true },
             { "id": "perk_multishot_damage_pennalty", "kind": "mult", "default": 0.75 },
-            { "id": "spell_snowstorm_max_charge", "kind": "add", "default": 10 },
             """;
         var stats = TestContent.PlayerStats.Replace("{ \"playerStats\": [", "{ \"playerStats\": [" + extra);
         var s = new StatSheet(TestContent.Create(new() { ["player_stats.json"] = stats }));
@@ -37,12 +36,5 @@ public class StandInSpellStatTests
         Assert.Equal(3, SpellTuning.MultishotShots(perk));
         Assert.Equal(1, SpellTuning.MultishotCopyDamage(perk, 0), 6);
         Assert.Equal(0.5625, SpellTuning.MultishotCopyDamage(perk, 2), 6);
-    }
-
-    [Fact]
-    public void Snow_storm_grows_with_max_charge()
-    {
-        Assert.Equal(1, SpellTuning.SnowStormScale(Sheet()), 6);
-        Assert.Equal(1.5, SpellTuning.SnowStormScale(Sheet(new StatModifier("spell_snowstorm_max_charge", EffectOp.Add, 5))), 6);
     }
 }

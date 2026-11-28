@@ -88,7 +88,7 @@ internal sealed class ActionBar
     {
         var health = TheForest.Utils.LocalPlayer.Vitals?.Health;
         if (health == null) return;
-        double shield = SpellWorld.Shield.Amount + Followups.FollowupsFeature.Shield.Amount;
+        double shield = Followups.FollowupsFeature.Shield.Amount;
         string text = VitalsLine(health._currentValue, health.GetMax(), shield);
         if (text == _vitalsShown) return;
         _vitalsShown = text;

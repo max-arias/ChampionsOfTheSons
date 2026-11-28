@@ -40,7 +40,6 @@ internal static class PerkHooksSelfTest
         SelfTest.Add(5f, "perk hooks: stamina on hit", StaminaOnHit);
         SelfTest.Add(6f, "perk hooks: infinity", Infinity);
         SelfTest.Add(7f, "perk hooks: blink items", BlinkItems);
-        SelfTest.Add(8f, "perk hooks: frenzy and war cry items", BuffItems);
         SelfTest.Add(9f, "perk hooks: flashlight and landing", Utility);
         SelfTest.Add(10f, "perk hooks: black hole pull immunity", PullImmunity);
         SelfTest.Add(22f, "perk hooks: warmth", Warmth);
@@ -160,10 +159,10 @@ internal static class PerkHooksSelfTest
     {
         var spells = Pc.Spells;
         var saved = spells.Loadout.ToArray();
-        spells.Equip(0, "spell.bash");
-        spells.Equip(1, "spell.war_cry");
+        spells.Equip(0, "spell.firebolt");
+        spells.Equip(1, "spell.golden_skin");
         spells.Tick(1e6, Pc.Stats); // both ready
-        spells.TryCast(1, double.MaxValue, Pc.Stats, out _); // War Cry cooling down
+        spells.TryCast(1, double.MaxValue, Pc.Stats, out _); // Golden Skin cooling down
         spells.Tick(5, Pc.Stats);
         double before = spells.CooldownProgress(1);
         Stats(new StatModifier(PerkStatIds.Infinity, EffectOp.Enable, 1));
@@ -183,14 +182,6 @@ internal static class PerkHooksSelfTest
         var to = _target.transform.position + LocalPlayer.Transform.forward * 0.5f;
         SpellCaster.BlinkItems(from, to);
         SelfTest.Check("perk hooks: Blink strikes enemies passed through and explodes at the exit", SpellCaster.BlinkStruck >= 2, SpellCaster.BlinkStruck.ToString());
-        Stats();
-    }
-
-    private static void BuffItems()
-    {
-        Stats(new StatModifier(PerkStatIds.FrenzyCrit, EffectOp.Add, 0.05));
-        var mods = SpellTuning.Frenzy(Pc.Stats, 0);
-        SelfTest.Check("perk hooks: Frenzy item adds crit while active", mods.Any(m => m.Stat == StatIds.CritChance && Math.Abs(m.Value - 0.05) < 1e-9));
         Stats();
     }
 

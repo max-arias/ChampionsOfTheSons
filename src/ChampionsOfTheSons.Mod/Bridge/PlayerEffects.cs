@@ -49,7 +49,7 @@ public static class PlayerEffects
         Buffs.Apply(PlayerDebuffs.Poison, source ?? $"p{++_poisonSerial}", seconds, perSecond);
     }
 
-    /// <summary>Purge: ends every debuff it can (stun, root, silence, poisons, slows, corruption: dispel level 2).</summary>
+    /// <summary>Ends every debuff a cleanse can (stun, root, silence, poisons, slows, corruption: dispel level 2).</summary>
     public static void ClearDebuffs() => Buffs.Dispel(2);
 
     public static void Heal(double amount)

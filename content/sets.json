@@ -1,57 +1,6 @@
 {
   "sets": [
     {
-      "id": "set.akagi",
-      "name": "Whiteout Regalia",
-      "bonuses": [
-        {
-          "pieces": 1,
-          "perPiece": true,
-          "effects": [
-            {
-              "stat": "spell_snowstorm_damage_mult",
-              "op": "add",
-              "value": 0.5
-            }
-          ]
-        },
-        {
-          "pieces": 2,
-          "effects": [
-            {
-              "stat": "spell_snowstorm_pull_enemies_in",
-              "op": "enable"
-            }
-          ]
-        },
-        {
-          "pieces": 3,
-          "effects": [
-            {
-              "stat": "spell_snowstorm_max_charge",
-              "op": "add",
-              "value": 10.0
-            }
-          ]
-        },
-        {
-          "pieces": 4,
-          "effects": [
-            {
-              "stat": "spell_snowstorm_hit_delay",
-              "op": "mult",
-              "value": 0.5
-            },
-            {
-              "stat": "spell_snowstorm_damage_mult",
-              "op": "add",
-              "value": 3.0
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "set.berserk",
       "name": "Blood Oath",
       "bonuses": [
@@ -68,16 +17,6 @@
               "stat": "attack_stamina_cost",
               "op": "mult",
               "value": 0.5
-            }
-          ]
-        },
-        {
-          "pieces": 3,
-          "effects": [
-            {
-              "stat": "spell_berserk_duration",
-              "op": "add",
-              "value": 15.0
             }
           ]
         },
@@ -150,15 +89,6 @@
         {
           "pieces": 5,
           "effects": [
-            {
-              "stat": "spell_cataclysm_arcane",
-              "op": "enable"
-            },
-            {
-              "stat": "spell_cataclysm_radius",
-              "op": "add",
-              "value": 3.0
-            },
             {
               "stat": "spell_blackhole_radius",
               "op": "add",

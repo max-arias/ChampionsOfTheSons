@@ -9,7 +9,7 @@ namespace ChampionsOfTheSons.Mod.PerkHooks;
 
 /// <summary>
 /// Game side of the perks that react to the world every frame (COS-87): Light the Way (flashlight data), Momentum Transfer and
-/// Bunny Hopping (landing burst), and the autocast Sustain Shield. Rules and numbers are in Core (<see cref="PerkRules"/>).
+/// Bunny Hopping (landing burst). Rules and numbers are in Core (<see cref="PerkRules"/>).
 /// </summary>
 public sealed class PerkHooksFeature : IModFeature
 {
@@ -19,9 +19,6 @@ public sealed class PerkHooksFeature : IModFeature
     private static float _scan;
     private static bool _wasGrounded = true;
     private static float _airTime;
-
-    /// <summary>The shield is running because of the autocast perk, not a cast.</summary>
-    public static bool ShieldAutocasting { get; private set; }
 
     /// <summary>Last applied flashlight factors (self-test).</summary>
     public static (double Intensity, double Drain) AppliedLight { get; private set; } = (1, 1);
@@ -38,7 +35,6 @@ public sealed class PerkHooksFeature : IModFeature
         OwnLights.Clear();
         _lightSearch = 0;
         ShotTracker.Reset();
-        ShieldAutocasting = false;
         _wasGrounded = true;
         _airTime = 0;
     }
@@ -49,7 +45,6 @@ public sealed class PerkHooksFeature : IModFeature
         try
         {
             Landing(dt);
-            AutocastShield(dt);
             _scan -= dt;
             if (_scan <= 0)
             {
@@ -90,26 +85,6 @@ public sealed class PerkHooksFeature : IModFeature
     {
         var (mult, seconds) = PerkRules.LandingBoost(Pc.Stats);
         if (seconds > 0) SpellWorld.Buffs.Apply("perk.momentum", seconds, SpellTuning.Speed(mult));
-    }
-
-    // ---------------------------------------------------------------- autocast shield
-
-    private static void AutocastShield(float dt)
-    {
-        bool equipped = Pc.Spells.Loadout.Contains("spell.sustain_shield");
-        bool manual = SpellRunning("spell.sustain_shield");
-        bool want = equipped && !manual && PerkRules.ShieldAutocasts(Pc.Stats, SpellCaster.Energy, SpellCaster.MaxEnergy);
-        if (want)
-        {
-            SpellWorld.Shield.Channeling = true;
-            ShieldAutocasting = true;
-            SpellCaster.Spend(PerkRules.AutocastUpkeep * dt);
-        }
-        else if (ShieldAutocasting)
-        {
-            ShieldAutocasting = false;
-            if (!manual) SpellWorld.Shield.Channeling = false;
-        }
     }
 
     // ---------------------------------------------------------------- Light the Way

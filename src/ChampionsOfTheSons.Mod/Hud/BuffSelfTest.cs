@@ -32,7 +32,7 @@ internal static class BuffSelfTest
                 shown.Contains(PlayerDebuffs.Poison) && shown.Contains(PlayerDebuffs.MoveSlow) && shown.Contains(PlayerDebuffs.StunImmune), string.Join(",", shown));
             TestKit.Screenshot("buffs-01-hud-row");
             PlayerEffects.ClearDebuffs();
-            SelfTest.Check("buffs: Purge clears the debuffs, keeps the immunity",
+            SelfTest.Check("buffs: a cleanse clears the debuffs, keeps the immunity",
                 !PlayerDebuffs.Buffs.Has(PlayerDebuffs.Poison) && !PlayerDebuffs.Buffs.Has(PlayerDebuffs.Silence) && PlayerDebuffs.Buffs.Has(PlayerDebuffs.StunImmune));
             PlayerEffects.Reset();
             LocalPlayer.Vitals?.Health.SetCurrentValue(LocalPlayer.Vitals.Health.GetMax());

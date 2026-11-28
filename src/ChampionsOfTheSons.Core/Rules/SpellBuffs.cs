@@ -1,7 +1,7 @@
 namespace ChampionsOfTheSons.Core.Rules;
 
 /// <summary>
-/// Timed stat buffs from spells (War Cry, Berserk, Golden Skin...). Each buff is one stat-sheet source named
+/// Timed stat buffs from spells (Golden Skin...). Each buff is one stat-sheet source named
 /// "spell.&lt;id&gt;", so removing it restores the stats exactly; casting it again refreshes the duration.
 /// </summary>
 public sealed class SpellBuffs

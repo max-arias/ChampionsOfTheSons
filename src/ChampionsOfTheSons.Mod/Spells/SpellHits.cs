@@ -13,14 +13,12 @@ using static ChampionsOfTheSons.Mod.Spells.SpellWorld;
 namespace ChampionsOfTheSons.Mod.Spells;
 
 /// <summary>
-/// The spells that buff the player's own attacks (COS-84; since COS-171 only these, every other spell acts without a weapon hit):
-/// Frenzy, Focus, Multishot and Parry's stored counter bonus. <see cref="Modify"/> sits in the damage hook's pipeline (<c>EnemyPatches</c>)
+/// The spell that changes the player's own attacks (COS-84; since COS-171 only this one, every other spell acts without a weapon hit):
+/// Multishot. <see cref="Modify"/> sits in the damage hook's pipeline (<c>EnemyPatches</c>)
 /// and changes a hit before it lands; <see cref="AfterHit"/> runs when it has. Self-tests drive the same two calls the hook makes.
 /// </summary>
 internal static class SpellHits
 {
-    public static readonly StoredBonus Focus = new(), ParryBonus = new();
-    private static readonly RepeatTracker Repeat = new();
     private static readonly Queue<int> VolleyFalloff = new();
     private static double _volleyLeft;
 
@@ -38,63 +36,29 @@ internal static class SpellHits
 
     public static void Tick(float dt)
     {
-        Focus.Tick(dt);
-        ParryBonus.Tick(dt);
         if (_volleyLeft > 0 && (_volleyLeft -= dt) <= 0) VolleyFalloff.Clear();
     }
 
     public static void Reset()
     {
-        Focus.Clear();
-        ParryBonus.Clear();
-        Repeat.Reset();
         VolleyFalloff.Clear();
         _volleyLeft = 0;
     }
 
     // ---------------------------------------------------------------- the hit pipeline
 
-    /// <summary>A real weapon hit of the local player is about to land: the stored and stacking bonuses change its damage.</summary>
+    /// <summary>A real weapon hit of the local player is about to land: a Multishot arrow takes its falloff.</summary>
     public static OutgoingHit Modify(EnemyRuntime enemy, WeaponClass weapon, RangedShot? shot, bool head, OutgoingHit hit)
     {
         if (Striking || weapon is not (WeaponClass.Melee or WeaponClass.Ranged)) return hit;
         var s = Stats;
         bool melee = weapon == WeaponClass.Melee;
         double amount = hit.Amount;
-        bool crit = hit.Crit;
 
         // Multishot: each arrow of the volley takes its place in the falloff (arrows land in the order they were queued).
         if (!melee && VolleyFalloff.Count > 0) amount *= SpellTuning.MultishotCopyDamage(s, VolleyFalloff.Dequeue());
 
-        // Frenzy: every attack is a stack; Repeat Offender adds flat damage for repeated hits on one target.
-        if (Slotted("spell.frenzy"))
-        {
-            if (Frenzy.Active) amount += SpellTuning.FuryDamage(s, melee, Repeat.Hit(enemy));
-            else Repeat.Hit(enemy);
-            Frenzy.OnAttack(s);
-            Buffs.Apply("frenzy", SpellTuning.FrenzyStackSeconds, SpellTuning.Frenzy(s, Frenzy.Stacks));
-        }
-
-        // Focus: the shot spends what the last one stored, then stores its own by where it hit.
-        if (!melee && Slotted("spell.focus"))
-        {
-            if (Focus.Take() is double stored) amount *= 1 + stored;
-            Focus.Store(SpellTuning.FocusBonus(s, head), SpellTuning.FocusStoredSeconds);
-            if (head)
-            {
-                if (enemy.IsActive) enemy.Combat.ApplySlow("spell.focus", S("spell_focus_slow_amount"), S("spell_focus_slow_duration"));
-            }
-            else
-            {
-                Buffs.Apply("focus_haste", S("spell_focus_on_atk_speed_duration") > 0 ? S("spell_focus_on_atk_speed_duration") : SpellTuning.FocusDuration,
-                    new[] { new StatModifier(StatIds.AttackSpeed, EffectOp.Mult, Math.Max(1, s.Get("spell_focus_on_atk_speed"))) });
-            }
-        }
-
-        // Parry's counter strike waits for the next melee hit.
-        if (melee && ParryBonus.Take() is double counter) amount *= counter;
-
-        return hit with { Amount = amount, Crit = crit };
+        return hit with { Amount = amount };
     }
 
     /// <summary>The hit that went through <see cref="Modify"/> landed. Nothing rides a landed hit since COS-171; kept so the hook and

@@ -10,7 +10,7 @@ namespace ChampionsOfTheSons.Mod.Spells;
 
 /// <summary>
 /// COS-26 in-game checks: every spell besides Blink is cast and its effect measured (damage dealt, debuff applied, buff in the stat sheet,
-/// zone/projectile/portal/shield/parry behaviour). The headless game runs at time scale 0 with spawned enemies dormant, so the tests
+/// zone/projectile/portal behaviour). The headless game runs at time scale 0 with spawned enemies dormant, so the tests
 /// switch enemies on, place them where the spell will reach and step the spell world and enemy time themselves.
 /// </summary>
 internal static class Spells2SelfTest
@@ -165,112 +165,11 @@ internal static class Spells2SelfTest
             string.Join(", ", ModContent.Db.Spells.Keys.Where(k => !SpellCaster.IsImplemented(k))));
 
         // ---- player buffs
-        Case("war cry", () =>
-        {
-            double dmg = Stat(StatIds.AllDamage), atk = Stat(StatIds.AttackSpeed);
-            if (!Ok("spell.war_cry")) return;
-            SelfTest.Check("spells2: War Cry raises damage and attack speed", Stat(StatIds.AllDamage) > dmg * 1.19 && Stat(StatIds.AttackSpeed) > atk * 1.19,
-                $"damage {dmg:0.##}->{Stat(StatIds.AllDamage):0.##}, attack speed {atk:0.##}->{Stat(StatIds.AttackSpeed):0.##}");
-            Advance(SpellTuning.WarCryDuration + 1);
-            SelfTest.Check("spells2: War Cry ends", Math.Abs(Stat(StatIds.AllDamage) - dmg) < 1e-6);
-        });
-        Case("berserk", () =>
-        {
-            double dmg = Stat(StatIds.AllDamage), move = Stat(StatIds.MovementSpeed);
-            if (!Ok("spell.berserk")) return;
-            SelfTest.Check("spells2: Berserk raises damage and movement speed", Stat(StatIds.AllDamage) > dmg * 1.29 && Stat(StatIds.MovementSpeed) > move * 1.34,
-                $"damage {Stat(StatIds.AllDamage):0.##}, move {Stat(StatIds.MovementSpeed):0.##}");
-            Advance(31);
-            SelfTest.Check("spells2: Berserk ends", Math.Abs(Stat(StatIds.MovementSpeed) - move) < 1e-6);
-        });
         Case("golden skin", () =>
         {
             double armor = Stat(StatIds.Armor);
             if (!Ok("spell.golden_skin")) return;
             SelfTest.Check("spells2: Golden Skin adds armor", Stat(StatIds.Armor) >= armor + SpellTuning.GoldenSkinArmor - 0.5, $"armor {armor:0}->{Stat(StatIds.Armor):0}");
-        });
-        Case("focus", () =>
-        {
-            var foe = Put(Foe(), OnRay(8));
-            if (!Ok("spell.focus")) return;
-            SelfTest.Check("spells2: Focus speeds attacks up", Stat(StatIds.AttackSpeed) >= 1.29, $"{Stat(StatIds.AttackSpeed):0.##}");
-            // Passive (COS-84): the spell sits in the loadout, so a real shot stores a bonus for the next one and a body shot hastens the player.
-            PerkHooks.ShotTracker.RecordKind(RangedKind.Bow);
-            TestKit.Hit(foe, 5f, ImpactType.Projectile);
-            SelfTest.Check("spells2: Focus: a body shot stores a bonus and gives attack speed", SpellHits.Focus.Has && SpellWorld.Buffs.Has("focus_haste"),
-                $"stored {SpellHits.Focus.Value:0.##}");
-            TestKit.Hit(foe, 5f, ImpactType.Projectile);
-            SelfTest.Check("spells2: Focus: the next shot spends the stored bonus and stores its own", SpellHits.Focus.Has && Math.Abs(SpellHits.Focus.Value - SpellTuning.FocusBonus(Pc.Stats, false)) < 1e-6);
-        });
-        Case("frenzy", () =>
-        {
-            var foe = Put(Foe(), OnRay(8));
-            if (!Ok("spell.frenzy")) return;
-            double dmg = Stat(StatIds.AllDamage);
-            // Passive (COS-84): real attacks stack while the spell is in the loadout.
-            for (int i = 0; i < 3; i++) TestKit.Hit(foe, 1f);
-            SelfTest.Check("spells2: Frenzy stacks on hits", SpellWorld.Frenzy.Stacks >= 3 && Stat(StatIds.AllDamage) > dmg * 1.2,
-                $"stacks {SpellWorld.Frenzy.Stacks}, damage ×{Stat(StatIds.AllDamage) / dmg:0.###}");
-            Advance(SpellTuning.FrenzyStackSeconds + 1);
-            SelfTest.Check("spells2: Frenzy stacks end", SpellWorld.Frenzy.Stacks == 0 && Math.Abs(Stat(StatIds.AllDamage) - dmg) < 1e-6);
-            // Active: the cast spends the stacks for energy regeneration.
-            for (int i = 0; i < 3; i++) TestKit.Hit(foe, 1f);
-            CastSpell("spell.frenzy");
-            SelfTest.Check("spells2: casting Frenzy spends the stacks for energy regeneration", SpellWorld.Frenzy.Stacks == 0 && SpellWorld.Buffs.Has("frenzy_burst") && Math.Abs(Stat(StatIds.AllDamage) - dmg) < 1e-6);
-        });
-        Case("taunt", () =>
-        {
-            // Aimed (COS-84): enemies within the radius of the aim point, not of the caster.
-            var foe = Put(Foe(), SpellWorld.AimGround((float)SpellTuning.TauntAimRange) + Vector3.up + Flat(SpellWorld.Eye.right) * 20);
-            double armor = Stat(StatIds.Armor);
-            if (!Ok("spell.taunt")) return;
-            Advance(0.2f);
-            var rt = Rt(foe)!;
-            SelfTest.Check("spells2: Taunt sends enemies rushing and hardens the player", rt.Combat.SpeedMultiplier > 1.9 && Stat(StatIds.Armor) > armor + 90,
-                $"enemy speed ×{rt.Combat.SpeedMultiplier:0.##}, armor {Stat(StatIds.Armor):0}");
-        });
-        Case("purge", () =>
-        {
-            PlayerEffects.AddPoison(5, 10);
-            PlayerEffects.Stun(5);
-            SelfTest.Check("spells2: player is poisoned and stunned first", PlayerEffects.PoisonCount > 0 && PlayerEffects.Stunned);
-            if (!Ok("spell.purge")) return;
-            SelfTest.Check("spells2: Purge cleanses poison and stun", PlayerEffects.PoisonCount == 0 && !PlayerEffects.Stunned);
-        });
-
-        // ---- parry and shield (incoming damage)
-        Case("parry", () =>
-        {
-            var foe = Put(Foe(), LocalPlayer.Transform.position + Flat(SpellWorld.Eye.forward) * 2 + Vector3.up);
-            var far = Put(Foe(), LocalPlayer.Transform.position + Flat(SpellWorld.Eye.forward) * 12 + Vector3.up);
-            float hpBefore = Hp(foe), farBefore = Hp(far);
-            var health = LocalPlayer.Vitals.Health;
-            health.SetCurrentValue(health.GetMax() * 0.5f);
-            float playerBefore = health._currentValue;
-            // COS-171: the cast itself strikes; no blow, block or weapon needed.
-            if (!Ok("spell.parry")) return;
-            SelfTest.Check("spells2: Parry strikes around the player when cast", Hp(foe) < hpBefore, $"{hpBefore:0.#} -> {Hp(foe):0.#}");
-            SelfTest.Check("spells2: Parry leaves enemies out of range alone", Math.Abs(Hp(far) - farBefore) < 0.01, $"{farBefore:0.#} -> {Hp(far):0.#}");
-            SelfTest.Check("spells2: Parry heals, buffs and gives stun immunity",
-                health._currentValue > playerBefore + 5 && SpellWorld.Buffs.Has("parry") && PlayerDebuffs.Buffs.Has(PlayerDebuffs.StunImmune), $"health {health._currentValue:0.#}");
-            float healed = health._currentValue;
-            LocalPlayer.Stats.Hit(20f);
-            SelfTest.Check("spells2: Parry negates the next blow", health._currentValue >= healed - 0.01f, $"{healed:0.#} -> {health._currentValue:0.#}");
-            float after = health._currentValue;
-            LocalPlayer.Stats.Hit(20f);
-            SelfTest.Check("spells2: only one blow is negated", health._currentValue < after - 1, $"{after:0.#} -> {health._currentValue:0.#}");
-        });
-        Case("sustain shield", () =>
-        {
-            if (!Ok("spell.sustain_shield")) return;
-            SelfTest.Check("spells2: shield is channeled", Pc.Spells.IsActive(0));
-            double energy = SpellCaster.Energy;
-            Advance(3);
-            SelfTest.Check("spells2: shield fills while channeled", SpellWorld.Shield.Amount > 1, $"{SpellWorld.Shield.Amount:0.##}");
-            SelfTest.Check("spells2: upkeep drains energy", SpellCaster.Energy < energy - 100, $"{energy:0} -> {SpellCaster.Energy:0}");
-            float soaked = SpellPatches.Incoming(10);
-            SelfTest.Check("spells2: shield soaks incoming damage", soaked < 10, $"10 -> {soaked:0.##}");
-            SelfTest.Check("spells2: second cast switches it off", SpellCaster.Cast(0) == SpellCastOutcome.Stopped && !SpellWorld.Shield.Channeling && !Pc.Spells.IsActive(0));
         });
 
         // ---- zones
@@ -300,16 +199,6 @@ internal static class Spells2SelfTest
             Pc.Stats.RemoveSource("test.dome");
             SelfTest.Check("spells2: Healing Dome ends", SpellWorld.ZoneCount == 0);
         });
-        Case("sun flare", () =>
-        {
-            var at = SpellWorld.AimGround(30);
-            var foe = Put(Foe(), at + Vector3.up);
-            float before = Hp(foe);
-            if (!Ok("spell.sun_flare")) return;
-            Advance(1.2f);
-            var rt = Rt(foe)!;
-            SelfTest.Check("spells2: Sun Flare burns and slows what stands in it", Hp(foe) < before && rt.Combat.SpeedMultiplier < 0.6, $"hp {before:0.#}->{Hp(foe):0.#}, speed ×{rt.Combat.SpeedMultiplier:0.##}");
-        });
         Case("black hole", () =>
         {
             var center = SpellWorld.AimGround(40) + Vector3.up * 1.5f;
@@ -322,25 +211,6 @@ internal static class Spells2SelfTest
             float d1 = Dist(foe, center);
             SelfTest.Check("spells2: Black Hole damages", Hp(foe) < before, $"{before:0.#} -> {Hp(foe):0.#}");
             SelfTest.Check("spells2: Black Hole pulls enemies in", d1 < d0 - 2, $"{d0:0.##} m -> {d1:0.##} m");
-        });
-        Case("cataclysm", () =>
-        {
-            var at = SpellWorld.AimGround(50);
-            var foe = Put(Foe(), at + Vector3.up);
-            float before = Hp(foe);
-            if (!Ok("spell.cataclysm")) return;
-            Advance(2);
-            SelfTest.Check("spells2: Cataclysm damages over time", Hp(foe) < before, $"{before:0.#} -> {Hp(foe):0.#}");
-        });
-        Case("snow storm", () =>
-        {
-            var at = SpellWorld.AimGround(30);
-            var foe = Put(Foe(), at + Vector3.up);
-            float before = Hp(foe);
-            if (!Ok("spell.snow_storm")) return;
-            Advance(1.5f);
-            var rt = Rt(foe)!;
-            SelfTest.Check("spells2: Snow Storm damages and slows", Hp(foe) < before && rt.Combat.SpeedMultiplier < 0.9, $"hp {before:0.#}->{Hp(foe):0.#}, speed ×{rt.Combat.SpeedMultiplier:0.##}");
         });
         Case("ball lightning", () =>
         {
@@ -403,23 +273,6 @@ internal static class Spells2SelfTest
             if (!Ok("spell.wide_reach")) return;
             SelfTest.Check("spells2: Wide Reach is a pickup and deals no damage (COS-85)", Math.Abs(Hp(foe) - before) < 0.01, $"{before:0.#} -> {Hp(foe):0.#}");
         });
-        Case("bash", () =>
-        {
-            var foe = Put(Foe(), LocalPlayer.Transform.position + Flat(SpellWorld.Eye.forward) * 2.5f + Vector3.up);
-            float before = Hp(foe);
-            float d0 = Vector3.Distance(Rt(foe)!.Actor!.transform.position, LocalPlayer.Transform.position);
-            if (!Ok("spell.bash")) return;
-            var rt = Rt(foe)!;
-            Advance(0.2f);
-            float d1 = Vector3.Distance(rt.Actor!.transform.position, LocalPlayer.Transform.position);
-            SelfTest.Check("spells2: Bash damages, weakens and slows", Hp(foe) < before && rt.Combat.HasWeaken && rt.Combat.HasSlow, $"{before:0.#} -> {Hp(foe):0.#}");
-            SelfTest.Check("spells2: Bash knocks the enemy back", d1 > d0 + 1, $"{d0:0.##} m -> {d1:0.##} m");
-            // COS-171: Bash has no passive on weapon hits any more.
-            var other = Put(Foe(), LocalPlayer.Transform.position + Flat(SpellWorld.Eye.forward) * 6 + Vector3.up);
-            TestKit.Hit(other, 5f);
-            var rt2 = Rt(other)!;
-            SelfTest.Check("spells2: a melee hit with Bash slotted does not weaken or slow", !rt2.Combat.HasWeaken && !rt2.Combat.HasSlow);
-        });
         Case("snap freeze", () =>
         {
             var foe = Put(Foe(), LocalPlayer.Transform.position + Flat(SpellWorld.Eye.forward) * 8 + Vector3.up);
@@ -428,15 +281,6 @@ internal static class Spells2SelfTest
             Advance(0.2f);
             var rt = Rt(foe)!;
             SelfTest.Check("spells2: Snap Freeze damages and freezes", Hp(foe) < before && rt.Combat.SpeedMultiplier < 0.3, $"hp {before:0.#}->{Hp(foe):0.#}, speed ×{rt.Combat.SpeedMultiplier:0.##}");
-        });
-        Case("roaring cheeks", () =>
-        {
-            var foe = Put(Foe(), LocalPlayer.Transform.position + Flat(SpellWorld.Eye.forward) * 10 + Vector3.up);
-            float before = Hp(foe);
-            if (!Ok("spell.roaring_cheeks")) return;
-            Advance(0.2f);
-            var rt = Rt(foe)!;
-            SelfTest.Check("spells2: Roaring Cheeks damages and slows", Hp(foe) < before && rt.Combat.SpeedMultiplier < 0.9, $"hp {before:0.#}->{Hp(foe):0.#}, speed ×{rt.Combat.SpeedMultiplier:0.##}");
         });
 
         // ---- projectiles
@@ -456,16 +300,6 @@ internal static class Spells2SelfTest
             Advance(0.6f);
             SelfTest.Check("spells2: Firebolt hits and sets the target burning", Hp(foe) < before && Rt(foe)!.Combat.DotCount > 0, $"{before:0.#} -> {Hp(foe):0.#}, dots {Rt(foe)!.Combat.DotCount}");
         });
-        Case("magic arrow", () =>
-        {
-            var foe = Put(Foe(), OnRay(25));
-            var behind = Put(Foe(), OnRay(45));
-            float before = Hp(foe), beforeBehind = Hp(behind);
-            if (!Ok("spell.magic_arrow")) return;
-            Advance(0.8f);
-            SelfTest.Check("spells2: Magic Arrow hits", Hp(foe) < before, $"{before:0.#} -> {Hp(foe):0.#}");
-            SelfTest.Check("spells2: Magic Arrow pierces on to the enemy behind", Hp(behind) < beforeBehind, $"{beforeBehind:0.#} -> {Hp(behind):0.#}");
-        });
         Case("seeking arrow", () =>
         {
             // COS-171: its own homing bolt, off to the side of the view (it turns to find the target).
@@ -477,17 +311,6 @@ internal static class Spells2SelfTest
             SelfTest.Check("spells2: Seeking Arrow fires its own bolt", SpellWorld.BoltCount == 1);
             Advance(1.5f);
             SelfTest.Check("spells2: the seeking bolt finds the target, hurts and slows it", Hp(foe) < before && Rt(foe)!.Combat.HasSlow, $"{before:0.#} -> {Hp(foe):0.#}");
-        });
-        Case("blood infused arrow", () =>
-        {
-            var foe = Put(Foe(), OnRay(15));
-            var health = LocalPlayer.Vitals.Health;
-            float before = Hp(foe);
-            if (!Ok("spell.blood_infused_arrow")) return;
-            SelfTest.Check("spells2: Blood Infused Arrow costs health", health._currentValue < health.GetMax() * 0.6f, $"{health._currentValue:0.#} / {health.GetMax():0.#}");
-            SelfTest.Check("spells2: it fires its own bolt", SpellWorld.BoltCount >= 1);
-            Advance(0.6f);
-            SelfTest.Check("spells2: the blood bolt hits hard", Hp(foe) < before - 50, $"{before:0.#} -> {Hp(foe):0.#}");
         });
 
         cam.rotation = camPitch;
@@ -514,7 +337,7 @@ internal static class Spells2SelfTest
             int before = SpellFx.LiveCount, roots = LeftoverRoots();
             foreach (var id in ModContent.Db.Spells.Keys.Where(SpellCaster.IsImplemented).OrderBy(i => i, StringComparer.Ordinal))
             {
-                if (id is "spell.flicker_strike" or "spell.sustain_shield") continue; // a run with targets / a held channel
+                if (id is "spell.flicker_strike") continue; // a run with targets
                 CastSpell(id);
                 for (int s = 0; s < SpellBook.Slots; s++)
                     if (Pc.Spells.IsActive(s)) { Pc.Spells.Stop(s); SpellEffects.Stopped(s); } // toggles off again
@@ -537,7 +360,7 @@ internal static class Spells2SelfTest
             SelfTest.Check("spells2: each arrow that lands takes its place in the volley", SpellHits.VolleyPending == 1, $"{SpellHits.VolleyPending} left");
         });
 
-        SelfTest.Check("spells2: casts raised the cast event", _castEvents >= 20, _castEvents.ToString());
+        SelfTest.Check("spells2: casts raised the cast event", _castEvents >= 15, _castEvents.ToString());
         Pc.Stats.SetSource("spell_level", new[] { new StatModifier(StatIds.SpellBaseScale, EffectOp.Mult, SpellTuning.SpellLevelScale(Pc.Progress.Level)) });
         SpellWorld.Reset();
     }

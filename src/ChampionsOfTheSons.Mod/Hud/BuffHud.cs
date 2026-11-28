@@ -75,7 +75,7 @@ internal sealed class BuffHud
                 cell.Shown = id;
                 IconView.Show(cell.Icon, icon);
             }
-            // COS-213: a short buff that something keeps renewing (standing in a Healing Dome or Sun Flare) shows no countdown
+            // COS-213: a short buff that something keeps renewing (standing in a Healing Dome) shows no countdown
             // and does not blink: its timer would jump between the same two values for as long as the player stays.
             _seen.TryGetValue(id, out var seen);
             if (left > seen.Left + 0.05 && left <= 2.5 && seen.Left > 0) seen.SteadyUntil = _pulse + 1.5f;

@@ -1,7 +1,7 @@
 namespace ChampionsOfTheSons.Core.Rules;
 
 /// <summary>
-/// The player's fire stats on every burn the player sets (COS-148): Black Flame, Parry ignite, Firebolt's burn and the
+/// The player's fire stats on every burn the player sets (COS-148): Black Flame, Firebolt's burn and the
 /// Ashglow Greatbow. The item and perk text is the spec: "burn N% longer" and "burn damage ticks N% faster" (the same
 /// damage per tick, more ticks, so more damage per second).
 /// </summary>

@@ -353,7 +353,7 @@ public sealed class CoopExtras : IModFeature
         }
     }
 
-    /// <summary>Team spells (COS-23): the caster's War Cry, Purge, Healing Dome and Sun Flare reach teammates within the radius.</summary>
+    /// <summary>Team spells (COS-23): the caster's Healing Dome reaches teammates inside it.</summary>
     public static void SendTeamSpell(string spellId, Vector3 origin, float radius, float seconds, double amount, double amount2 = 0)
     {
         if (!CoopSession.Active || (CoopSession.IsClient && !CoopFeature.Accepted)) return;

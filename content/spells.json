@@ -49,32 +49,6 @@
       ]
     },
     {
-      "id": "spell.sun_flare",
-      "legacyId": 4,
-      "name": "Sun Flare",
-      "levelReq": 10,
-      "energyCost": 100.0,
-      "cooldown": 70.0,
-      "castOnRelease": true,
-      "aim": "sphere",
-      "mastery": [
-        "perk.wrath_of_the_sun"
-      ]
-    },
-    {
-      "id": "spell.sustain_shield",
-      "legacyId": 5,
-      "name": "Sustain Shield",
-      "levelReq": 8,
-      "energyCost": 50.0,
-      "cooldown": 0.0,
-      "channeled": true,
-      "mastery": [
-        "perk.autocast_shield",
-        "perk.shield_endurance"
-      ]
-    },
-    {
       "id": "spell.wide_reach",
       "legacyId": 6,
       "name": "Wide Reach",
@@ -98,17 +72,6 @@
       ]
     },
     {
-      "id": "spell.war_cry",
-      "legacyId": 8,
-      "name": "War Cry",
-      "levelReq": 14,
-      "energyCost": 85.0,
-      "cooldown": 180.0,
-      "mastery": [
-        "perk.empowered_war_cry"
-      ]
-    },
-    {
       "id": "spell.portal",
       "legacyId": 9,
       "name": "Portal",
@@ -117,23 +80,6 @@
       "cooldown": 60.0,
       "castOnRelease": true,
       "aim": "line"
-    },
-    {
-      "id": "spell.magic_arrow",
-      "legacyId": 10,
-      "name": "Magic Arrow",
-      "levelReq": 27,
-      "energyCost": 100.0,
-      "cooldown": 20.0,
-      "castOnRelease": true,
-      "aim": "sphere",
-      "mastery": [
-        "perk.exposure",
-        "perk.magic_arrow_devastation",
-        "perk.disabler",
-        "perk.magic_binding",
-        "perk.endless_stream"
-      ]
     },
     {
       "id": "spell.multishot",
@@ -160,35 +106,12 @@
       ]
     },
     {
-      "id": "spell.purge",
-      "legacyId": 13,
-      "name": "Purge",
-      "levelReq": 7,
-      "energyCost": 40.0,
-      "cooldown": 16.0,
-      "mastery": [
-        "perk.closing_wounds"
-      ]
-    },
-    {
       "id": "spell.snap_freeze",
       "legacyId": 14,
       "name": "Snap Freeze",
       "levelReq": 20,
       "energyCost": 220.0,
       "cooldown": 40.0
-    },
-    {
-      "id": "spell.berserk",
-      "legacyId": 15,
-      "name": "Berserk",
-      "levelReq": 25,
-      "energyCost": 10.0,
-      "cooldown": 200.0,
-      "mastery": [
-        "perk.pound_of_flesh",
-        "perk.sudden_rampage"
-      ]
     },
     {
       "id": "spell.ball_lightning",
@@ -202,33 +125,6 @@
         "perk.storm_season",
         "perk.endless_storm",
         "perk.storm_of_the_century"
-      ]
-    },
-    {
-      "id": "spell.bash",
-      "legacyId": 17,
-      "name": "Bash",
-      "levelReq": 17,
-      "energyCost": 25.0,
-      "cooldown": 25.0,
-      "mastery": [
-        "perk.concussive_bash",
-        "perk.lucky_bashes",
-        "perk.skull_basher",
-        "perk.skull_basher_ii"
-      ]
-    },
-    {
-      "id": "spell.frenzy",
-      "legacyId": 18,
-      "name": "Frenzy",
-      "levelReq": 1,
-      "energyCost": 0.0,
-      "cooldown": 40.0,
-      "mastery": [
-        "perk.frenzy_haste",
-        "perk.mania",
-        "perk.fury_swipes"
       ]
     },
     {
@@ -246,82 +142,6 @@
       ]
     },
     {
-      "id": "spell.focus",
-      "legacyId": 20,
-      "name": "Focus",
-      "levelReq": 4,
-      "energyCost": 40.0,
-      "cooldown": 20.0,
-      "mastery": [
-        "perk.focus_perfection",
-        "perk.focus_quickscope",
-        "perk.focus_quickerscope",
-        "perk.focus_cripple"
-      ]
-    },
-    {
-      "id": "spell.parry",
-      "legacyId": 21,
-      "name": "Parry",
-      "levelReq": 8,
-      "energyCost": 35.0,
-      "cooldown": 60.0,
-      "mastery": [
-        "perk.counter_strike",
-        "perk.flame_guard",
-        "perk.full_counter",
-        "perk.parry_range",
-        "perk.instant_riposte",
-        "perk.parry_mastery"
-      ]
-    },
-    {
-      "id": "spell.cataclysm",
-      "legacyId": 22,
-      "name": "Cataclysm",
-      "levelReq": 50,
-      "energyCost": 500.0,
-      "cooldown": 300.0,
-      "castOnRelease": true,
-      "aim": "sphere"
-    },
-    {
-      "id": "spell.blood_infused_arrow",
-      "legacyId": 23,
-      "name": "Blood Infused Arrow",
-      "levelReq": 11,
-      "energyCost": 75.0,
-      "cooldown": 8.0,
-      "mastery": [
-        "perk.arcane_blood",
-        "perk.near_death_arrow",
-        "perk.concussive_shot",
-        "perk.critical_infusion"
-      ]
-    },
-    {
-      "id": "spell.roaring_cheeks",
-      "legacyId": 24,
-      "name": "Roaring Cheeks",
-      "levelReq": 55,
-      "energyCost": 400.0,
-      "cooldown": 360.0
-    },
-    {
-      "id": "spell.taunt",
-      "legacyId": 25,
-      "name": "Taunt",
-      "levelReq": 9,
-      "energyCost": 40.0,
-      "cooldown": 45.0,
-      "castOnRelease": true,
-      "aim": "sphere",
-      "mastery": [
-        "perk.falter",
-        "perk.line_up"
-      ]
-    },
-    {
       "id": "spell.firebolt",
       "legacyId": 26,
       "name": "Firebolt",
@@ -333,16 +153,6 @@
         "perk.firebolt_upgrade_2",
         "perk.firebolt_cost_reduction"
       ]
-    },
-    {
-      "id": "spell.snow_storm",
-      "legacyId": 27,
-      "name": "Snow Storm",
-      "levelReq": 9,
-      "energyCost": 120.0,
-      "cooldown": 20.0,
-      "castOnRelease": true,
-      "aim": "sphere"
     },
     {
       "id": "spell.flicker_strike",

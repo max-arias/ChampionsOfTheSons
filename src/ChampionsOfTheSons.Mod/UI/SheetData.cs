@@ -65,9 +65,9 @@ internal static class SheetData
             tipArg: Num(energyFlat, 1));
         Row("energy_on_hit", "Energy on hit", Num(s.Get(StatIds.EnergyOnHit), 1),
             "Energy you get back every time one of your hits lands (melee hits also give stamina back).");
-        double shield = Spells.SpellWorld.Shield.Amount + Followups.FollowupsFeature.Shield.Amount;
+        double shield = Followups.FollowupsFeature.Shield.Amount;
         Row("shield", "Shield", Int(shield),
-            "Absorbs damage before your health: Sustain Shield while channeled and the dodge shield from perks.");
+            "Absorbs damage before your health: the dodge shield from perks.");
 
         Header("offense", "Offense");
         Row("melee_damage", "Melee damage", Mult(Derived.MeleeMultiplier(s)),

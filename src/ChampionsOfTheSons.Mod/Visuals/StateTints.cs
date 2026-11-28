@@ -12,7 +12,7 @@ namespace ChampionsOfTheSons.Mod.Visuals;
 /// <summary>
 /// COS-106. Enemy state tints: a Shielding enemy turns dark while its shield is up, an Undead enemy green after it came back.
 /// The host decides (it runs the enemies) and sends each change to clients (<see cref="EnemyState"/>). Player states others
-/// see: Black Flame and Multishot at the hand, Berserk and Golden Skin at the feet, sent by each player (<see cref="PlayerStateNet"/>)
+/// see: Black Flame and Multishot at the hand, Golden Skin at the feet, sent by each player (<see cref="PlayerStateNet"/>)
 /// and drawn at that player's position (the hand: the nearest held item of theirs). Golden Skin also turns the local player's
 /// body (the first-person arms) gold.
 /// </summary>
@@ -23,7 +23,6 @@ public sealed class StateTintsFeature : IModFeature
     public static readonly Color ShieldTint = new(0.22f, 0.22f, 0.3f);
     public static readonly Color UndeadTint = new(0.5f, 1f, 0.5f);
     public static readonly Color GoldTint = new(1f, 0.78f, 0.3f);
-    public static readonly Color BerserkTint = new(1f, 0.45f, 0.4f), FocusTint = new(0.75f, 0.85f, 1f), FrenzyTint = new(1f, 0.7f, 0.45f);
     private static Color? _localTint;
 
     private static readonly Dictionary<IntPtr, EnemyStateFlags> Shown = new();
@@ -147,7 +146,6 @@ public sealed class StateTintsFeature : IModFeature
         var flags = PlayerStateFlags.None;
         if (PlayerStateFx.ToggleOn("spell.black_flame")) flags |= PlayerStateFlags.BlackFlame;
         if (PlayerStateFx.ToggleOn("spell.multishot")) flags |= PlayerStateFlags.Multishot;
-        if (SpellWorld.Buffs.Has("berserk")) flags |= PlayerStateFlags.Berserk;
         if (SpellWorld.Buffs.Has("golden_skin")) flags |= PlayerStateFlags.GoldenSkin;
         return flags;
     }
@@ -156,11 +154,7 @@ public sealed class StateTintsFeature : IModFeature
     {
         var flags = LocalFlags();
         // COS-181: the self buff with the highest priority tints the first-person arms and body.
-        Color? tint = flags.HasFlag(PlayerStateFlags.GoldenSkin) ? GoldTint
-            : flags.HasFlag(PlayerStateFlags.Berserk) ? BerserkTint
-            : SpellWorld.Buffs.Has("focus") ? FocusTint
-            : SpellWorld.Buffs.Has("frenzy_burst") ? FrenzyTint
-            : null;
+        Color? tint = flags.HasFlag(PlayerStateFlags.GoldenSkin) ? GoldTint : null;
         _goldOn = flags.HasFlag(PlayerStateFlags.GoldenSkin);
         if (tint != _localTint && LocalPlayer.Transform != null)
         {
@@ -220,7 +214,7 @@ public sealed class StateTintsFeature : IModFeature
                 if (d < best) { best = d; hand = h.Holder; }
             }
             if (hand != null) r.Position = new Vector3(hand.position.x, r.Position.y, hand.position.z);
-            foreach (PlayerStateFlags f in new[] { PlayerStateFlags.Multishot, PlayerStateFlags.Berserk, PlayerStateFlags.GoldenSkin })
+            foreach (PlayerStateFlags f in new[] { PlayerStateFlags.Multishot, PlayerStateFlags.GoldenSkin })
             {
                 bool on = flags.HasFlag(f) && !(FxKit.Reduced && f is PlayerStateFlags.BlackFlame or PlayerStateFlags.Multishot);
                 r.Fx.TryGetValue(f, out var go);
@@ -230,7 +224,6 @@ public sealed class StateTintsFeature : IModFeature
                     {
                         PlayerStateFlags.BlackFlame => FxKit.Spawn(FxKit.Flame, r.Position, 0.14f, new Color(0.55f, 0.2f, 1f)),
                         PlayerStateFlags.Multishot => FxKit.Spawn(FxKit.Glyph, r.Position, 0.16f, SpellFx.Arcane),
-                        PlayerStateFlags.Berserk => FxKit.Spawn(FxKit.Flame, r.Position + Vector3.up, new Vector3(0.6f, 1.2f, 0.6f), SpellFx.Blood),
                         _ => FxKit.Spawn(FxKit.Flame, r.Position + Vector3.up, new Vector3(0.6f, 1.2f, 0.6f), GoldTint),
                     };
                     if (go != null) r.Fx[f] = go;

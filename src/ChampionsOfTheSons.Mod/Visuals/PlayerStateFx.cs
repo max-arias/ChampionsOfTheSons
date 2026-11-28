@@ -6,7 +6,7 @@ namespace ChampionsOfTheSons.Mod.Visuals;
 
 /// <summary>
 /// Effects that last as long as a toggle or buff (COS-102): Black Flame burns and Multishot turns a glyph at the
-/// weapon hand (first person: a fixed spot low right of the camera); Berserk and Golden Skin glow on the body (COS-181).
+/// weapon hand (first person: a fixed spot low right of the camera); Golden Skin glows on the body (COS-181).
 /// Hand effects are decorative and hidden under "reduce heavy effects".
 /// </summary>
 internal static class PlayerStateFx
@@ -28,7 +28,6 @@ internal static class PlayerStateFx
         // Black Flame has no hand flame (Max, 2026-11-24): its field of flames and the flame around the caster show it.
         new State { Id = "multishot", IsOn = () => ToggleOn("spell.multishot"), Make = () => HandGlyph() },
         // COS-181: self buffs glow on the body (plus a body tint, StateTints), no ring at the feet.
-        new State { Id = "berserk", IsOn = () => SpellWorld.Buffs.Has("berserk"), Make = () => OnBody(SpellFx.Blood) },
         new State { Id = "golden_skin", IsOn = () => SpellWorld.Buffs.Has("golden_skin"), Make = () => OnBody(Gold) },
     };
 

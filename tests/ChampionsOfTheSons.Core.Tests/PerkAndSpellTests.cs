@@ -193,6 +193,16 @@ public class PerkAndSpellTests
     }
 
     [Fact]
+    public void A_saved_spell_the_content_no_longer_has_costs_no_points()
+    {
+        var tree = new PerkTree(_db);
+        var p = new Progress(10, 0, 0);
+        int all = tree.AvailablePoints(p);
+        tree.Restore(new Dictionary<string, int>(), new[] { "spell.blink", "spell.cut_long_ago" });
+        Assert.Equal(all - PerkTree.SpellUnlockCost, tree.AvailablePoints(p));
+    }
+
+    [Fact]
     public void Spell_refund_unlearns_spells_and_keeps_perks()
     {
         var tree = new PerkTree(_db);
