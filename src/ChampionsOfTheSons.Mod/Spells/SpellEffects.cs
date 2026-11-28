@@ -84,11 +84,32 @@ internal static class SpellEffects
         return true;
     }
 
-    private static bool BlackHole()
+    /// <summary>Black Hole: how far above its pull point it floats (m), its last seconds (swell, collapse to a dot, burst), and
+    /// how fast the burst throws what it held (m/s).</summary>
+    private const float BlackHoleLift = 3f, BlackHoleEndSeconds = 0.9f, BlackHoleFling = 34f;
+
+    /// <summary>The black sphere's radius, m.</summary>
+    public const float BlackHoleCore = 1.25f;
+
+    /// <summary>The running hole's wind loop and its pitch from opening to collapse.</summary>
+    private static Audio.AudioLoop? _holeWind;
+    private const float BlackHoleWindLow = 0.45f, BlackHoleWindHigh = 1.25f;
+
+    private static bool BlackHole() => BlackHoleAt(AimGround(40));
+
+    /// <summary>A Black Hole over a point on the ground (the cast aims it; the demo places it).</summary>
+    internal static bool BlackHoleAt(Vector3 ground)
     {
-        var at = AimGround(40) + Vector3.up * 1.5f;
+        var at = ground + Vector3.up * 1.5f;
         float radius = S("spell_blackhole_radius"), pull = S("spell_blackhole_pullforce") / (float)SpellTuning.BlackHolePullDivisor;
-        var core = SpellFx.Sphere(at, 1.5f, SpellFx.Dark, 1e6f, look: SpellFx.Look.BlackHole);
+        // The hole floats above head height (the pull point stays lower, where the enemies are).
+        var showAt = at + Vector3.up * BlackHoleLift;
+        var core = SpellFx.Sphere(showAt, BlackHoleCore, SpellFx.Dark, 1e6f, look: SpellFx.Look.BlackHole);
+        float life = S("spell_blackhole_duration");
+        // A low wind that climbs in pitch as the hole grows angrier.
+        _holeWind?.Stop();
+        _holeWind = Audio.ModAudio.StartLoop("loop_wind", showAt, 80f);
+        _holeWind?.Pitch(BlackHoleWindLow);
         var caught = new HashSet<EnemyRuntime>();
         float age = 0;
         AddZone(new SpellZone
@@ -101,8 +122,20 @@ internal static class SpellEffects
                 age += dt;
                 float reach = (float)SpellTuning.BlackHoleCatchRadius(z.Radius, age);
                 foreach (var e in EnemiesWithin(z.Center, reach)) caught.Add(e);
-                // COS-213: animals and loose things (break debris, felled trunks) inside the reach float in too.
-                WorldDamage.Pull(z.Center, reach, pull, dt);
+                // The caster's view darkens and tints violet, deeper the longer it lives; the wind climbs with it.
+                float grown = life > 0 ? Mathf.Clamp01(age / life) : 1f;
+                Visuals.ScreenFx.Mood(z.Left, Mathf.Lerp(0.5f, 1f, grown));
+                _holeWind?.Pitch(Mathf.Lerp(BlackHoleWindLow, BlackHoleWindHigh, grown * grown));
+                // Its last moments: it swells, then falls in to a dot, drawing what circles it in with it.
+                float tight = 1f;
+                if (z.Left <= BlackHoleEndSeconds)
+                {
+                    Visuals.BlackHoleFx.Collapse(core, z.Left);
+                    tight = Visuals.BlackHoleFx.EndShape(1f - z.Left / BlackHoleEndSeconds);
+                }
+                // COS-213: animals slide in; loose things (break debris, felled trunks) inside the reach are lifted into
+                // orbit around the hole itself.
+                WorldDamage.Pull(z.Center, reach * (float)SpellTuning.BlackHoleWorldReach, pull, dt, showAt, tight);
                 caught.RemoveWhere(e => !e.IsActive);
                 foreach (var e in caught)
                 {
@@ -117,11 +150,23 @@ internal static class SpellEffects
                 foreach (var e in caught.ToList())
                     if (e.IsActive) Strike(e, Hit(S("spell_blackhole_damage"), S("spell_blackhole_damage_scaling")));
                 // COS-213: whatever the growing reach covers breaks; trees fall toward the hole.
-                WorldDamage.Area(z.Center, (float)SpellTuning.BlackHoleCatchRadius(z.Radius, age), Hit(S("spell_blackhole_damage"), S("spell_blackhole_damage_scaling")), pullTo: z.Center);
+                WorldDamage.Area(z.Center, (float)(SpellTuning.BlackHoleCatchRadius(z.Radius, age) * SpellTuning.BlackHoleWorldReach), Hit(S("spell_blackhole_damage"), S("spell_blackhole_damage_scaling")), pullTo: z.Center);
             },
             // Last Engineer's Note: a black hole that caught enough enemies releases a Ball Lightning where it was.
             End = z =>
             {
+                // The burst: a shockwave from the dot, everything it held thrown far, and the sky clears.
+                SpellFx.Sphere(showAt, 11f, SpellFx.Arcane, 1f, look: SpellFx.Look.Burst);
+                Visuals.BlackHoleFx.Burst(showAt);
+                WorldDamage.Fling(showAt, BlackHoleFling);
+                Visuals.ScreenFx.EndMood();
+                _holeWind?.Stop();
+                _holeWind = null;
+                // A deep boom with a crack on top: the mod's impacts and its lightning cast, pitched far down.
+                Audio.ModAudio.PlayAt("cast_lightning", showAt, 110f, 1f, 0.6f);
+                Audio.ModAudio.PlayAt("impact_metal", showAt, 110f, 0.8f, 0.4f);
+                Audio.ModAudio.PlayAt("impact_fire", showAt, 110f, 1f, 0.5f);
+                Audio.ModAudio.PlayAt("hit_heavy", showAt, 110f, 1f, 0.55f);
                 if (!Stats.IsOn(UniqueFlagIds.Spark) || caught.Count < UniqueTuning.SparkEnemies) return;
                 var dir = Eye.forward;
                 dir.y = 0;

@@ -118,7 +118,13 @@ public sealed class VisualsFeature : IModFeature
             field = new FlameRing();
             field.Update(at, (float)Core.Rules.SpellTuning.BlackFlameRadius);
         });
-        SelfTest.Add(live + 3.6f, "visuals: shot flame field", () => TestKit.Screenshot("visuals-21-flame-field"));
+        SelfTest.Add(live + 3.6f, "visuals: shot flame field", () =>
+        {
+            TestKit.Screenshot("visuals-21-flame-field");
+            // The caster's own view: the vortex around the player.
+            field?.Update(LocalPlayer.Transform.position, (float)Core.Rules.SpellTuning.BlackFlameRadius);
+        });
+        SelfTest.Add(live + 3.75f, "visuals: shot flame field, caster", () => TestKit.Screenshot("visuals-21-flame-field-caster"));
         SelfTest.Add(live + 3.8f, "visuals: close-ups done", () =>
         {
             field?.Destroy();
@@ -168,6 +174,39 @@ public sealed class VisualsFeature : IModFeature
             SelfTest.Check("visuals: a heal is not undone by the game (COS-213)", h._currentValue >= healed - 0.05f * h.GetMax(), $"{healed:0.#} -> {h._currentValue:0.#} of {h.GetMax():0}");
             h.SetCurrentValue(h.GetMax());
             TheForest.Utils.LocalPlayer.Vitals!.SetTargetHealth(h.GetMax());
+        });
+
+        // The Black Hole from the ground, as its caster sees it: the hole alone, then with the sky darkened, then its collapse.
+        GameObject? hole = null;
+        SelfTest.Add(live + 8f, "visuals: black hole", () =>
+        {
+            TestKit.LookLevel();
+            var cam = Cam;
+            if (cam == null) return;
+            var flat = cam.forward;
+            flat.y = 0;
+            var at = cam.position + flat.normalized * 11f + Vector3.up * 2.2f; // open air, a little above eye level
+            hole = SpellFx.Sphere(at, Spells.SpellEffects.BlackHoleCore, SpellFx.Dark, 30f, look: SpellFx.Look.BlackHole);
+        });
+        SelfTest.Add(live + 8.5f, "visuals: shot black hole growing", () => TestKit.Screenshot("visuals-30-black-hole-growing"));
+        SelfTest.Add(live + 10.2f, "visuals: shot black hole", () =>
+        {
+            TestKit.Screenshot("visuals-31-black-hole");
+            SelfTest.Check("visuals: the Black Hole has its disc, ring and arc layers", !FxKit.Available || BlackHoleFx.LastLayers >= 6, $"{BlackHoleFx.LastLayers} layers");
+            ScreenFx.Mood(10f);
+        });
+        SelfTest.Add(live + 11.6f, "visuals: shot black hole mood", () =>
+        {
+            TestKit.Screenshot("visuals-32-black-hole-mood");
+            SelfTest.Check("visuals: the Black Hole darkens the view", ScreenFx.MoodWeight > 0.9f, $"weight {ScreenFx.MoodWeight:0.##}");
+            BlackHoleFx.Collapse(hole, 0.9f);
+        });
+        SelfTest.Add(live + 11.9f, "visuals: shot black hole swelling", () => TestKit.Screenshot("visuals-33-black-hole-swell"));
+        SelfTest.Add(live + 12.35f, "visuals: shot black hole collapsing", () => TestKit.Screenshot("visuals-34-black-hole-collapse"));
+        SelfTest.Add(live + 12.5f, "visuals: black hole done", () =>
+        {
+            SpellFx.Remove(hole);
+            ScreenFx.Clear();
         });
     }
 

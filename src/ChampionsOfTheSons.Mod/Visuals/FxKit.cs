@@ -107,6 +107,24 @@ internal static class FxKit
         }
     }
 
+    /// <summary>
+    /// Draws a spawned effect dark instead of glowing: its Cots/Fx materials switch from additive to alpha blending and take
+    /// <paramref name="tint"/> as is (black fire, soot). Additive blending can only brighten, so black needs this.
+    /// </summary>
+    public static void Darken(GameObject? go, Color tint)
+    {
+        if (go == null) return;
+        foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+        {
+            var m = r.material;
+            if (m == null || !m.HasProperty("_TintColor") || !m.HasProperty("_SrcBlend")) continue;
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetColor("_TintColor", tint);
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 1; // over glow at the same spot (a black core, violet edges)
+        }
+    }
+
     /// <summary>Halves particle emission (reduce heavy effects).</summary>
     private static void Thin(GameObject go)
     {

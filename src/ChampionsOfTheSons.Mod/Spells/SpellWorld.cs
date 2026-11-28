@@ -243,6 +243,7 @@ internal static class SpellWorld
     {
         SpellFx.Step(dt);
         FlickerRun.Step(dt);
+        WorldDamage.Step();
         var pc = Pc;
         Buffs.Tick(dt);
 

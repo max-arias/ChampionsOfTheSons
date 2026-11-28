@@ -17,6 +17,9 @@ public static class SpellTuning
     public const double SeekingArrowDamage = 30, SeekingArrowScaling = 1, SeekingArrowSpeed = 30, SeekingArrowRange = 40;
     public const double BlackFlameRadius = 6, BlackFlameDamage = 8, BlackFlameTick = 1;
     public const double BlackHoleTick = 1, BlackHolePullDivisor = 5, BlackHoleCatchSeconds = 2;
+
+    /// <summary>Black Hole: share of the catch radius that pulls and breaks the world (trees, loose bodies); enemies use the full radius. A whole radius of felled, pulled trunks lagged (Max, 2026-11-28).</summary>
+    public const double BlackHoleWorldReach = 0.6;
     // Heal: 10% of max health per second, so the base 10 s dome fills the player from empty to full (Max, 2026-11-24, COS-213).
     public const double HealingDomeRadius = 8, HealingDomeHealFraction = 0.1, HealingDomeBuffSeconds = 1;
     public const double SnapFreezeDamage = 40;

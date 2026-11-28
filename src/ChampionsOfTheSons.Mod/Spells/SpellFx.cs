@@ -198,7 +198,10 @@ internal static class SpellFx
             case Look.BlackHole:
                 // radius = the dark core's; the prefab's core is 0.22 of its unit size, the pull swirl reaches the rest.
                 go = FxKit.Spawn(FxKit.BlackHole, pos, radius / 0.22f, color);
-                if (go != null) FxKit.AddLight(go, new Color(0.55f, 0.25f, 1f), radius + 6, 80, essential: true);
+                if (go == null) break;
+                FxKit.AddLight(go, new Color(0.55f, 0.25f, 1f), radius + 6, 80, essential: true);
+                WidenLens(go);
+                BlackHoleFx.Build(go);
                 break;
             case Look.Snow:
                 go = FxKit.Spawn(FxKit.Ring, pos, radius, color);
@@ -233,6 +236,28 @@ internal static class SpellFx
                 break;
         }
         return go == null ? null : Track(go, seconds, follow);
+    }
+
+    /// <summary>
+    /// The black hole's lensing sphere, wider and stronger than the bundle's prefab authors it (Max, 2026-11-28: the bend
+    /// should reach further): about 1.5× the radius, so trees and ground well around the hole visibly curve in and swirl.
+    /// </summary>
+    private const float LensScale = 1.1f, LensStrength = 0.55f, LensSwirl = 0.7f, LensBlur = 0.8f, LensDarken = 0.3f;
+
+    private static void WidenLens(GameObject go)
+    {
+        foreach (var t in go.GetComponentsInChildren<Transform>(true))
+        {
+            if (t.name != "lens") continue;
+            t.localScale = Vector3.one * LensScale;
+            var r = t.GetComponent<Renderer>();
+            if (r == null) continue;
+            var m = r.material;
+            m.SetFloat("_Strength", LensStrength);
+            m.SetFloat("_Swirl", LensSwirl);
+            m.SetFloat("_Blur", LensBlur);
+            m.SetFloat("_Darken", LensDarken);
+        }
     }
 
     private static GameObject Track(GameObject go, float seconds, Transform? follow)
@@ -313,11 +338,18 @@ internal static class SpellFx
             if (!Physics.Raycast(from + new Vector3(p.x, 0, p.y), Vector3.down, out var hit, 12f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return;
             to = hit.point;
         }
+        Arc(from, to, it.Color);
+    }
+
+    /// <summary>A lightning bolt from <paramref name="from"/> down to <paramref name="to"/>, gone in a blink, with a flash where it lands.</summary>
+    public static void Arc(Vector3 from, Vector3 to, Color color)
+    {
+        if (!FxKit.Available) return;
         var d = from - to;
         float len = d.magnitude;
         if (len < 0.3f) return;
         float width = Mathf.Clamp(len * 0.16f, 0.4f, 1.1f) * (UnityEngine.Random.value < 0.5f ? 1 : -1);   // mirrored at random
-        var bolt = FxKit.Spawn(FxKit.Bolt, to, new Vector3(width, len, 1), it.Color, essential: true);
+        var bolt = FxKit.Spawn(FxKit.Bolt, to, new Vector3(width, len, 1), color, essential: true);
         if (bolt != null)
         {
             // The bolt is a flat quad along its own up axis: turn its face to the camera around that axis.
@@ -326,11 +358,17 @@ internal static class SpellFx
             bolt.transform.rotation = Quaternion.LookRotation(face.sqrMagnitude > 1e-4f ? face.normalized : Vector3.forward, d / len);
             Track(bolt, UnityEngine.Random.Range(0.07f, 0.14f), null);
         }
-        var flash = FxKit.Spawn(FxKit.HitLightning, to, 0.6f, it.Color);
+        var flash = FxKit.Spawn(FxKit.HitLightning, to, 0.6f, color);
         if (flash != null) Track(flash, 0.6f, null);
     }
 
     public static void Step(float dt)
+    {
+        BlackHoleFx.Step();
+        StepItems(dt);
+    }
+
+    private static void StepItems(float dt)
     {
         for (int i = Items.Count - 1; i >= 0; i--)
         {

@@ -204,13 +204,26 @@ internal static class Spells2SelfTest
             var center = SpellWorld.AimGround(40) + Vector3.up * 1.5f;
             var foe = Put(Foe(), center + Flat(SpellWorld.Eye.right) * 9);
             float d0 = Dist(foe, center), before = Hp(foe);
+            // A loose body at the pull point: held weightless with its collisions off, then thrown when the hole bursts.
+            var crate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            crate.name = "cots-test-crate";
+            crate.transform.position = center;
+            crate.transform.localScale = Vector3.one * 0.4f;
+            var body = crate.AddComponent<Rigidbody>();
             if (!Ok("spell.black_hole")) return;
             Advance(0.5f); // the catch radius is still small: an enemy 9 m out is not caught or pulled yet
             SelfTest.Check("spells2: Black Hole catches nothing outside its growing radius", Hp(foe) == before && Dist(foe, center) > d0 - 0.5f, $"{d0:0.##} m -> {Dist(foe, center):0.##} m");
             Advance(2.5f);
+            TestKit.Screenshot("spells2-black-hole");
             float d1 = Dist(foe, center);
             SelfTest.Check("spells2: Black Hole damages", Hp(foe) < before, $"{before:0.#} -> {Hp(foe):0.#}");
             SelfTest.Check("spells2: Black Hole pulls enemies in", d1 < d0 - 2, $"{d0:0.##} m -> {d1:0.##} m");
+            bool held = WorldDamage.Pulled >= 1 && !body.detectCollisions && !body.useGravity;
+            SelfTest.Check("spells2: Black Hole holds a loose body weightless, collisions off", held, $"{WorldDamage.Pulled} held, collisions {body.detectCollisions}, gravity {body.useGravity}");
+            Advance(7.5f); // to its end
+            SelfTest.Check("spells2: Black Hole throws what it held when it bursts", WorldDamage.Flung >= 1 && WorldDamage.Pulled == 0 && body.useGravity && body.velocity.magnitude > 8,
+                $"{WorldDamage.Flung} flung, {WorldDamage.Pulled} still held, gravity {body.useGravity}, {body.velocity.magnitude:0.#} m/s");
+            UnityEngine.Object.Destroy(crate);
         });
         Case("ball lightning", () =>
         {
@@ -252,10 +265,19 @@ internal static class Spells2SelfTest
                 WorldDamage.Strike(deer, 1e6, LocalPlayer.Transform.position);
                 SelfTest.Check("spells2: a lethal spell hit kills an animal", deer.IsDead() || deer.GetHealth() <= 0, $"hp {deer.GetHealth():0.#}");
             }
+            // Standing trees are pooled locator proxies, not TreeCutManagers: a spell must fell them through the locator.
+            var standing = Physics.OverlapSphere(LocalPlayer.Transform.position, 25, ~0, QueryTriggerInteraction.Collide)
+                .Where(c => c != null && c.CompareTag("Tree"))
+                .Select(c => c.GetComponentInParent<Sons.TerrainDetail.WorldObjectLocatorHolder>()?.GetLocator())
+                .FirstOrDefault(l => l != null && l.IsTree);
+            string stateBefore = standing?.GetState().ToString() ?? "";
             WorldDamage.Area(LocalPlayer.Transform.position, 25, new OutgoingHit(1e5, DamageKind.Physical, false, 0));
+            for (int i = 0; i < 400 && WorldDamage.Busy; i++) Advance(0.1f); // worked through a few per frame
             var last = WorldDamage.Last;
             SelfTest.Log($"spells2: world damage within 25 m: {last.Actors} actors, {last.Breakables} breakables, {last.Trees} trees ({last.Felled} felled), {last.Structures} structures");
-            SelfTest.Check("spells2: world damage on the area around the player runs", true);
+            if (standing == null) SelfTest.Log("spells2: no standing tree within 25 m: tree felling not checked here");
+            else SelfTest.Check("spells2: a spell fells a standing tree", last.Felled > 0 && standing.GetState().ToString() != stateBefore,
+                $"{last.Felled}/{last.Trees} felled, state {stateBefore} -> {standing.GetState()}");
 
             // A bolt aimed at the ground ends there instead of flying through it.
             var down = (eye.forward + Vector3.down * 3).normalized;

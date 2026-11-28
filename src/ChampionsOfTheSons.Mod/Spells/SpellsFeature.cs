@@ -42,6 +42,7 @@ internal sealed class SpellsFeature : IModFeature
         SpellWorld.Reset();
         SpellControl.Reset();
         SpellCaster.Refund.Clear();
+        Visuals.BlackHoleFx.Warm();
     }
 
     public void Update(float dt, bool inWorld)
