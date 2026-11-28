@@ -31,6 +31,12 @@ internal static class HotkeyBridge
     /// <summary>The key printed for hotkey index <paramref name="index"/>: "1".."9", "0".</summary>
     public static string KeyLabel(int index) => index == 9 ? "0" : (index + 1).ToString();
 
+    /// <summary>
+    /// The mod numbers hotkeys in key order (index 0 = key 1, index 9 = key 0); the game stores each key at its own digit
+    /// (position 1 = key 1, position 0 = key 0). Every read, write and trigger of the game's hotkeys goes through this.
+    /// </summary>
+    public static int GamePosition(int index) => (index + 1) % Count;
+
     public static ItemHotkeyController? Controller
     {
         get
@@ -49,8 +55,9 @@ internal static class HotkeyBridge
         var c = Controller;
         var data = c == null ? null : c._hotkeySaveData;
         var ids = data?.RightHandItemIds;
-        if (ids == null || index < 0 || index >= ids.Count) return 0;
-        return ids[index];
+        if (ids == null || index < 0 || index >= Count) return 0;
+        int pos = GamePosition(index);
+        return pos < ids.Count ? ids[pos] : 0;
     }
 
     public static Slot At(int index)
@@ -69,7 +76,9 @@ internal static class HotkeyBridge
     public static void Set(int index, int itemId)
     {
         var ids = Controller?._hotkeySaveData?.RightHandItemIds;
-        if (ids != null && index >= 0 && index < ids.Count) ids[index] = itemId;
+        if (ids == null || index < 0 || index >= Count) return;
+        int pos = GamePosition(index);
+        if (pos < ids.Count) ids[pos] = itemId;
     }
 
     public static void SetForTest(int index, int itemId) => Set(index, itemId);
@@ -86,7 +95,7 @@ internal static class HotkeyBridge
     {
         try
         {
-            Controller?.TriggerItemHotkey(index);
+            Controller?.TriggerItemHotkey(GamePosition(index));
         }
         catch (Exception e)
         {
@@ -139,7 +148,7 @@ internal static class HotkeyBridge
         for (int i = 0; i < Count; i++)
         {
             var s = At(i);
-            int left = l != null && i < l.Count ? l[i] : 0;
+            int left = l != null && GamePosition(i) < l.Count ? l[GamePosition(i)] : 0;
             parts.Add($"{KeyLabel(i)}:{(s.Empty ? "-" : $"{s.ItemId} {Name(s.ItemId)} x{s.Amount}{(s.Held ? " HELD" : "")}{(Icon(s.ItemId) != null ? " icon" : " noicon")}")}{(left > 0 ? $" L{left}" : "")}");
         }
         return $"controller on '{c.gameObject.name}', right {r?.Count ?? -1} left {l?.Count ?? -1}: " + string.Join(", ", parts);
