@@ -8,7 +8,9 @@ namespace ChampionsOfTheSons.Mod.Spells;
 /// <summary>COS-82 in-game checks through the key path: Blink aims while held and casts on release, silence blocks.</summary>
 internal static class SpellControlSelfTest
 {
-    private const float T0 = 70;
+    // Well after Spells2's sweep over every spell (it starts at 65 and blocks for 6 to 8 s): the runner fires every overdue
+    // step in one frame, and "hold" and "is aiming" in the same frame fail (COS-220: one more spell made the sweep that long).
+    private const float T0 = 82;
     private static Vector3 _start;
     private static PlayerCharacter Pc => PlayerState.Character;
 
