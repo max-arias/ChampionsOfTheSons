@@ -149,8 +149,8 @@ public sealed class CoopSyncSelfTest : IModFeature
                 {
                     _resent = now;
                     CoopSession.SendToPeers(new PlayerInfo(TestPeer, "Test Peer", 12, 1.5f, CoopSession.ToVec(at + new Vector3(3, 0, 3))));
-                    // A teammate's War Cry around the client (COS-23).
-                    CoopSession.SendToPeers(new AuraPulse(TestPeer, "spell.war_cry", CoopSession.ToVec(at), 20, 5, 1.3f, 1.2f));
+                    // A teammate's Healing Dome around the client (COS-23): Amount is the heal share, Seconds the pulse interval.
+                    CoopSession.SendToPeers(new AuraPulse(TestPeer, "spell.healing_dome", CoopSession.ToVec(at), 20, 0.5f, 0.1f, 0));
                 }
                 if (now - _stageAt < 110) break;
                 RLog.Msg($"{CoopTestJoin.Tag} server: ability casts sent {Abilities.AbilityNet.Sent}");
@@ -194,12 +194,12 @@ public sealed class CoopSyncSelfTest : IModFeature
             return true;
         }, 20);
 
-        CoopTest.Add("team spell: a teammate's War Cry buffs the client (COS-23)", () =>
+        CoopTest.Add("team spell: a teammate's Healing Dome reaches the client (COS-23)", () =>
         {
             if (_wait < 0) _wait = Time.realtimeSinceStartup;
-            bool on = Spells.SpellWorld.Buffs.Has("team.war_cry");
+            bool on = CoopExtras.TeamSpellsApplied > 0;
             if (!on && Time.realtimeSinceStartup - _wait < 15) return false;
-            CoopTest.Check("team spell: War Cry from a teammate applied", on, $"{CoopExtras.TeamSpellsApplied} team pulse(s) applied");
+            CoopTest.Check("team spell: Healing Dome from a teammate applied", on, $"{CoopExtras.TeamSpellsApplied} team pulse(s) applied");
             _wait = -1;
             return true;
         }, 20);

@@ -8,7 +8,6 @@ public static class PerkStatIds
     public const string Infinity = "perk_infinity_magic";
     public const string BlackHolePullImmune = "perk_blackhole_pull_immune";
     public const string BlizzardSlowReduced = "perk_blizzard_slow_reduced";
-    public const string ShieldAutocast = "perk_is_shield_autocast";
     public const string SmolderMark = "perk_fire_dmg_increase_on_hit";
     public const string FlashlightIntensity = "perk_flashlight_intensity";
     public const string FlashlightBattery = "perk_flashlight_battery_drain";
@@ -18,17 +17,9 @@ public static class PerkStatIds
     public const string BlinkRange = "spell_blink_range";
     public const string BlinkDamage = "spell_blink_damage";
     public const string BlinkExplosion = "spell_blink_do_explosion";
-    public const string WarCryArmor = "spell_war_cry_give_armor";
-    public const string WarCryResistance = "spell_war_cry_give_damage_resistance";
-    public const string BashBleedChance = "spell_bash_bleed_chance";
-    public const string BashLifesteal = "spell_bash_lifesteal";
-    public const string ParryOnHit = "spell_chance_to_parry_on_hit";
-    public const string PurgeDamage = "spell_purge_damage_bonus";
-    public const string FrenzyCrit = "spell_frenzy_active_crit_chance";
     public const string FireboltCost = "spell_firebolt_energy_cost";
     public const string DomeCooldownRate = "spell_healing_dome_cooldown_rate";
     public const string DomeCostReduction = "spell_healing_dome_spell_cost_reduction";
-    public const string CataclysmArcane = "spell_cataclysm_arcane";
 }
 
 /// <summary>Rules and numbers of the COS-87 perks and the COS-88 spell items. Numbers follow the perk and item texts; where a text
@@ -44,9 +35,6 @@ public static class PerkRules
     /// <summary>Warmth: inside an enemy Blizzard the player moves at this factor instead of <see cref="ActiveAbilityRules.BlizzardSlow"/>.</summary>
     public const double WarmBlizzardSlow = 0.8;
 
-    /// <summary>Autocast shield: Sustain Shield runs by itself while energy is at or above this fraction of max, for this upkeep per second.</summary>
-    public const double AutocastAbove = 0.9, AutocastUpkeep = 10;
-
     /// <summary>Smolder Mark: how long the mark lasts, and the share of the spell power it adds (melee / ranged).</summary>
     public const double SmolderSeconds = 15, SmolderMelee = 0.35, SmolderRanged = 0.3;
 
@@ -56,23 +44,8 @@ public static class PerkRules
     /// <summary>Free slowdown perks: buyable only while the slowed stat is above this.</summary>
     public const double SlowdownBuyAbove = 1.1;
 
-    /// <summary>Purgatory: Purge raises all damage by up to this (at 0 health), in proportion to missing health, for this long.</summary>
-    public const double PurgeMaxBonus = 3, PurgeSeconds = 10;
-
-    /// <summary>Iron horns: War Cry adds this share of the player's armor; the greater horn also gives damage taken ×0.9.</summary>
-    public const double WarCryArmorShare = 0.1, WarCryDamageTaken = 0.9;
-
-    /// <summary>Jagged Edge: Bash bleed per second as a share of the hit, for the slow's duration.</summary>
-    public const double BashBleedShare = 0.3;
-
-    /// <summary>Alexander's Shield: chance a hit taken triggers Parry by itself.</summary>
-    public const double ParryOnHitChance = 0.2;
-
     /// <summary>Tearing Spacetime: exit explosion damage = base × movement speed, radius = blink distance × share.</summary>
     public const double BlinkExplosionDamage = 40, BlinkExplosionScaling = 2, BlinkExplosionRadiusShare = 0.2, BlinkExplosionMinRadius = 2;
-
-    /// <summary>Mysterious Robe: the arcane Cataclysm deals ×1.5 and slows enemies inside to ×0.2 (frozen).</summary>
-    public const double ArcaneCataclysmDamage = 1.5, ArcaneCataclysmSlow = 0.2;
 
     /// <summary>Smolder Mark bonus: (1 + spell flat / 3) × spell multiplier × (1 + fire damage) × 0.35 (0.3 for ranged hits).</summary>
     public static double SmolderMarkBonus(StatSheet s, bool ranged) =>
@@ -90,14 +63,6 @@ public static class PerkRules
     /// <summary>Light the Way: flashlight intensity factor (the stat, 100% by default, +100% per stack) and battery drain factor (divided by the battery stat).</summary>
     public static (double Intensity, double Drain) Flashlight(StatSheet s) =>
         (Math.Max(0.1, s.Get(PerkStatIds.FlashlightIntensity)), 1 / Math.Max(0.1, s.Get(PerkStatIds.FlashlightBattery)));
-
-    /// <summary>Autocast shield: should Sustain Shield run by itself at this energy?</summary>
-    public static bool ShieldAutocasts(StatSheet s, double energy, double maxEnergy) =>
-        s.IsOn(PerkStatIds.ShieldAutocast) && maxEnergy > 0 && energy >= maxEnergy * AutocastAbove;
-
-    /// <summary>Purgatory: all-damage factor after a Purge at this health fraction.</summary>
-    public static double PurgeDamage(StatSheet s, double healthFraction) =>
-        s.IsOn(PerkStatIds.PurgeDamage) ? 1 + PurgeMaxBonus * Math.Clamp(1 - healthFraction, 0, 1) : 1;
 
     /// <summary>The buy condition of a perk with a custom one (canBuyManual). Unknown custom perks stay buyable.</summary>
     public static bool ManualBuyCheck(PerkDef perk, StatSheet s) => perk.Id switch

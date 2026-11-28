@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace ChampionsOfTheSons.Mod.Spells;
 
-/// <summary>A ground effect that pulses every <see cref="Interval"/> seconds and goes after <see cref="Left"/> runs out (Black Hole, Snow Storm, domes...).</summary>
+/// <summary>A ground effect that pulses every <see cref="Interval"/> seconds and goes after <see cref="Left"/> runs out (Black Hole, domes...).</summary>
 internal sealed class SpellZone
 {
     public string Id = "";
@@ -47,15 +47,12 @@ internal sealed class SpellBolt
 }
 
 /// <summary>
-/// The live part of the spells: timed player buffs, shield, parry and frenzy, zones, bolts, portals and the upkeep of channeled/toggle spells.
+/// The live part of the spells: timed player buffs, zones, bolts, portals and the upkeep of channeled/toggle spells.
 /// Everything advances in <see cref="Step"/>, which the spells feature calls every frame and self-tests call themselves
 /// (the headless game runs with time scale 0).
 /// </summary>
 internal static class SpellWorld
 {
-    public static readonly SpellShield Shield = new();
-    public static readonly ParryState Parry = new();
-    public static readonly FrenzyState Frenzy = new();
 
     private static readonly List<SpellZone> Zones = new();
     private static readonly List<SpellBolt> Bolts = new();
@@ -63,7 +60,7 @@ internal static class SpellWorld
     private static StatSheet? _buffSheet;
     private static readonly Rng Rng = Rng.FromTime();
 
-    /// <summary>True while a spell is dealing its own damage, so hit reactions (Frenzy stacks...) ignore it.</summary>
+    /// <summary>True while a spell is dealing its own damage, so hit reactions ignore it.</summary>
     public static bool Striking { get; private set; }
 
     public static int ZoneCount => Zones.Count;
@@ -246,12 +243,9 @@ internal static class SpellWorld
     {
         SpellFx.Step(dt);
         FlickerRun.Step(dt);
+        WorldDamage.Step();
         var pc = Pc;
         Buffs.Tick(dt);
-        Parry.Tick(dt);
-        if (Frenzy.Tick(dt)) Buffs.Remove("frenzy");
-        double maxHealth = LocalPlayer.Vitals?.Health != null ? LocalPlayer.Vitals.Health.GetMax() : Derived.MaxHealth(Stats);
-        Shield.Tick(dt, maxHealth, Stats);
 
         if (LocalPlayer.IsInWorld && LocalPlayer.Vitals != null)
         {
@@ -400,9 +394,6 @@ internal static class SpellWorld
         _buffs?.Clear();
         _buffs = null;
         _buffSheet = null;
-        Shield.Reset();
-        Parry.Reset();
-        Frenzy.Reset();
         SpellHits.Reset();
         SpellPortals.Reset();
         WorldDamage.Reset();

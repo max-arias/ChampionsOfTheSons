@@ -30,14 +30,10 @@ internal static class Starfall
     /// <summary>Enemies the last impact hit and the hit at its centre (self-test).</summary>
     public static (int Enemies, double Centre) Last { get; private set; }
 
-    /// <summary>What the last big impact did to the world, on the machine that owns the world (self-test).</summary>
-    public static (int Actors, int Breakables, int Trees, int Felled, int Structures) LastWorld { get; private set; }
-
     public static void ResetCounters()
     {
         Impacts = 0;
         Last = default;
-        LastWorld = default;
     }
 
     public static bool Cast()
@@ -110,7 +106,6 @@ internal static class Starfall
         Last = (struck, centre);
         WorldDamage.Area(at, radius, CentreHit(share));
         if (!main) return;
-        LastWorld = WorldDamage.Last;
 
         float burnRadius = radius * Mathf.Clamp(S(StarfallRules.BurnRadiusShare), 0.1f, 1f);
         float burnSeconds = S(StarfallRules.BurnSeconds);

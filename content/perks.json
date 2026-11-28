@@ -829,25 +829,6 @@
       "effects": []
     },
     {
-      "id": "perk.empowered_war_cry",
-      "legacyIndex": 70,
-      "name": "Rallying Howl",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 14,
-      "stackable": false,
-      "x": 3.14,
-      "y": 8.22,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_war_cry_give_damage",
-          "op": "enable"
-        }
-      ]
-    },
-    {
       "id": "perk.power_swing",
       "legacyIndex": 71,
       "name": "Haymaker",
@@ -900,64 +881,6 @@
           "stat": "spell_cost",
           "op": "mult",
           "value": 1.7
-        }
-      ]
-    },
-    {
-      "id": "perk.exposure",
-      "legacyIndex": 73,
-      "name": "Marked Prey",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 28,
-      "stackable": false,
-      "x": 2.24,
-      "y": 8.22,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_magic_arrow_dmg_debuff",
-          "op": "enable"
-        }
-      ]
-    },
-    {
-      "id": "perk.disabler",
-      "legacyIndex": 74,
-      "name": "Festering Mark",
-      "category": "mastery",
-      "cost": 2,
-      "levelReq": 40,
-      "stackable": false,
-      "x": 4.93,
-      "y": 6.66,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_magic_arrow_duration",
-          "op": "add",
-          "value": 5.0
-        }
-      ]
-    },
-    {
-      "id": "perk.magic_binding",
-      "legacyIndex": 75,
-      "name": "Cold Tether",
-      "category": "mastery",
-      "cost": 2,
-      "levelReq": 46,
-      "stackable": false,
-      "x": 2.69,
-      "y": 5.89,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_magic_arrow_double_slow",
-          "op": "enable"
         }
       ]
     },
@@ -1108,25 +1031,6 @@
           "stat": "perk_turbo_raft_owners",
           "op": "add",
           "value": 1.0
-        }
-      ]
-    },
-    {
-      "id": "perk.closing_wounds",
-      "legacyIndex": 84,
-      "name": "Purging Salve",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 10,
-      "stackable": false,
-      "x": 3.93,
-      "y": 6.33,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_purge_heal",
-          "op": "enable"
         }
       ]
     },
@@ -1362,86 +1266,6 @@
       ]
     },
     {
-      "id": "perk.focus_perfection",
-      "legacyIndex": 96,
-      "name": "Focus: Needlepoint",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 14,
-      "stackable": false,
-      "x": 1.39,
-      "y": 6.07,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_focus_on_hs",
-          "op": "add",
-          "value": 0.5
-        }
-      ]
-    },
-    {
-      "id": "perk.focus_quickscope",
-      "legacyIndex": 97,
-      "name": "Focus: Flicker",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 15,
-      "stackable": false,
-      "x": 1.95,
-      "y": 4.14,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_focus_on_atk_speed",
-          "op": "add",
-          "value": 0.2
-        }
-      ]
-    },
-    {
-      "id": "perk.focus_quickerscope",
-      "legacyIndex": 98,
-      "name": "Focus: Twitch",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 25,
-      "stackable": false,
-      "x": 4.18,
-      "y": 5.1,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_focus_on_atk_speed",
-          "op": "add",
-          "value": 0.25
-        }
-      ]
-    },
-    {
-      "id": "perk.focus_cripple",
-      "legacyIndex": 99,
-      "name": "Focus: Kneecap",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 35,
-      "stackable": false,
-      "x": 6.96,
-      "y": 5.1,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_focus_slow_duration",
-          "op": "add",
-          "value": 10.0
-        }
-      ]
-    },
-    {
       "id": "perk.afterburn",
       "legacyIndex": 100,
       "name": "Lingering Char",
@@ -1470,66 +1294,6 @@
       "effects": []
     },
     {
-      "id": "perk.frenzy_haste",
-      "legacyIndex": 102,
-      "name": "Frenzy: Red Tempo",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 20,
-      "stackable": false,
-      "x": 3.14,
-      "y": 6.66,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_frenzy_atk_speed",
-          "op": "add",
-          "value": 0.03
-        }
-      ]
-    },
-    {
-      "id": "perk.concussive_bash",
-      "legacyIndex": 103,
-      "name": "Skullringer",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 26,
-      "stackable": true,
-      "x": 4.04,
-      "y": 6.66,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_bash_duration",
-          "op": "add",
-          "value": 4.0
-        }
-      ]
-    },
-    {
-      "id": "perk.shield_endurance",
-      "legacyIndex": 104,
-      "name": "Shield: Stubborn Hold",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 10,
-      "stackable": true,
-      "x": 4.93,
-      "y": 8.22,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_shield_persistance_lifetime",
-          "op": "add",
-          "value": 10.0
-        }
-      ]
-    },
-    {
       "id": "perk.blink_passthrough",
       "legacyIndex": 105,
       "name": "Blink: Cutthrough",
@@ -1546,45 +1310,6 @@
           "stat": "spell_blink_damage",
           "op": "add",
           "value": 44.0
-        }
-      ]
-    },
-    {
-      "id": "perk.flame_guard",
-      "legacyIndex": 107,
-      "name": "Kindled Guard",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 10,
-      "stackable": false,
-      "x": 3.59,
-      "y": 7.44,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_parry_ignites",
-          "op": "enable"
-        }
-      ]
-    },
-    {
-      "id": "perk.parry_range",
-      "legacyIndex": 108,
-      "name": "Wide Guard",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 20,
-      "stackable": true,
-      "x": 4.48,
-      "y": 5.89,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_parry_radius",
-          "op": "add",
-          "value": 1.0
         }
       ]
     },
@@ -1627,46 +1352,6 @@
           "stat": "magic_find",
           "op": "add",
           "value": 0.15
-        }
-      ]
-    },
-    {
-      "id": "perk.near_death_arrow",
-      "legacyIndex": 111,
-      "name": "Desperate Draw",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 16,
-      "stackable": false,
-      "x": 1.67,
-      "y": 2.69,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_bia_health_taken",
-          "op": "add",
-          "value": 0.25
-        }
-      ]
-    },
-    {
-      "id": "perk.arcane_blood",
-      "legacyIndex": 112,
-      "name": "Crimson Payoff",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 14,
-      "stackable": true,
-      "x": 6.73,
-      "y": 6.66,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_bia_health_dm_mult",
-          "op": "add",
-          "value": 5.0
         }
       ]
     },
@@ -1944,66 +1629,6 @@
       ]
     },
     {
-      "id": "perk.counter_strike",
-      "legacyIndex": 143,
-      "name": "Grudge Bank",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 10,
-      "stackable": false,
-      "x": 4.04,
-      "y": 5.11,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_parry_dmg_bonus",
-          "op": "add",
-          "value": 1.5
-        }
-      ]
-    },
-    {
-      "id": "perk.skull_basher",
-      "legacyIndex": 144,
-      "name": "Dentcrown",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 45,
-      "stackable": false,
-      "x": 3.32,
-      "y": 6.66,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_bash_damage_debuff_amount",
-          "op": "add",
-          "value": 0.35
-        }
-      ]
-    },
-    {
-      "id": "perk.skull_basher_ii",
-      "legacyIndex": 145,
-      "name": "Bone Rattler",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 50,
-      "stackable": false,
-      "x": 4.32,
-      "y": 6.09,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_bash_damage_debuff_amount",
-          "op": "add",
-          "value": 0.5
-        }
-      ]
-    },
-    {
       "id": "perk.combat_regen",
       "legacyIndex": 147,
       "name": "Fighter's Wind",
@@ -2022,64 +1647,6 @@
           "stat": "stamina_on_hit",
           "op": "add",
           "value": 3.0
-        }
-      ]
-    },
-    {
-      "id": "perk.mania",
-      "legacyIndex": 148,
-      "name": "Manic Stride",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 26,
-      "stackable": false,
-      "x": 6.28,
-      "y": 5.89,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_frenzy_ms",
-          "op": "enable"
-        }
-      ]
-    },
-    {
-      "id": "perk.fury_swipes",
-      "legacyIndex": 149,
-      "name": "Repeat Offender",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 43,
-      "stackable": false,
-      "x": 5.83,
-      "y": 5.11,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_fury_swipes",
-          "op": "enable"
-        }
-      ]
-    },
-    {
-      "id": "perk.lucky_bashes",
-      "legacyIndex": 150,
-      "name": "Fortunate Shove",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 27,
-      "stackable": true,
-      "x": 5.38,
-      "y": 5.89,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_bash_damage_buff",
-          "op": "add",
-          "value": 1.0
         }
       ]
     },
@@ -2124,25 +1691,6 @@
           "stat": "magic_find",
           "op": "add",
           "value": 0.15
-        }
-      ]
-    },
-    {
-      "id": "perk.magic_arrow_devastation",
-      "legacyIndex": 154,
-      "name": "Magic Arrow: Barbed",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 30,
-      "stackable": false,
-      "x": 1.79,
-      "y": 7.44,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_magic_arrow_crit",
-          "op": "enable"
         }
       ]
     },
@@ -2208,25 +1756,6 @@
       ]
     },
     {
-      "id": "perk.concussive_shot",
-      "legacyIndex": 159,
-      "name": "Bellringer",
-      "category": "mastery",
-      "cost": 2,
-      "levelReq": 30,
-      "stackable": false,
-      "x": 1.95,
-      "y": 8.0,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_bia_stun",
-          "op": "enable"
-        }
-      ]
-    },
-    {
       "id": "perk.rejuvenation",
       "legacyIndex": 160,
       "name": "Wound Dividend",
@@ -2251,44 +1780,6 @@
           "stat": "health_on_hit",
           "op": "add",
           "value": 1.5
-        }
-      ]
-    },
-    {
-      "id": "perk.endless_stream",
-      "legacyIndex": 161,
-      "name": "Arrow Flood",
-      "category": "mastery",
-      "cost": 2,
-      "levelReq": 47,
-      "stackable": false,
-      "x": 4.93,
-      "y": 5.11,
-      "unlockPath": [],
-      "requires": [],
-      "effects": []
-    },
-    {
-      "id": "perk.parry_mastery",
-      "legacyIndex": 162,
-      "name": "Open Guard",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 34,
-      "stackable": false,
-      "x": 4.65,
-      "y": 3.21,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_parry_radius",
-          "op": "add",
-          "value": 1.0
-        },
-        {
-          "stat": "perk_parry_anything",
-          "op": "enable"
         }
       ]
     },
@@ -2429,40 +1920,6 @@
       "effects": []
     },
     {
-      "id": "perk.wrath_of_the_sun",
-      "legacyIndex": 173,
-      "name": "Flarewright",
-      "category": "mastery",
-      "cost": 2,
-      "levelReq": 44,
-      "stackable": false,
-      "x": 7.17,
-      "y": 5.89,
-      "unlockPath": [],
-      "requires": [],
-      "effects": []
-    },
-    {
-      "id": "perk.full_counter",
-      "legacyIndex": 174,
-      "name": "Turned Blow",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 20,
-      "stackable": true,
-      "x": 4.48,
-      "y": 4.33,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_parry_dmg_bonus",
-          "op": "add",
-          "value": 2.0
-        }
-      ]
-    },
-    {
       "id": "perk.golden_resolve",
       "legacyIndex": 175,
       "name": "Gilded Nerve",
@@ -2480,20 +1937,6 @@
           "op": "enable"
         }
       ]
-    },
-    {
-      "id": "perk.sudden_rampage",
-      "legacyIndex": 176,
-      "name": "Red Mist",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 50,
-      "stackable": false,
-      "x": 2.69,
-      "y": 4.33,
-      "unlockPath": [],
-      "requires": [],
-      "effects": []
     },
     {
       "id": "perk.safe_heaven",
@@ -2573,25 +2016,6 @@
           "stat": "armor",
           "op": "add",
           "value": 500.0
-        }
-      ]
-    },
-    {
-      "id": "perk.autocast_shield",
-      "legacyIndex": 184,
-      "name": "Unbidden Ward",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 10,
-      "stackable": false,
-      "x": 4.61,
-      "y": 7.42,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "perk_is_shield_autocast",
-          "op": "enable"
         }
       ]
     },
@@ -2930,59 +2354,6 @@
       ]
     },
     {
-      "id": "perk.falter",
-      "legacyIndex": 207,
-      "name": "Stumblestep",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 10,
-      "stackable": false,
-      "x": 5.38,
-      "y": 7.44,
-      "unlockPath": [],
-      "requires": [],
-      "effects": []
-    },
-    {
-      "id": "perk.line_up",
-      "legacyIndex": 208,
-      "name": "Gathering Call",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 12,
-      "stackable": false,
-      "x": 5.83,
-      "y": 6.66,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_taunt_pull_enemies_in",
-          "op": "enable"
-        }
-      ]
-    },
-    {
-      "id": "perk.instant_riposte",
-      "legacyIndex": 210,
-      "name": "Quick Retort",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 30,
-      "stackable": false,
-      "x": 4.32,
-      "y": 2.63,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_parry_attack_speed",
-          "op": "add",
-          "value": 2.0
-        }
-      ]
-    },
-    {
       "id": "perk.firebolt_upgrade",
       "legacyIndex": 212,
       "name": "Firebolt: Kindling",
@@ -3197,25 +2568,6 @@
       "effects": []
     },
     {
-      "id": "perk.critical_infusion",
-      "legacyIndex": 221,
-      "name": "Bloodmark",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 55,
-      "stackable": false,
-      "x": 3.06,
-      "y": 5.1,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_bia_crit",
-          "op": "enable"
-        }
-      ]
-    },
-    {
       "id": "perk.deployable_shield",
       "legacyIndex": 223,
       "name": "Sidestep Ward",
@@ -3230,26 +2582,6 @@
       ],
       "requires": [],
       "effects": []
-    },
-    {
-      "id": "perk.pound_of_flesh",
-      "legacyIndex": 225,
-      "name": "Flesh Surplus",
-      "category": "mastery",
-      "cost": 1,
-      "levelReq": 50,
-      "stackable": false,
-      "x": 5.38,
-      "y": 4.33,
-      "unlockPath": [],
-      "requires": [],
-      "effects": [
-        {
-          "stat": "spell_berserk_max_hp",
-          "op": "add",
-          "value": 1.0
-        }
-      ]
     },
     {
       "id": "perk.pantheon_of_champions",

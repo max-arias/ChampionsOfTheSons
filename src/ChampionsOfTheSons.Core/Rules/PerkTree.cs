@@ -32,8 +32,11 @@ public sealed class PerkTree
     public IReadOnlyDictionary<string, int> Bought => _bought;
     public IReadOnlyCollection<string> UnlockedSpells => _spells;
 
+    /// <summary>Points in bought perks and unlocked spells. A saved perk or spell the content no longer has (a cut spell) costs nothing,
+    /// so its points come back; its id is kept in case it returns.</summary>
     public int SpentPoints =>
-        _bought.Sum(kv => (_content.Perks.TryGetValue(kv.Key, out var p) ? p.Cost : 0) * kv.Value) + _spells.Count * SpellUnlockCost;
+        _bought.Sum(kv => (_content.Perks.TryGetValue(kv.Key, out var p) ? p.Cost : 0) * kv.Value)
+        + _spells.Count(_content.Spells.ContainsKey) * SpellUnlockCost;
 
     public int AvailablePoints(Progress progress) => progress.TotalPerkPoints - SpentPoints;
 

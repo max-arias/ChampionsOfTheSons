@@ -154,7 +154,7 @@ public enum PlayerStateFlags : byte
     None = 0,
     BlackFlame = 1,
     Multishot = 2,
-    Berserk = 4,
+    // 4 was Berserk (spell cut); kept free so old peers decode the other flags the same.
     GoldenSkin = 8,
 }
 

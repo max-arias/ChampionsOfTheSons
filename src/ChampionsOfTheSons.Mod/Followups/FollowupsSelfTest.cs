@@ -284,18 +284,6 @@ internal static class FollowupsSelfTest
         Spells.SpellEffects.ItemTick(0.6f);
         SelfTest.Check("followups: Greed casts Wide Reach once a second", Spells.SpellEffects.GreedCasts == greed + 1, $"{Spells.SpellEffects.GreedCasts - greed}");
 
-        Flags(UniqueFlagIds.WitheredCrown);
-        int arrows = Spells.SpellEffects.BloodArrowsFired;
-        Pc.Spells.Equip(0, "spell.blood_infused_arrow");
-        Pc.Spells.Tick(1e6, Pc.Stats);
-        LocalPlayer.Vitals.Stamina.SetCurrentValue(LocalPlayer.Vitals.Stamina.GetMax());
-        FullHealth();
-        var outcome = Spells.SpellCaster.Cast(0);
-        SelfTest.Check("followups: Withered Crown: one Blood Infused Arrow cast fires 5 arrows", Spells.SpellEffects.BloodArrowsFired - arrows == 1 + UniqueTuning.CrownExtraArrows,
-            $"{outcome}, {Spells.SpellEffects.BloodArrowsFired - arrows} arrows");
-        Pc.Spells.Equip(0, null);
-        FullHealth();
-
         Flags(UniqueFlagIds.Sora);
         double withSora = Pc.Spells.CostOf("spell.multishot", Pc.Stats).Energy;
         Flags();
@@ -312,7 +300,7 @@ internal static class FollowupsSelfTest
             Spells.SpellEffects.OnWeaponHit(rt, WeaponClass.Ranged);
             Spells.SpellEffects.OnWeaponHit(rt, WeaponClass.Melee);
         }
-        SelfTest.Check("followups: Crossfire: a projectile hit fires one free Magic Arrow, then waits", rt != null && Spells.SpellEffects.CrossfireArrows - fired == 1,
+        SelfTest.Check("followups: Crossfire: a projectile hit fires one free arcane arrow, then waits", rt != null && Spells.SpellEffects.CrossfireArrows - fired == 1,
             $"{Spells.SpellEffects.CrossfireArrows - fired} arrows");
         if (target != null) TestKit.Kill(target);
         Flags();

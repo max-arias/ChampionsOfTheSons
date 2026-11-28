@@ -17,7 +17,6 @@ public static class UniqueFlagIds
     public const string Eruption = "i_eruption_bow";
     public const string Crossfire = "i_crossfire_quiver";
     public const string Sora = "i_sora_bracers";
-    public const string WitheredCrown = "i_hazard_crown";
     public const string Greed = "i_is_greed";
     public const string Spark = "i_spark_of_light_after_dark";
 }
@@ -39,15 +38,12 @@ public static class UniqueTuning
     /// <summary>Eruption: a headshot splashes this fraction of its damage on other enemies within the radius (m).</summary>
     public const double EruptionFraction = 0.5, EruptionRadius = 4;
 
-    /// <summary>Crossfire: a projectile hit fires a free Magic Arrow at the target, at most once per this many seconds (x the cooldown stat).</summary>
+    /// <summary>Crossfire: a projectile hit fires a free arcane arrow at the target, at most once per this many seconds (x the cooldown stat).</summary>
     public const double CrossfireGap = 2;
 
     /// <summary>Grip of Sora: Multishot energy cost x0.8 and this many extra projectiles per volley.</summary>
     public const double SoraCostScale = 0.8;
     public const int SoraExtraProjectiles = 4;
-
-    /// <summary>Withered Crown: extra Blood Infused Arrows per cast (one health cost).</summary>
-    public const int CrownExtraArrows = 4;
 
     /// <summary>Greed: Wide Reach casts itself once per this many seconds.</summary>
     public const double GreedInterval = 1;

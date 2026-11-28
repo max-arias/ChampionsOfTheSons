@@ -344,12 +344,6 @@
           "stat.staminapersecond",
           "stat.staminaregeneration"
         ]
-      ],
-      "uniqueEffects": [
-        {
-          "stat": "spell_cataclysm_arcane",
-          "op": "enable"
-        }
       ]
     },
     {
@@ -1637,16 +1631,6 @@
           "stat": "stat.armor",
           "multiplier": 5.0
         }
-      ],
-      "uniqueEffects": [
-        {
-          "stat": "spell_war_cry_give_armor",
-          "op": "enable"
-        },
-        {
-          "stat": "spell_war_cry_give_damage_resistance",
-          "op": "enable"
-        }
       ]
     },
     {
@@ -1809,13 +1793,6 @@
         [
           "*"
         ]
-      ],
-      "uniqueEffects": [
-        {
-          "stat": "spell_magic_arrow_duration",
-          "op": "add",
-          "value": 15.0
-        }
       ]
     },
     {
@@ -2254,13 +2231,6 @@
         [
           "*"
         ]
-      ],
-      "uniqueEffects": [
-        {
-          "stat": "spell_focus_on_atk_speed_duration",
-          "op": "add",
-          "value": 16.0
-        }
       ]
     },
     {
@@ -2334,14 +2304,7 @@
           "multiplier": 5.0
         }
       ],
-      "weaponModel": "great_sword",
-      "uniqueEffects": [
-        {
-          "stat": "spell_frenzy_max_stacks",
-          "op": "add",
-          "value": 15.0
-        }
-      ]
+      "weaponModel": "great_sword"
     },
     {
       "id": "item.jagged_edge",
@@ -2410,14 +2373,7 @@
           "multiplier": 2.0
         }
       ],
-      "weaponModel": "axe",
-      "uniqueEffects": [
-        {
-          "stat": "spell_bash_bleed_chance",
-          "op": "add",
-          "value": 0.3
-        }
-      ]
+      "weaponModel": "axe"
     },
     {
       "id": "item.bloodthirster",
@@ -2485,14 +2441,7 @@
           "multiplier": 3.0
         }
       ],
-      "weaponModel": "long_sword",
-      "uniqueEffects": [
-        {
-          "stat": "spell_bash_lifesteal",
-          "op": "add",
-          "value": 0.02
-        }
-      ]
+      "weaponModel": "long_sword"
     },
     {
       "id": "item.frost_giant",
@@ -2902,14 +2851,7 @@
           "multiplier": -1.7
         }
       ],
-      "weaponModel": "greatbow",
-      "uniqueEffects": [
-        {
-          "stat": "spell_bia_health_dm_mult",
-          "op": "add",
-          "value": 100.0
-        }
-      ]
+      "weaponModel": "greatbow"
     },
     {
       "id": "item.withered_crown",
@@ -3001,12 +2943,6 @@
         [
           "*"
         ]
-      ],
-      "uniqueEffects": [
-        {
-          "stat": "i_hazard_crown",
-          "op": "enable"
-        }
       ]
     },
     {
@@ -3414,12 +3350,6 @@
         [
           "*"
         ]
-      ],
-      "uniqueEffects": [
-        {
-          "stat": "spell_purge_damage_bonus",
-          "op": "enable"
-        }
       ]
     },
     {
@@ -3908,13 +3838,6 @@
           "stat.rangedarmorpiercing",
           "stat.rangeddamageincrease"
         ]
-      ],
-      "uniqueEffects": [
-        {
-          "stat": "spell_magic_arrow_damage_scaling",
-          "op": "add",
-          "value": 16.66
-        }
       ]
     },
     {
@@ -3977,13 +3900,6 @@
           "stat.rangedarmorpiercing",
           "stat.rangeddamageincrease"
         ]
-      ],
-      "uniqueEffects": [
-        {
-          "stat": "spell_magic_arrow_volley_count",
-          "op": "add",
-          "value": 3.0
-        }
       ]
     },
     {
@@ -4152,14 +4068,7 @@
           "multiplier": 1.5
         }
       ],
-      "weaponModel": "long_sword",
-      "uniqueEffects": [
-        {
-          "stat": "spell_frenzy_max_stacks",
-          "op": "add",
-          "value": 15.0
-        }
-      ]
+      "weaponModel": "long_sword"
     },
     {
       "id": "item.yuki_onna_strides",
@@ -4238,8 +4147,7 @@
           "stat.magicfind",
           "stat.explosiondamage"
         ]
-      ],
-      "set": "set.akagi"
+      ]
     },
     {
       "id": "item.yuki_onna_greaves",
@@ -4320,8 +4228,7 @@
           "stat.maximumlife",
           "stat.allhealingpercent"
         ]
-      ],
-      "set": "set.akagi"
+      ]
     },
     {
       "id": "item.yuki_onna_kimono",
@@ -4402,8 +4309,7 @@
           "stat.maximumlife",
           "stat.allhealingpercent"
         ]
-      ],
-      "set": "set.akagi"
+      ]
     },
     {
       "id": "item.yuki_onna_s_headdress",
@@ -4481,8 +4387,7 @@
           "stat.maximumlife",
           "stat.allhealingpercent"
         ]
-      ],
-      "set": "set.akagi"
+      ]
     },
     {
       "id": "item.lama_mega_s_blood_bag",
@@ -4639,13 +4544,6 @@
           "stat.basemeleedamage",
           "stat.basespelldamage"
         ]
-      ],
-      "uniqueEffects": [
-        {
-          "stat": "spell_frenzy_max_stacks",
-          "op": "add",
-          "value": 3.0
-        }
       ]
     },
     {
@@ -4876,13 +4774,6 @@
         [
           "*"
         ]
-      ],
-      "uniqueEffects": [
-        {
-          "stat": "spell_magic_arrow_volley_count",
-          "op": "add",
-          "value": 2.0
-        }
       ]
     },
     {
@@ -5118,14 +5009,7 @@
           "*"
         ]
       ],
-      "weaponModel": "great_sword",
-      "uniqueEffects": [
-        {
-          "stat": "spell_bash_damage_debuff_amount",
-          "op": "add",
-          "value": 2.0
-        }
-      ]
+      "weaponModel": "great_sword"
     },
     {
       "id": "item.madman_s_legacy",
@@ -5196,13 +5080,6 @@
         [
           "*"
         ]
-      ],
-      "uniqueEffects": [
-        {
-          "stat": "spell_frenzy_dmg",
-          "op": "add",
-          "value": 0.69
-        }
       ]
     },
     {
@@ -6053,18 +5930,6 @@
         [
           "stat.maximumlife"
         ]
-      ],
-      "uniqueEffects": [
-        {
-          "stat": "spell_frenzy_active_crit_chance",
-          "op": "add",
-          "value": 0.05
-        },
-        {
-          "stat": "spell_frenzy_atk_speed",
-          "op": "add",
-          "value": 0.03
-        }
       ]
     },
     {
@@ -6139,14 +6004,7 @@
           "multiplier": 5.0
         }
       ],
-      "weaponModel": "great_sword",
-      "uniqueEffects": [
-        {
-          "stat": "spell_berserk_damage",
-          "op": "add",
-          "value": 3.0
-        }
-      ]
+      "weaponModel": "great_sword"
     },
     {
       "id": "item.unnamed_5",
@@ -6228,16 +6086,6 @@
           "stat": "ranged_increased_dmg",
           "op": "mult",
           "value": 2.0
-        },
-        {
-          "stat": "spell_berserk_attack_speed",
-          "op": "add",
-          "value": 0.15
-        },
-        {
-          "stat": "spell_berserk_movement_speed",
-          "op": "add",
-          "value": 0.3
         }
       ]
     },

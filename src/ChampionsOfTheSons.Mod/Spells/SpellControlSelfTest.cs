@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace ChampionsOfTheSons.Mod.Spells;
 
-/// <summary>COS-82 in-game checks through the key path: Blink aims while held and casts on release, Sustain Shield runs while held, silence blocks.</summary>
+/// <summary>COS-82 in-game checks through the key path: Blink aims while held and casts on release, silence blocks.</summary>
 internal static class SpellControlSelfTest
 {
     private const float T0 = 70;
@@ -42,22 +42,11 @@ internal static class SpellControlSelfTest
         {
             SelfTest.Check("cast keys: release cast Blink", SpellControl.LastOutcome == SpellCastOutcome.Cast && !Pc.Spells.IsReady(0), SpellControl.LastOutcome.ToString());
             SelfTest.Check("cast keys: aim aid gone after the cast", SpellControl.Shown == null);
-            Ready(1, "spell.sustain_shield");
-            SpellControl.TestHeld[1] = true;
-        });
-        SelfTest.Add(T0 + 3, "cast keys: channel runs while held", () =>
-        {
-            SelfTest.Check("cast keys: Sustain Shield runs while held", Pc.Spells.IsActive(1) && SpellWorld.Shield.Channeling);
-            SpellControl.TestHeld[1] = false;
-        });
-        SelfTest.Add(T0 + 4, "cast keys: channel stops on release", () =>
-        {
-            SelfTest.Check("cast keys: Sustain Shield stops on release", !Pc.Spells.IsActive(1) && !SpellWorld.Shield.Channeling);
-            Ready(2, "spell.war_cry");
+            Ready(2, "spell.golden_skin");
             Pc.Stats.SetSource("test.silence", new[] { new StatModifier(StatIds.Silenced, EffectOp.Enable, 1) });
             SpellControl.TestHeld[2] = true;
         });
-        SelfTest.Add(T0 + 5, "cast keys: silence", () =>
+        SelfTest.Add(T0 + 3, "cast keys: silence", () =>
         {
             SelfTest.Check("cast keys: silence blocks the cast", SpellControl.LastOutcome == SpellCastOutcome.Silenced && Pc.Spells.IsReady(2), SpellControl.LastOutcome.ToString());
             SpellControl.TestHeld[2] = false;

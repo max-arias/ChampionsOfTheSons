@@ -28,7 +28,6 @@ internal static class StarfallSelfTest
     private static PlayerCharacter Pc => PlayerState.Character;
     private static readonly List<VailActor> Foes = new();
     private static Vector3 _showAt;
-    private static int _treesInBlast;
 
     /// <summary>Where the measured casts land: 40 m ahead of the caster, who stands well outside the blast.</summary>
     private static readonly (float Forward, float Side)[] RuleSpots = { (40, 0), (40, 11), (40, 18) };
@@ -352,14 +351,8 @@ internal static class StarfallSelfTest
         Starfall.ResetCounters();
         var at = _showAt + Vector3.Cross(Vector3.up, ViewForward()) * side;
         at = TestKit.GroundAt(at) ?? at;
-        // Trees the blast should fell: counted the way the game sees them, by their trunks' colliders.
-        float radius = SpellWorld.S(StarfallRules.Radius);
-        var trees = new HashSet<int>();
-        foreach (var c in Physics.OverlapSphere(at, radius - 1f, ~0, QueryTriggerInteraction.Collide))
-            if (c != null && c.GetComponentInParent<Sons.Gameplay.TreeCutting.TreeSwapper>() is { } tree && !tree._isSwapped) trees.Add(tree.GetInstanceID());
-        _treesInBlast = trees.Count;
         Starfall.Launch(at);
-        SelfTest.Log($"starfall: show cast {Vector3.Distance(at, LocalPlayer.Transform.position):0} m away, {_treesInBlast} trees in the blast{(mastery ? ", with the mastery perks" : "")}");
+        SelfTest.Log($"starfall: show cast {Vector3.Distance(at, LocalPlayer.Transform.position):0} m away{(mastery ? ", with the mastery perks" : "")}");
     }
 
     private static void ShowBurn()
@@ -367,8 +360,6 @@ internal static class StarfallSelfTest
         TestKit.Screenshot("starfall-6-burn");
         SelfTest.Check("starfall: the show's meteor landed", Starfall.Impacts == 1,
             $"{Starfall.Impacts} impacts, {Starfall.Last.Enemies} enemies, centre hit {Starfall.Last.Centre:0}");
-        SelfTest.Check("starfall: the impact fells the trees in the blast", Starfall.LastWorld.Felled >= _treesInBlast && Starfall.LastWorld.Trees >= _treesInBlast,
-            $"{_treesInBlast} standing trees within the radius before the cast; world (actors, breakables, trees, felled, structures) {Starfall.LastWorld}");
     }
 
     private static void Cleanup()

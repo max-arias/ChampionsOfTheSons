@@ -75,7 +75,7 @@ internal sealed class BuffHud
                 cell.Shown = id;
                 IconView.Show(cell.Icon, icon);
             }
-            // COS-213: a short buff that something keeps renewing (standing in a Healing Dome or Sun Flare) shows no countdown
+            // COS-213: a short buff that something keeps renewing (standing in a Healing Dome) shows no countdown
             // and does not blink: its timer would jump between the same two values for as long as the player stays.
             _seen.TryGetValue(id, out var seen);
             if (left > seen.Left + 0.05 && left <= 2.5 && seen.Left > 0) seen.SteadyUntil = _pulse + 1.5f;
@@ -87,9 +87,21 @@ internal sealed class BuffHud
             frame.a = blink;
             if (cell.Root.Root.GetComponent<UnityEngine.UI.Image>() is { } bg) bg.color = Color.Lerp(HudKit.C("#0A0D12C0"), frame, 0.35f);
             cell.Icon.ImageObject.color = new Color(1, 1, 1, blink);
-            cell.Time.Text(steady ? "" : left >= 100 ? $"{left / 60:0}m" : left >= 10 ? $"{left:0}s" : $"{left:0.0}s");
+            // A buff that lasts while something stays on (Enchant Weapon while Black Flame burns) is applied for "forever": no countdown.
+            bool untimed = left >= UntimedSeconds;
+            cell.Time.Text(steady || untimed ? "" : left >= 100 ? $"{left / 60:0}m" : left >= 10 ? $"{left:0}s" : $"{left:0.0}s");
             cell.Amount.Text(amount);
         }
+    }
+
+    private const double UntimedSeconds = 86400;
+
+    /// <summary>A spell-world buff's icon: the spell's (Berserk), else its own id (perk.momentum), else the perk's (enchant_weapon).</summary>
+    private static string? SpellBuffIcon(string id)
+    {
+        foreach (var key in new[] { "spell." + id, id, "perk." + id })
+            if (IconCache.GetTexture(key) != null) return key;
+        return null;
     }
 
     /// <summary>Per shown buff: its time left at the last frame, and until when (on <see cref="_pulse"/>) it counts as kept renewed.</summary>
@@ -99,7 +111,7 @@ internal sealed class BuffHud
     private static IEnumerable<(string Id, string? Icon, string Amount, double Left, bool Positive)> Entries()
     {
         foreach (var id in Spells.SpellWorld.Buffs.Active)
-            yield return ("spell." + id, IconCache.GetTexture("spell." + id) != null ? "spell." + id : null, "", Spells.SpellWorld.Buffs.Remaining(id), true);
+            yield return ("spell." + id, SpellBuffIcon(id), "", Spells.SpellWorld.Buffs.Remaining(id), true);
         var db = ModContent.Db.Buffs;
         foreach (var g in PlayerDebuffs.Buffs.Snapshot().GroupBy(b => b.BuffId).OrderByDescending(g => g.First().Positive))
         {

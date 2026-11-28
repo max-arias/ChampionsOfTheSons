@@ -22,7 +22,7 @@ public sealed class BuffDef
     public string Name { get; set; } = "";
     /// <summary>Good for the player (shown white on the HUD) or bad (red, can be resisted and dispelled).</summary>
     public bool Positive { get; set; }
-    /// <summary>Negative buffs: debuff immunity blocks and ends level 2 or less; Purge ends its own level or less.</summary>
+    /// <summary>Negative buffs: debuff immunity blocks and ends level 2 or less.</summary>
     public int DispelLevel { get; set; } = 1;
     public BuffStack Stack { get; set; }
     /// <summary>A player stat that, while on, blocks this buff (stun immunity blocks stun).</summary>
@@ -166,7 +166,7 @@ public sealed class PlayerBuffs
         return keys.Count;
     }
 
-    /// <summary>Ends every negative buff of dispel level ≤ <paramref name="level"/> (Purge, death). Returns how many.</summary>
+    /// <summary>Ends every negative buff of dispel level ≤ <paramref name="level"/> (death). Returns how many.</summary>
     public int Dispel(int level)
     {
         var keys = _active.Where(kv => kv.Value.Def is { Positive: false } d && d.DispelLevel <= level).Select(kv => kv.Key).ToList();

@@ -789,11 +789,6 @@
           "stat": "perk_flashlight_battery_drain",
           "op": "add",
           "value": -0.4
-        },
-        {
-          "stat": "spell_flare_radius",
-          "op": "add",
-          "value": 3.0
         }
       ],
       "legacyIndex": 10023
@@ -1623,21 +1618,6 @@
           "*"
         ]
       ],
-      "uniqueEffects": [
-        {
-          "stat": "perk_parry_anything",
-          "op": "enable"
-        },
-        {
-          "stat": "spell_chance_to_parry_on_hit",
-          "op": "enable"
-        },
-        {
-          "stat": "spell_parry_radius",
-          "op": "add",
-          "value": 3.0
-        }
-      ],
       "legacyIndex": 10045
     },
     {
@@ -1717,11 +1697,6 @@
         ]
       ],
       "uniqueEffects": [
-        {
-          "stat": "spell_snowstorm_max_charge",
-          "op": "add",
-          "value": 5.0
-        },
         {
           "stat": "spell_snap_damage_scaling",
           "op": "add",
@@ -1810,27 +1785,6 @@
         [
           "*"
         ]
-      ],
-      "uniqueEffects": [
-        {
-          "stat": "spell_cataclysm_arcane",
-          "op": "enable"
-        },
-        {
-          "stat": "spell_cataclysm_damage_scaling",
-          "op": "add",
-          "value": 10.0
-        },
-        {
-          "stat": "spell_cataclysm_duration",
-          "op": "add",
-          "value": 4.0
-        },
-        {
-          "stat": "cooldown",
-          "op": "mult",
-          "value": 1.25
-        }
       ],
       "legacyIndex": 10050
     },

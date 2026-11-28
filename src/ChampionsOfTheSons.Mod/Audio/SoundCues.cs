@@ -13,23 +13,15 @@ public static class SoundCues
     {
         ["spell.firebolt"] = "cast_fire",
         ["spell.black_flame"] = "cast_fire",
-        ["spell.sun_flare"] = "cast_fire",
-        ["spell.cataclysm"] = "cast_fire",
         ["spell.starfall"] = "cast_fire",
         ["spell.snap_freeze"] = "cast_ice",
-        ["spell.snow_storm"] = "cast_ice",
         ["spell.ball_lightning"] = "cast_lightning",
-        ["spell.magic_arrow"] = "cast_projectile",
         ["spell.multishot"] = "cast_projectile",
         ["spell.seeking_arrow"] = "cast_projectile",
-        ["spell.blood_infused_arrow"] = "cast_projectile",
         ["spell.black_hole"] = "cast_debuff",
-        ["spell.taunt"] = "cast_debuff",
         ["spell.blink"] = "cast_warp",
         ["spell.portal"] = "cast_warp",
         ["spell.flicker_strike"] = "cast_warp",
-        ["spell.bash"] = "cast_physical",
-        ["spell.parry"] = "impact_metal",
     };
 
     /// <summary>The cast cue of a spell; buffs and anything unlisted get the buff cue.</summary>

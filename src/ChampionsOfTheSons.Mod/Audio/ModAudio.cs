@@ -234,6 +234,13 @@ public sealed class AudioLoop
         try { SoundTools.SetPosition(ref _channel, position.x, position.y, position.z); } catch { /* channel gone */ }
     }
 
+    /// <summary>Plays the loop faster and higher (above 1) or slower and lower.</summary>
+    public void Pitch(float pitch)
+    {
+        if (_stopped) return;
+        try { _channel.setPitch(pitch); } catch { /* channel gone */ }
+    }
+
     public void Stop()
     {
         if (_stopped) return;
