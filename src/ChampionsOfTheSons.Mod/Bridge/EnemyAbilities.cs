@@ -62,8 +62,9 @@ public sealed class EnemyAbilityFeature : IModFeature
         if (actor == null) return;
         try
         {
-            float scale = WantedScale(enemy);
-            if (Math.Abs(scale - 1) > 0.001) actor.SetScaleMult(scale);
+            // No SetScaleMult here: Prepare runs inside SetMaxHealthStat, while the game is still setting the actor up, and scaling
+            // it then leaves its CharacterController at radius 0 / height 0 for good, so it runs in place (COS-219). ApplySpeed
+            // scales it once it is active.
             if (enemy.Combat.CcImmune)
             {
                 actor._knockdownEnabled = false;
@@ -173,7 +174,7 @@ public sealed class EnemyAbilityFeature : IModFeature
     /// <summary>Movement and animation speed: the profile's speed times every slow, stun and rain bonus.</summary>
     private static void ApplySpeed(EnemyRuntime enemy)
     {
-        // The game resets scale when it activates the actor, so it is kept in step here as well as at spawn.
+        // Scale only here, on an active actor (never during its setup, COS-219); the game resets scale when it activates the actor.
         float scale = WantedScale(enemy);
         if (Math.Abs(scale - 1) > 0.001 && Mathf.Abs(enemy.Actor!.GetScaleMult() - scale) > 0.01f)
             enemy.Actor.SetScaleMult(scale);
