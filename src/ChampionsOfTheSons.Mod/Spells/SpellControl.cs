@@ -100,6 +100,7 @@ internal static class SpellControl
         switch (spellId)
         {
             case "spell.black_hole": return (eye.position, AimGround(40) + Vector3.up * 1.5f, S("spell_blackhole_radius"), false);
+            case "spell.tempest": return (eye.position, AimGround((float)TempestRules.AimRange), S(TempestRules.Radius), false);
             case "spell.starfall": return (eye.position, AimGround((float)StarfallRules.AimRange), S(StarfallRules.Radius), false);
             case "spell.healing_dome": return (eye.position, (PlayerPos + Vector3.up * 0.1f), (float)SpellTuning.HealingDomeRadius, false);
             case "spell.portal":

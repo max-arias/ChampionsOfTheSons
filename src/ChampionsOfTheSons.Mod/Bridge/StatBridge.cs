@@ -229,6 +229,8 @@ public static class StatCoverage
         "spell_seeking_arrow_head_damage", "spell_seeking_arrow_damage_bonus",
         // COS-148: every burn the player sets (FireRules).
         "fire_duration", "fire_tick_rate", "i_great_bow_ignites", "heavy_attack_dmg", "smash_damage", "weapon_range",
+        // COS-221: Tempest's bolts read it (the Whiteout items raise it).
+        "spell_tempest_damage_mult",
     };
 
     /// <summary>Kept in the data but deliberately without an in-game effect, with the reason.</summary>

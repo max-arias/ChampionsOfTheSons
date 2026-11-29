@@ -8,127 +8,172 @@ using UnityEngine.Rendering.HighDefinition;
 namespace ChampionsOfTheSons.Mod.Visuals;
 
 /// <summary>
-/// Starfall's sky (COS-220): while the meteor falls the world goes dark and burnt orange, and the impact flashes. Two global
-/// HDRP volumes whose weights are ramped by code (the way <see cref="ScreenFx"/> does it): a dark one (exposure down, orange
-/// filter, orange fog) and a short bright one. Local to each viewer and scaled by how far they stand from where it lands, so
-/// a teammate across the map sees nothing. The dark holds until <see cref="Impact"/>, or its time runs out.
+/// A spell's sky (COS-220, COS-221): the world around a spot goes dark in the spell's colour, and flashes. Global HDRP volumes
+/// whose weights are ramped by code (the way <see cref="ScreenFx"/> does it): one dark volume per <see cref="Grade"/>
+/// (exposure down, a colour filter, a fog tint) and a short bright one. Local to each viewer and scaled by how far they stand
+/// from the spot, so a teammate across the map sees nothing. A dark holds until it is lifted or its time runs out.
 /// </summary>
 internal static class SkyFx
 {
-    private const float FadeIn = 0.5f, FadeOut = 3f, FlashOut = 0.4f;
+    /// <summary>Ember: Starfall's burnt orange. Storm: Tempest's cold blue-grey.</summary>
+    public enum Grade { Ember, Storm }
 
-    /// <summary>Full strength within <see cref="Near"/> metres of the impact, none beyond <see cref="Far"/>.</summary>
+
+    /// <summary>Full strength within <see cref="Near"/> metres of the spot, none beyond <see cref="Far"/>.</summary>
     private const float Near = 60f, Far = 200f;
 
-    private const float DarkExposure = -1.1f, DarkContrast = 15f, FlashExposure = 1.4f;
-    private static readonly Color DarkFilter = new(1f, 0.66f, 0.4f), FogTint = new(1f, 0.45f, 0.18f), FlashFilter = new(1f, 0.88f, 0.7f);
+    private sealed class Dark
+    {
+        public float Exposure, Contrast, Saturation, FadeIn, FadeOut;
+        public Color Filter, Fog;
+        public Volume? Volume;
+        public Vector3 Center;
+        public float Hold, Level, Peak;
+    }
 
-    private static Volume? _dark, _flash;
+    private static readonly Dark[] Darks =
+    {
+        new() { Exposure = -1.1f, Contrast = 15f, Saturation = 0f, FadeIn = 0.5f, FadeOut = 3f, Filter = new Color(1f, 0.66f, 0.4f), Fog = new Color(1f, 0.45f, 0.18f) },
+        // The storm's dark comes on over its wind-up and lifts slowly, with the easing rain.
+        new() { Exposure = -0.8f, Contrast = 12f, Saturation = -25f, FadeIn = 2f, FadeOut = 5f, Filter = new Color(0.7f, 0.8f, 1f), Fog = new Color(0.45f, 0.55f, 0.7f) },
+    };
+
+    private static Volume? _flash;
+    private static ColorAdjustments? _flashGrade;
     private static bool _broken;
-    private static Vector3 _center;
-    private static float _hold, _level, _flashLevel;
+    private static Vector3 _flashCenter;
+    private static float _flashLevel, _flashOut = 0.4f;
 
-    /// <summary>True from the cast until the impact (self-test).</summary>
-    public static bool Held => _hold > 0;
+    /// <summary>True from the cast until the dark is lifted (self-test). Without an argument: Starfall's.</summary>
+    public static bool Held => Darks[0].Hold > 0;
+    public static bool HeldOf(Grade grade) => Darks[(int)grade].Hold > 0;
 
-    /// <summary>Weight of the dark volume now, and the highest since the last <see cref="Darken"/> (self-test).</summary>
-    public static float Weight => _dark != null ? _dark.weight : 0;
-    public static float LastPeak { get; private set; }
+    /// <summary>Weight of a dark volume now, and the highest since its last <see cref="Darken"/> (self-test).</summary>
+    public static float Weight => WeightOf(Grade.Ember);
+    public static float LastPeak => Darks[0].Peak;
+    public static float WeightOf(Grade grade) => Darks[(int)grade].Volume is { } v ? v.weight : 0;
 
     /// <summary>Whether the fog override could be added (self-test log).</summary>
     public static bool HasFog { get; private set; }
 
-    /// <summary>Darkens the sky around <paramref name="center"/> until <see cref="Impact"/>, at most <paramref name="seconds"/> and a moment.</summary>
-    public static void Darken(Vector3 center, float seconds)
+    /// <summary>Darkens the sky around <paramref name="center"/> until it is lifted, at most <paramref name="seconds"/> and a moment.</summary>
+    public static void Darken(Vector3 center, float seconds, Grade grade = Grade.Ember)
     {
         if (!Ensure()) return;
-        _center = center;
-        _hold = seconds + 0.5f;
-        LastPeak = 0;
+        var d = Darks[(int)grade];
+        d.Center = center;
+        d.Hold = Mathf.Max(d.Hold, seconds + 0.5f);
+        d.Peak = 0;
     }
 
-    /// <summary>The meteor landed: a flash, and the dark fades out.</summary>
+    /// <summary>Lets a dark fade out now.</summary>
+    public static void Lift(Grade grade) => Darks[(int)grade].Hold = 0;
+
+    /// <summary>Starfall's meteor landed: a flash, and its dark fades out.</summary>
     public static void Impact(Vector3 center)
     {
-        _hold = 0;
-        if (_flash == null) return;
-        _center = center;
+        Lift(Grade.Ember);
+        Flash(center, 1.4f, new Color(1f, 0.88f, 0.7f), 0.4f);
+    }
+
+    /// <summary>A flash of light seen from near <paramref name="center"/>: exposure up by <paramref name="stops"/>, gone after <paramref name="seconds"/>.</summary>
+    public static void Flash(Vector3 center, float stops, Color filter, float seconds)
+    {
+        if (!Ensure() || _flashGrade == null) return;
+        _flashCenter = center;
+        _flashGrade.postExposure.value = stops;
+        _flashGrade.colorFilter.value = filter;
+        _flashOut = Mathf.Max(0.05f, seconds);
         _flashLevel = 1;
     }
 
     public static void Update(float dt)
     {
-        if (_dark == null || _flash == null) return;
-        if (_hold > 0)
+        if (_flash == null) return;
+        float reduced = FxKit.Reduced ? 0.5f : 1f;
+        foreach (var d in Darks)
         {
-            _hold -= dt;
-            _level = Mathf.Min(1, _level + dt / FadeIn);
+            if (d.Volume == null) continue;
+            if (d.Hold > 0)
+            {
+                d.Hold -= dt;
+                d.Level = Mathf.Min(1, d.Level + dt / d.FadeIn);
+            }
+            else if (d.Level > 0) d.Level = Mathf.Max(0, d.Level - dt / d.FadeOut);
+            d.Volume.weight = d.Level > 0 ? d.Level * Reach(d.Center) * reduced : 0;
+            d.Peak = Mathf.Max(d.Peak, d.Volume.weight);
         }
-        else if (_level > 0) _level = Mathf.Max(0, _level - dt / FadeOut);
-        if (_flashLevel > 0) _flashLevel = Mathf.Max(0, _flashLevel - dt / FlashOut);
-
-        float reach = _level > 0 || _flashLevel > 0 ? Reach() * (FxKit.Reduced ? 0.5f : 1f) : 0;
-        _dark.weight = _level * reach;
-        _flash.weight = _flashLevel * reach;
-        LastPeak = Mathf.Max(LastPeak, _dark.weight);
+        if (_flashLevel > 0) _flashLevel = Mathf.Max(0, _flashLevel - dt / _flashOut);
+        _flash.weight = _flashLevel > 0 ? _flashLevel * Reach(_flashCenter) * reduced : 0;
     }
 
     /// <summary>Leaving the world: nothing left on the screen.</summary>
     public static void Clear()
     {
-        _hold = _level = _flashLevel = 0;
-        if (_dark != null) _dark.weight = 0;
+        foreach (var d in Darks)
+        {
+            d.Hold = d.Level = 0;
+            if (d.Volume != null) d.Volume.weight = 0;
+        }
+        _flashLevel = 0;
         if (_flash != null) _flash.weight = 0;
     }
 
-    private static float Reach()
+    private static float Reach(Vector3 center)
     {
         var t = LocalPlayer.Transform;
         if (t == null) return 0;
-        float d = Vector3.Distance(t.position, _center);
+        float d = Vector3.Distance(t.position, center);
         return 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(Near, Far, d));
     }
 
     private static bool Ensure()
     {
-        if (_dark != null && _flash != null) return true;
+        if (_flash != null) return true;
         if (_broken) return false;
         try
         {
-            _dark = Make("cots-skyfx-dark", 400, out var darkProfile);
-            var grade = darkProfile.Add(Il2CppType.Of<ColorAdjustments>(), true).Cast<ColorAdjustments>();
-            grade.postExposure.value = DarkExposure;
-            grade.postExposure.overrideState = true;
-            grade.colorFilter.value = DarkFilter;
-            grade.colorFilter.overrideState = true;
-            grade.contrast.value = DarkContrast;
-            grade.contrast.overrideState = true;
-            try
+            for (int i = 0; i < Darks.Length; i++)
             {
-                var fog = darkProfile.Add(Il2CppType.Of<Fog>(), true).Cast<Fog>();
-                fog.tint.value = FogTint;
-                fog.tint.overrideState = true;
-                fog.albedo.value = FogTint;
-                fog.albedo.overrideState = true;
-                HasFog = true;
-            }
-            catch (Exception e)
-            {
-                RLog.Warning($"[COTS] sky effect: no fog tint: {e.Message}");
+                var d = Darks[i];
+                d.Volume = Make("cots-skyfx-" + ((Grade)i).ToString().ToLowerInvariant(), 400 + i, out var profile);
+                var grade = profile.Add(Il2CppType.Of<ColorAdjustments>(), true).Cast<ColorAdjustments>();
+                grade.postExposure.value = d.Exposure;
+                grade.postExposure.overrideState = true;
+                grade.colorFilter.value = d.Filter;
+                grade.colorFilter.overrideState = true;
+                grade.contrast.value = d.Contrast;
+                grade.contrast.overrideState = true;
+                grade.saturation.value = d.Saturation;
+                grade.saturation.overrideState = true;
+                try
+                {
+                    var fog = profile.Add(Il2CppType.Of<Fog>(), true).Cast<Fog>();
+                    fog.tint.value = d.Fog;
+                    fog.tint.overrideState = true;
+                    fog.albedo.value = d.Fog;
+                    fog.albedo.overrideState = true;
+                    HasFog = true;
+                }
+                catch (Exception e)
+                {
+                    RLog.Warning($"[COTS] sky effect: no fog tint: {e.Message}");
+                }
             }
 
             _flash = Make("cots-skyfx-flash", 410, out var flashProfile);
-            var bright = flashProfile.Add(Il2CppType.Of<ColorAdjustments>(), true).Cast<ColorAdjustments>();
-            bright.postExposure.value = FlashExposure;
-            bright.postExposure.overrideState = true;
-            bright.colorFilter.value = FlashFilter;
-            bright.colorFilter.overrideState = true;
+            _flashGrade = flashProfile.Add(Il2CppType.Of<ColorAdjustments>(), true).Cast<ColorAdjustments>();
+            _flashGrade.postExposure.value = 1.4f;
+            _flashGrade.postExposure.overrideState = true;
+            _flashGrade.colorFilter.value = Color.white;
+            _flashGrade.colorFilter.overrideState = true;
             return true;
         }
         catch (Exception e)
         {
             _broken = true;
-            _dark = _flash = null;
+            _flash = null;
+            foreach (var d in Darks) d.Volume = null;
             RLog.Warning($"[COTS] sky effect unavailable: {e.Message}");
             return false;
         }

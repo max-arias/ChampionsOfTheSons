@@ -75,6 +75,14 @@ MIXED = {
         "[2:a]lowpass=f=420,volume='exp(-1.7*t)':eval=frame[tail];"
         "[3:a]highpass=f=1200,volume='exp(-18*t)':eval=frame,apad=whole_dur=3.2[crack];"
         "[fire][sub][tail][crack]amix=inputs=4:normalize=0:weights='1.3 1.6 2.6 0.5',afade=t=out:st=2.7:d=0.5,alimiter=limit=0.95[out]"),
+    # Tempest's thunder (COS-221), all generated: a sharp crack, a rolling tail and a low thump.
+    "tempest_thunder": (
+        ["lavfi:anoisesrc=color=white:duration=0.5:sample_rate=44100:seed=11",
+         "lavfi:anoisesrc=color=brown:duration=2.4:sample_rate=44100:seed=13", "lavfi:sine=frequency=55:duration=1.2:sample_rate=44100"],
+        "[0:a]highpass=f=900,volume='exp(-14*t)':eval=frame,apad=whole_dur=2.4[crack];"
+        "[1:a]lowpass=f=380,volume='(0.35+0.65*exp(-6*t))*exp(-1.6*t)':eval=frame[roll];"
+        "[2:a]volume='exp(-4*t)':eval=frame,apad=whole_dur=2.4[sub];"
+        "[crack][roll][sub]amix=inputs=3:normalize=0:weights='0.9 2.6 1.2',afade=t=out:st=1.9:d=0.5,alimiter=limit=0.95[out]"),
 }
 
 

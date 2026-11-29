@@ -4147,6 +4147,13 @@
           "stat.magicfind",
           "stat.explosiondamage"
         ]
+      ],
+      "uniqueEffects": [
+        {
+          "stat": "spell_tempest_damage_mult",
+          "op": "add",
+          "value": 0.5
+        }
       ]
     },
     {
@@ -4228,6 +4235,13 @@
           "stat.maximumlife",
           "stat.allhealingpercent"
         ]
+      ],
+      "uniqueEffects": [
+        {
+          "stat": "spell_tempest_damage_mult",
+          "op": "add",
+          "value": 0.5
+        }
       ]
     },
     {
@@ -4309,6 +4323,13 @@
           "stat.maximumlife",
           "stat.allhealingpercent"
         ]
+      ],
+      "uniqueEffects": [
+        {
+          "stat": "spell_tempest_damage_mult",
+          "op": "add",
+          "value": 0.5
+        }
       ]
     },
     {
@@ -4387,6 +4408,13 @@
           "stat.maximumlife",
           "stat.allhealingpercent"
         ]
+      ],
+      "uniqueEffects": [
+        {
+          "stat": "spell_tempest_damage_mult",
+          "op": "add",
+          "value": 0.5
+        }
       ]
     },
     {

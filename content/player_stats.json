@@ -740,6 +740,49 @@
       "integer": true
     },
     {
+      "id": "spell_tempest_damage",
+      "kind": "add",
+      "default": 120.0,
+      "percent": true
+    },
+    {
+      "id": "spell_tempest_damage_scaling",
+      "kind": "add",
+      "default": 7.5,
+      "percent": true
+    },
+    {
+      "id": "spell_tempest_damage_mult",
+      "kind": "add",
+      "default": 1.0
+    },
+    {
+      "id": "spell_tempest_radius",
+      "kind": "add",
+      "default": 18.0
+    },
+    {
+      "id": "spell_tempest_duration",
+      "kind": "add",
+      "default": 20.0
+    },
+    {
+      "id": "spell_tempest_interval",
+      "kind": "add",
+      "default": 0.7
+    },
+    {
+      "id": "spell_tempest_stun",
+      "kind": "add",
+      "default": 0.0
+    },
+    {
+      "id": "spell_tempest_fork",
+      "kind": "add",
+      "default": 0.0,
+      "integer": true
+    },
+    {
       "id": "spell_portal_duration",
       "legacyName": "spell_portalDuration",
       "kind": "add",

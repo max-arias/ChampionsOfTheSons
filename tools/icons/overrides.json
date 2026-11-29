@@ -278,5 +278,9 @@
  "spell.starfall": "burning-meteor",
  "perk.starfall_swift_descent": "falling-star",
  "perk.starfall_cinder_field": "burning-forest",
- "perk.starfall_trailing_stars": "fragmented-meteor"
+ "perk.starfall_trailing_stars": "fragmented-meteor",
+ "spell.tempest": "heavy-lightning",
+ "perk.tempest_long_storm": "heavy-rain",
+ "perk.tempest_thunderclap": "lightning-frequency",
+ "perk.tempest_forked": "lightning-branches"
 }

@@ -20,7 +20,9 @@ internal static class SpellFx
         // Appended only: the value travels in the co-op cast message.
         HitFire, HitIce, HitArcane, HitStone,
         // COS-220 Starfall: the ground mark, the falling meteor, its impact, the burning ground left behind.
-        StarMark, Starfall, StarImpact, StarBurn }
+        StarMark, Starfall, StarImpact, StarBurn,
+        // COS-221 Tempest: the storm's area, and a bolt from the sky onto a spot.
+        Tempest, TempestBolt }
 
     private sealed class Item
     {
@@ -73,7 +75,7 @@ internal static class SpellFx
     // (shields, blade work, shoves) a neutral silver-white that cannot be taken for ice.
     public static readonly Color Fire = new(1f, 0.45f, 0.1f), Ice = new(0.55f, 0.85f, 1f), Arcane = new(0.7f, 0.35f, 1f),
         Holy = new(1f, 0.9f, 0.4f), Heal = new(0.4f, 1f, 0.5f), Blood = new(0.75f, 0.05f, 0.1f), Dark = new(0.12f, 0.05f, 0.2f),
-        Lightning = new(1f, 0.9f, 0.45f), Poison = new(0.5f, 0.75f, 0.15f), Steel = new(0.92f, 0.92f, 0.9f);
+        Lightning = new(1f, 0.9f, 0.45f), Storm = new(0.7f, 0.85f, 1f), Poison = new(0.5f, 0.75f, 0.15f), Steel = new(0.92f, 0.92f, 0.9f);
 
     /// <summary>Lifetime below which a disc or sphere counts as a one-shot burst.</summary>
     private const float BurstSeconds = 2f;
@@ -84,6 +86,7 @@ internal static class SpellFx
             look = seconds <= BurstSeconds && follow == null ? Look.Burst : follow != null ? Look.Bubble : radius <= 1f ? Look.Orb : Look.Bubble;
         var go = Fx(look, pos, radius, color, seconds, follow) ?? Make(PrimitiveType.Sphere, pos, Vector3.one * radius * 2, color, seconds, follow);
         StarfallFx.Drawn(look, pos, radius, seconds);
+        TempestFx.Drawn(look, pos, radius, seconds);
         return Record(go, FxKind.Sphere, look, pos, radius, 0, color, seconds, follow != null, Vector3.zero);
     }
 
@@ -93,6 +96,7 @@ internal static class SpellFx
         if (look == Look.Auto) look = seconds <= BurstSeconds ? Look.Burst : Look.Ring;
         var go = Fx(look, pos, radius, color, seconds, follow) ?? Make(PrimitiveType.Cylinder, pos, new Vector3(radius * 2, 0.04f, radius * 2), color, seconds, follow);
         StarfallFx.Drawn(look, pos, radius, seconds);
+        TempestFx.Drawn(look, pos, radius, seconds);
         return Record(go, FxKind.Disc, look, pos, radius, 0, color, seconds, follow != null, Vector3.zero);
     }
 
@@ -257,6 +261,19 @@ internal static class SpellFx
                     FxKit.AddLight(go, color, radius + 6, 60, offset: Vector3.up * 1.5f);
                 }
                 break;
+            // Tempest (COS-221).
+            case Look.Tempest:
+                // No ring on the ground (a ring this wide was a field of floating blobs): the storm is the cloud overhead.
+                go = new GameObject("cots-fx-tempest");
+                go.transform.position = pos;
+                TempestSky.Gather(go, pos, radius, seconds);
+                break;
+            case Look.TempestBolt:
+                go = new GameObject("cots-fx-tempest-bolt");
+                go.transform.position = pos;
+                TempestSky.Strike(go, pos, color);
+                seconds = Mathf.Max(seconds, 1.1f); // the burst on the ground plays out
+                break;
             default:
                 go = null;
                 break;
@@ -407,6 +424,8 @@ internal static class SpellFx
     public static void Step(float dt)
     {
         BlackHoleFx.Step();
+        TempestFx.Step(dt);
+        TempestSky.Step(dt);
         StepItems(dt);
     }
 
@@ -445,6 +464,8 @@ internal static class SpellFx
         foreach (var it in Items)
             if (it.Go != null) UnityEngine.Object.Destroy(it.Go);
         Items.Clear();
+        TempestFx.Clear();
+        TempestSky.Clear();
     }
 
     internal static Shader? FindUnlit()

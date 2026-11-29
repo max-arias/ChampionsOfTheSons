@@ -120,6 +120,86 @@ public static class TestKit
         return true;
     }
 
+    /// <summary>The way the camera looks, flat. The camera keeps its own heading whatever the body does (COS-175).</summary>
+    public static Vector3 ViewForward()
+    {
+        var cam = Camera.main != null ? Camera.main.transform : LocalPlayer.Transform;
+        return Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized;
+    }
+
+    /// <summary>Nothing of the world between an eye and a point (the player and enemies do not count).</summary>
+    public static bool Sees(Vector3 eye, Vector3 point)
+    {
+        var dir = point - eye;
+        float dist = dir.magnitude;
+        foreach (var hit in Physics.RaycastAll(eye, dir / dist, dist))
+        {
+            if (hit.transform == null || hit.collider.isTrigger) continue;
+            if (LocalPlayer.Transform != null && hit.transform.IsChildOf(LocalPlayer.Transform)) continue;
+            if (hit.transform.GetComponentInParent<VailActor>() != null) continue;
+            return false;
+        }
+        return true;
+    }
+
+    /// <summary>Water over or under a spot: any collider on a column through it whose name or layer says so.</summary>
+    public static bool Wet(Vector3 p)
+    {
+        foreach (var hit in Physics.RaycastAll(p + Vector3.up * 8f, Vector3.down, 20f, ~0, QueryTriggerInteraction.Collide))
+        {
+            if (hit.collider == null) continue;
+            string what = (hit.collider.name + " " + LayerMask.LayerToName(hit.collider.gameObject.layer)).ToLowerInvariant();
+            if (what.Contains("water") || what.Contains("river") || what.Contains("stream") || what.Contains("lake") || what.Contains("ocean")) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Standing trees within a radius of a spot (each tree once, by its trunk colliders).</summary>
+    public static int TreesNear(Vector3 spot, float radius)
+    {
+        var trees = new HashSet<int>();
+        foreach (var c in Physics.OverlapSphere(spot, radius, ~0, QueryTriggerInteraction.Collide))
+            if (c != null && c.GetComponentInParent<Sons.Gameplay.TreeCutting.TreeSwapper>() is { } tree) trees.Add(tree.GetInstanceID());
+        return trees.Count;
+    }
+
+    /// <summary>
+    /// A place to watch a spell from (COS-220): the player is moved (up to 90 m) to where the spot <paramref name="distance"/> m
+    /// along the camera's view, the air above it and both sides of it are in plain sight and dry. First choice is a place that
+    /// also sees <paramref name="sky"/> (an offset from the spot, given the view direction: where the spell comes from).
+    /// False, with the spot straight ahead, when no such place is found. <paramref name="maxTrees"/> (0 or more): only a
+    /// clearing will do, with at most that many standing trees near the spot and near the viewer (open sky overhead).
+    /// </summary>
+    public static bool FindVantage(float distance, Func<Vector3, Vector3>? sky, out Vector3 target, int maxTrees = -1)
+    {
+        var fwd = ViewForward();
+        var right = Vector3.Cross(Vector3.up, fwd);
+        var start = LocalPlayer.Transform.position;
+        float eyeHeight = Camera.main != null ? Camera.main.transform.position.y - start.y : 1.6f;
+        var above = sky?.Invoke(fwd);
+        for (int pass = above != null ? 0 : 1; pass < 2; pass++)
+            for (int ring = 0; ring <= (maxTrees >= 0 ? 12 : 6); ring++)
+                for (int k = 0; k < (ring == 0 ? 1 : 12); k++)
+                {
+                    var offset = Quaternion.Euler(0, k * 30f, 0) * Vector3.forward * (ring * 15f);
+                    if (GroundAt(start + offset) is not { } stand || Mathf.Abs(stand.y - start.y) > 12) continue;
+                    if (GroundAt(stand + fwd * distance) is not { } spot || Mathf.Abs(spot.y - stand.y) > 3) continue;
+                    if (Wet(stand) || Wet(spot) || Wet(spot + right * 6f) || Wet(spot - right * 6f)) continue; // flames under water show nothing
+                    var eye = stand + Vector3.up * eyeHeight;
+                    if (!Sees(eye, spot + Vector3.up * 0.4f) || !Sees(eye, spot + Vector3.up * 7f)
+                        || !Sees(eye, spot + right * 7f + Vector3.up) || !Sees(eye, spot - right * 7f + Vector3.up)) continue;
+                    if (pass == 0 && !Sees(eye, spot + above!.Value)) continue;
+                    if (maxTrees >= 0 && (TreesNear(spot, 13f) > maxTrees || TreesNear(stand, 9f) > maxTrees)) continue;
+                    Spells.SpellCaster.TeleportPlayer(stand + Vector3.up * 0.05f);
+                    Physics.SyncTransforms();
+                    target = spot;
+                    SelfTest.Log($"vantage: watching from {stand}, {ring * 15} m from the start{(pass == 0 ? ", the sky it comes from in sight" : "")}");
+                    return true;
+                }
+        target = GroundAt(start + fwd * distance) ?? start + fwd * distance;
+        return false;
+    }
+
     /// <summary>The world surface under a point (player and enemies ignored), or null.</summary>
     public static Vector3? GroundAt(Vector3 at)
     {

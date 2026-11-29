@@ -44,7 +44,8 @@ public sealed class VisualsFeature : IModFeature
         }
         PlayerStateFx.Update();
         ScreenFx.Update(Time.unscaledDeltaTime);
-        SkyFx.Update(Time.unscaledDeltaTime);
+        // Real time, except while frames are being captured at a fixed rate (a recording): then the sky keeps the video's time.
+        SkyFx.Update(Time.captureFramerate > 0 ? Time.deltaTime : Time.unscaledDeltaTime);
         FrameMeter.Sample(Time.unscaledDeltaTime);
     }
 

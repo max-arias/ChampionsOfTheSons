@@ -10,7 +10,9 @@ internal static class SpellControlSelfTest
 {
     // Well after Spells2's sweep over every spell (it starts at 65 and blocks for 6 to 8 s): the runner fires every overdue
     // step in one frame, and "hold" and "is aiming" in the same frame fail (COS-220: one more spell made the sweep that long).
-    private const float T0 = 82;
+    // COS-221: and well after Spells2's scene check at 80, which walks every object in the scene (about 2 s) and is followed by
+    // a pause of a few seconds (measured: the steps at 82 to 85 all ran in one frame at 85.1).
+    private const float T0 = 92;
     private static Vector3 _start;
     private static PlayerCharacter Pc => PlayerState.Character;
 

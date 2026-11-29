@@ -31,6 +31,7 @@ internal static class SpellEffects
         ["spell.firebolt"] = Firebolt,
         ["spell.flicker_strike"] = () => FlickerRun.Start(FlickerRun.Reachable()),
         ["spell.starfall"] = Starfall.Cast,
+        ["spell.tempest"] = Tempest.Cast,
     };
 
     private static GameObject? _multishotFx;

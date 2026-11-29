@@ -258,73 +258,17 @@ internal static class StarfallSelfTest
 
     private const float ShowDistance = 26f;
 
-    private static Vector3 ViewForward()
-    {
-        var cam = Camera.main != null ? Camera.main.transform : LocalPlayer.Transform;
-        return Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized;
-    }
+    private static Vector3 ViewForward() => TestKit.ViewForward();
 
-    private static bool Sees(Vector3 eye, Vector3 point)
+    /// <summary>Where the meteor is half a second before it lands, from the spot, for a view along <paramref name="fwd"/>.</summary>
+    private static Vector3 Approach(Vector3 fwd)
     {
-        var dir = point - eye;
-        float dist = dir.magnitude;
-        foreach (var hit in Physics.RaycastAll(eye, dir / dist, dist))
-        {
-            if (hit.transform == null || hit.collider.isTrigger) continue;
-            if (LocalPlayer.Transform != null && hit.transform.IsChildOf(LocalPlayer.Transform)) continue;
-            if (hit.transform.GetComponentInParent<VailActor>() != null) continue;
-            return false;
-        }
-        return true;
-    }
-
-    /// <summary>Water over or under a spot: any collider on a column through it whose name or layer says so.</summary>
-    private static bool Wet(Vector3 p)
-    {
-        foreach (var hit in Physics.RaycastAll(p + Vector3.up * 8f, Vector3.down, 20f, ~0, QueryTriggerInteraction.Collide))
-        {
-            if (hit.collider == null) continue;
-            string what = (hit.collider.name + " " + LayerMask.LayerToName(hit.collider.gameObject.layer)).ToLowerInvariant();
-            if (what.Contains("water") || what.Contains("river") || what.Contains("stream") || what.Contains("lake") || what.Contains("ocean")) return true;
-        }
-        return false;
-    }
-
-    /// <summary>
-    /// A place to watch from: the camera keeps its own heading whatever the body does, so the player is moved (up to 90 m)
-    /// to where the spot <see cref="ShowDistance"/> m along the view, the air above it and both sides of the blast are in plain sight.
-    /// </summary>
-    private static bool FindVantage(out Vector3 target)
-    {
-        var fwd = ViewForward();
-        var right = Vector3.Cross(Vector3.up, fwd);
-        var start = LocalPlayer.Transform.position;
-        float eyeHeight = Camera.main != null ? Camera.main.transform.position.y - start.y : 1.6f;
-        // Where the meteor is half a second before it lands: first choice is a place that also sees that piece of sky.
         var incoming = Quaternion.AngleAxis((float)StarfallRules.FallSideDegrees, Vector3.up) * fwd;
         float fallAngle = (float)StarfallRules.FallAngleDegrees * Mathf.Deg2Rad;
-        var approach = (incoming * Mathf.Cos(fallAngle) + Vector3.up * Mathf.Sin(fallAngle)) * 50f;
-        for (int pass = 0; pass < 2; pass++)
-        for (int ring = 0; ring <= 6; ring++)
-            for (int k = 0; k < (ring == 0 ? 1 : 12); k++)
-            {
-                var offset = Quaternion.Euler(0, k * 30f, 0) * Vector3.forward * (ring * 15f);
-                if (TestKit.GroundAt(start + offset) is not { } stand || Mathf.Abs(stand.y - start.y) > 12) continue;
-                if (TestKit.GroundAt(stand + fwd * ShowDistance) is not { } spot || Mathf.Abs(spot.y - stand.y) > 3) continue;
-                if (Wet(stand) || Wet(spot) || Wet(spot + right * 6f) || Wet(spot - right * 6f)) continue; // flames under water show nothing
-                var eye = stand + Vector3.up * eyeHeight;
-                if (!Sees(eye, spot + Vector3.up * 0.4f) || !Sees(eye, spot + Vector3.up * 7f)
-                    || !Sees(eye, spot + right * 7f + Vector3.up) || !Sees(eye, spot - right * 7f + Vector3.up)) continue;
-                if (pass == 0 && !Sees(eye, spot + approach)) continue;
-                SpellCaster.TeleportPlayer(stand + Vector3.up * 0.05f);
-                Physics.SyncTransforms();
-                target = spot;
-                SelfTest.Log($"starfall: watching from {stand}, {ring * 15} m from the start{(pass == 0 ? ", the incoming meteor in sight" : "")}");
-                return true;
-            }
-        target = TestKit.GroundAt(start + fwd * ShowDistance) ?? start + fwd * ShowDistance;
-        return false;
+        return (incoming * Mathf.Cos(fallAngle) + Vector3.up * Mathf.Sin(fallAngle)) * 50f;
     }
+
+    private static bool FindVantage(out Vector3 target) => TestKit.FindVantage(ShowDistance, Approach, out target);
 
     private static void ShowSetup()
     {

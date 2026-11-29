@@ -136,7 +136,8 @@ public sealed class EnemyAbilityFeature : IModFeature
             _weatherTimer = 1;
             try
             {
-                _raining = WeatherSystem.Instance != null && WeatherSystem.Instance.IsRaining;
+                // Rain a player's Tempest made is not weather to feed on (COS-221); rain that was already falling still is.
+                _raining = WeatherSystem.Instance != null && WeatherSystem.Instance.IsRaining && !Spells.TempestWeather.OnlySpellRain;
             }
             catch
             {

@@ -16,6 +16,7 @@ public static class SoundCues
         ["spell.starfall"] = "cast_fire",
         ["spell.snap_freeze"] = "cast_ice",
         ["spell.ball_lightning"] = "cast_lightning",
+        ["spell.tempest"] = "cast_lightning",
         ["spell.multishot"] = "cast_projectile",
         ["spell.seeking_arrow"] = "cast_projectile",
         ["spell.black_hole"] = "cast_debuff",

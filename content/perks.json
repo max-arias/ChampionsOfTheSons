@@ -2508,6 +2508,63 @@
       ]
     },
     {
+      "id": "perk.tempest_long_storm",
+      "name": "Long Storm",
+      "category": "mastery",
+      "cost": 1,
+      "levelReq": 50,
+      "stackable": false,
+      "x": 0.0,
+      "y": 0.0,
+      "unlockPath": [],
+      "requires": [],
+      "effects": [
+        {
+          "stat": "spell_tempest_duration",
+          "op": "add",
+          "value": 8.0
+        }
+      ]
+    },
+    {
+      "id": "perk.tempest_thunderclap",
+      "name": "Thunderclap",
+      "category": "mastery",
+      "cost": 1,
+      "levelReq": 50,
+      "stackable": false,
+      "x": 0.0,
+      "y": 0.0,
+      "unlockPath": [],
+      "requires": [],
+      "effects": [
+        {
+          "stat": "spell_tempest_stun",
+          "op": "add",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "perk.tempest_forked",
+      "name": "Forked Lightning",
+      "category": "mastery",
+      "cost": 1,
+      "levelReq": 50,
+      "stackable": false,
+      "x": 0.0,
+      "y": 0.0,
+      "unlockPath": [],
+      "requires": [],
+      "effects": [
+        {
+          "stat": "spell_tempest_fork",
+          "op": "add",
+          "value": 2.0
+        }
+      ]
+    },
+    {
       "id": "perk.target_practise",
       "legacyIndex": 218,
       "name": "Range Drills",

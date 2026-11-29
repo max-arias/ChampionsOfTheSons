@@ -17,6 +17,8 @@ Master = 大师
 Challenge = 挑战
 Hell = 地狱
 Ball Lightning = 球状闪电
+Tempest = 雷暴
+Starfall = 星陨
 Berserk = 狂暴
 Black Flame = 黑炎
 Black Hole = 黑洞
@@ -162,6 +164,8 @@ Bracers = 護腕
 Perk = 專長
 Charge = 充能
 Ball Lightning = 球狀閃電
+Tempest = 雷暴
+Starfall = 星隕
 Berserk = 狂暴
 Black Flame = 黑炎
 Black Hole = 黑洞
@@ -183,6 +187,8 @@ Virginia = 維吉尼亞
 
 ```
 Ball Lightning = Pallosalama
+Tempest = Ukkosmyrsky
+Starfall = Tähdenlento
 Berserk = Berserkki
 Black Flame = Musta liekki
 Black Hole = Musta aukko
@@ -327,6 +333,8 @@ Quiver = Carquois
 Locket = Médaillon
 Bracers = Brassards
 spell.ball_lightning = Foudre globulaire
+spell.tempest = Tempête
+spell.starfall = Chute d'étoile
 spell.bash = Coup de bouclier
 spell.berserk = Berserk
 spell.black_flame = Flamme noire
@@ -436,6 +444,8 @@ Bracers = Armschienen
 Debuff = Debuff
 Companions = Gefährten
 Ball Lightning = Kugelblitz
+Tempest = Gewittersturm
+Starfall = Sternenfall
 Berserk = Berserkerwut
 Black Flame = Schwarze Flamme
 Black Hole = Schwarzes Loch
@@ -487,6 +497,8 @@ Coordinates of the setting: Resort = Resort; Komplex = complex; Bunker = Bunker
 
 ```
 Ball Lightning = Fulmine Globulare
+Tempest = Tempesta
+Starfall = Stella Cadente
 Berserk = Berserk
 Black Flame = Fiamma Nera
 Black Hole = Buco Nero
@@ -629,6 +641,8 @@ Bracers = 腕甲
 Kelvin = ケルヴィン
 Virginia = ヴァージニア
 Ball Lightning = ボールライトニング
+Tempest = テンペスト
+Starfall = スターフォール
 Berserk (spell) = バーサーク
 Black Flame = 黒炎
 Black Hole = ブラックホール
@@ -725,6 +739,8 @@ Debuff = 디버프
 Kelvin = 켈빈
 Virginia = 버지니아
 Ball Lightning = 구체 번개
+Tempest = 폭풍우
+Starfall = 별똥별
 Berserk = 광폭화
 Black Flame = 검은 불꽃
 Black Hole = 블랙홀
@@ -758,6 +774,8 @@ Style: spell/effect sentences plain declarative (~한다), fragments noun-ending
 
 ```
 Ball Lightning = Piorun Kulisty
+Tempest = Nawałnica
+Starfall = Upadek Gwiazdy
 Berserk = Berserk
 Black Flame = Czarny Płomień
 Black Hole = Czarna Dziura
@@ -859,6 +877,8 @@ Difficulty: Master = Мастер
 Difficulty: Challenge = Испытание (I..VI)
 Difficulty: Hell = Ад
 Ball Lightning = Шаровая молния
+Tempest = Гроза
+Starfall = Звездопад
 Berserk = Берсерк
 Black Flame = Чёрное пламя
 Black Hole = Чёрная дыра
@@ -1039,6 +1059,8 @@ Bracers = Brazales
 debuff = efecto negativo
 Spell damage = Daño de hechizo
 Ball Lightning = Rayo globular
+Tempest = Tempestad
+Starfall = Caída estelar
 Berserk = Berserker
 Black Flame = Llama negra
 Black Hole = Agujero negro
@@ -1091,6 +1113,8 @@ Fire/Frost items: Frost = escarcha
 
 ```
 Ball Lightning = Yıldırım Küresi
+Tempest = Fırtına
+Starfall = Yıldız Düşüşü
 Berserk = Berserk
 Black Flame = Kara Alev
 Black Hole = Kara Delik

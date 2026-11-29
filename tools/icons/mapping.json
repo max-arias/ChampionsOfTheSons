@@ -300,6 +300,9 @@
  "perk.stronger_spells": "delapouite/fire-spell-cast",
  "perk.super_charged_attack": "lorc/zeus-sword",
  "perk.target_practise": "lorc/archery-target",
+ "perk.tempest_forked": "lorc/lightning-branches",
+ "perk.tempest_long_storm": "lorc/heavy-rain",
+ "perk.tempest_thunderclap": "lorc/lightning-frequency",
  "perk.temple_of_protection": "lorc/bolt-shield",
  "perk.the_big_suck": "lorc/black-hole-bolas",
  "perk.the_real_armageddon": "lorc/campfire",
@@ -321,5 +324,6 @@
  "spell.seeking_arrow": "lorc/target-arrows",
  "spell.snap_freeze": "lorc/ice-bolt",
  "spell.starfall": "lorc/burning-meteor",
+ "spell.tempest": "lorc/heavy-lightning",
  "spell.wide_reach": "delapouite/expand"
 }
