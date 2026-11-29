@@ -9,8 +9,9 @@ using UnityEngine.UI;
 namespace ChampionsOfTheSons.Mod.Book;
 
 /// <summary>
-/// The book's Perks page (COS-168): six tree chips, one tree drawn from the perks' x/y (COS-169 shapes), and free refunds of the
-/// tree or of everything (COS-170). Click a perk to see it on the card; click it again (or right-click) to buy it.
+/// The book's Perks page (COS-168): six tree chips, one tree drawn from the perks' x/y (COS-222: tiers, the root at the bottom and
+/// each perk above the one that unlocks it), and free refunds of the tree or of everything (COS-170). Click a perk to see it on the
+/// card; click it again (or right-click) to buy it. The perks the picked one still needs get a blue frame.
 /// </summary>
 internal static class BookPerksPage
 {
@@ -34,7 +35,7 @@ internal static class BookPerksPage
     {
         public RectTransform Root = null!;
         public readonly List<Node> Nodes = new();
-        public readonly List<(string From, Image Line)> Edges = new();
+        public readonly List<(string From, Image[] Lines)> Edges = new();
     }
 
     private static RectTransform _root = null!;
@@ -42,6 +43,7 @@ internal static class BookPerksPage
     private static Image _refundTreeBg = null!, _refundAllBg = null!;
     private static readonly List<(Image Bg, TextMeshProUGUI Text)> Chips = new();
     private static readonly Dictionary<PerkCategory, Tree> Trees = new();
+    private static readonly Color Needed = PageKit.Hex("#4F7FA6");
     private static string? _armed;
     private static float _armedAt;
 
@@ -84,14 +86,15 @@ internal static class BookPerksPage
         double spanX = Math.Max(1, maxX - minX), spanY = Math.Max(1, maxY - minY);
         const float pad = 34;
         float unit = (float)Math.Min(Math.Min((AreaW - 2 * pad) / spanX, (AreaH - 2 * pad) / spanY), 80);
-        float size = Mathf.Clamp(unit * 0.82f, 30, 58);
+        float size = Mathf.Clamp(unit * 0.74f, 30, 58); // leaves room between two rows for the unlock lines' crossbar
         float offX = AreaX + (float)((AreaW - spanX * unit) / 2), offY = AreaY + (float)((AreaH - spanY * unit) / 2);
         Vector2 Center(PerkDef p) => new(offX + (float)((p.X - minX) * unit), offY + (float)((p.Y - minY) * unit));
 
+        // Lines follow the unlock path only. Extra requirements (Requires) are named on the card and framed when the perk is picked.
         foreach (var p in perks)
-            foreach (var parentId in p.UnlockPath.Concat(p.Requires).Distinct())
+            foreach (var parentId in p.UnlockPath)
                 if (ModContent.Db.Perks.TryGetValue(parentId, out var parent) && parent.Category == cat)
-                    tree.Edges.Add((parent.Id, Line(tree.Root, Center(parent), Center(p))));
+                    tree.Edges.Add((parent.Id, Elbow(tree.Root, Center(parent), Center(p))));
         foreach (var p in perks)
         {
             var c = Center(p);
@@ -115,16 +118,15 @@ internal static class BookPerksPage
         return tree;
     }
 
-    /// <summary>A thin rotated bar from a to b (page pixels).</summary>
-    private static Image Line(Transform parent, Vector2 a, Vector2 b)
+    /// <summary>An unlock line from a to b (page pixels): straight when they share a column, else up, across halfway and up again.</summary>
+    private static Image[] Elbow(Transform parent, Vector2 a, Vector2 b)
     {
-        var img = PageKit.Box(parent, "edge", 0, 0, Vector2.Distance(a, b), 3, PageKit.InkFaint);
-        var rt = img.rectTransform;
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        var mid = (a + b) / 2;
-        rt.anchoredPosition = new Vector2(mid.x, -mid.y);
-        rt.localRotation = Quaternion.Euler(0, 0, -Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg);
-        return img;
+        const float t = 3;
+        Image Bar(float x0, float y0, float x1, float y1) =>
+            PageKit.Box(parent, "edge", Mathf.Min(x0, x1) - t / 2, Mathf.Min(y0, y1) - t / 2, Mathf.Abs(x1 - x0) + t, Mathf.Abs(y1 - y0) + t, PageKit.InkFaint);
+        if (Mathf.Abs(a.x - b.x) < 1) return new[] { Bar(a.x, a.y, a.x, b.y) };
+        float mid = (a.y + b.y) / 2;
+        return new[] { Bar(a.x, a.y, a.x, mid), Bar(a.x, mid, b.x, mid), Bar(b.x, mid, b.x, b.y) };
     }
 
     private static Color StateColor(PerkState s) => s switch
@@ -150,19 +152,31 @@ internal static class BookPerksPage
         }
         foreach (var (cat, tree) in Trees) tree.Root.gameObject.SetActive(cat == Current);
         var t = Trees[Current];
+        var needed = Selected != null && ModContent.Db.Perks.TryGetValue(Selected, out var picked)
+            ? picked.UnlockPath.Concat(picked.Requires).Where(id => Pc.Perks.TimesBought(id) == 0).ToHashSet()
+            : new HashSet<string>();
         foreach (var n in t.Nodes)
         {
             int times = Pc.Perks.TimesBought(n.Def.Id);
             var state = PerkInfo.StateOf(n.Def.Id);
             var frame = StateColor(state);
             foreach (var f in n.Frame) f.color = frame;
-            foreach (var f in n.Picked) f.enabled = Selected == n.Def.Id;
+            bool need = needed.Contains(n.Def.Id);
+            foreach (var f in n.Picked)
+            {
+                f.enabled = Selected == n.Def.Id || need;
+                f.color = need ? Needed : PageKit.Select;
+            }
             n.Bg.color = state == PerkState.Bought ? PageKit.Paper : PageKit.PaperShade;
             n.Icon.color = state == PerkState.Locked ? new Color(0.35f, 0.35f, 0.35f, 1f) : Color.white;
             n.Count.text = times > 1 || (times == 1 && n.Def.Stackable) ? "×" + times : "";
             hits.Add(new PageHit(n.Def.Id, n.X, n.Y, n.Size, n.Size)); // perk ids already start with "perk."
         }
-        foreach (var (from, line) in t.Edges) line.color = Pc.Perks.TimesBought(from) > 0 ? PageKit.Hex("#B8923A") : PageKit.Hex("#8A7E70");
+        foreach (var (from, lines) in t.Edges)
+        {
+            var c = Pc.Perks.TimesBought(from) > 0 ? PageKit.Hex("#B8923A") : PageKit.Hex("#8A7E70");
+            foreach (var line in lines) line.color = c;
+        }
 
         _refundTreeText.text = _armed == "tree" ? UiText.T("ui.book.perks.confirm", "Click again to refund")
             : string.Format(UiText.T("ui.book.perks.refund_tree", "Refund {0}"), PerkInfo.CategoryName(Current));

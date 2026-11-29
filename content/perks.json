@@ -8,8 +8,8 @@
       "cost": 0,
       "levelReq": 1,
       "stackable": false,
-      "x": 4.25,
-      "y": 8.2,
+      "x": 3.0,
+      "y": 4.0,
       "unlockPath": [],
       "requires": [],
       "effects": [
@@ -28,8 +28,8 @@
       "cost": 0,
       "levelReq": 1,
       "stackable": false,
-      "x": 4.25,
-      "y": 9.7,
+      "x": 2.0,
+      "y": 9.0,
       "unlockPath": [],
       "requires": [],
       "effects": [
@@ -48,8 +48,8 @@
       "cost": 0,
       "levelReq": 1,
       "stackable": false,
-      "x": 0.65,
-      "y": 5.0,
+      "x": 3.25,
+      "y": 4.0,
       "unlockPath": [],
       "requires": [],
       "effects": [
@@ -68,8 +68,8 @@
       "cost": 0,
       "levelReq": 1,
       "stackable": false,
-      "x": 3.51,
-      "y": 0.8,
+      "x": 2.56,
+      "y": 4.0,
       "unlockPath": [],
       "requires": [],
       "effects": [
@@ -88,8 +88,8 @@
       "cost": 1,
       "levelReq": 1,
       "stackable": true,
-      "x": 4.16,
-      "y": 9.15,
+      "x": 1.0,
+      "y": 4.0,
       "unlockPath": [],
       "requires": [],
       "effects": [
@@ -108,8 +108,8 @@
       "cost": 1,
       "levelReq": 5,
       "stackable": true,
-      "x": 4.25,
-      "y": 7.1,
+      "x": 0.0,
+      "y": 0.0,
       "unlockPath": [],
       "requires": [],
       "effects": [
@@ -133,11 +133,10 @@
       "cost": 1,
       "levelReq": 4,
       "stackable": true,
-      "x": 6.13,
-      "y": 6.8,
+      "x": 1.0,
+      "y": 3.0,
       "unlockPath": [
-        "perk.stronger_hits",
-        "perk.arm_strength"
+        "perk.stronger_hits"
       ],
       "requires": [],
       "effects": [
@@ -156,12 +155,10 @@
       "cost": 1,
       "levelReq": 4,
       "stackable": false,
-      "x": 3.33,
-      "y": 6.8,
+      "x": 3.5,
+      "y": 3.0,
       "unlockPath": [
-        "perk.stronger_hits",
-        "perk.grip_strength",
-        "perk.body_strength"
+        "perk.stronger_hits"
       ],
       "requires": [],
       "effects": [
@@ -180,11 +177,10 @@
       "cost": 1,
       "levelReq": 4,
       "stackable": false,
-      "x": 4.27,
-      "y": 6.8,
+      "x": 5.0,
+      "y": 3.0,
       "unlockPath": [
-        "perk.stronger_hits",
-        "perk.arm_strength"
+        "perk.stronger_hits"
       ],
       "requires": [],
       "effects": [
@@ -203,8 +199,8 @@
       "cost": 1,
       "levelReq": 4,
       "stackable": true,
-      "x": 0.92,
-      "y": 4.21,
+      "x": 1.5,
+      "y": 3.0,
       "unlockPath": [
         "perk.stronger_projectiles"
       ],
@@ -225,8 +221,8 @@
       "cost": 1,
       "levelReq": 4,
       "stackable": false,
-      "x": 2.69,
-      "y": 8.92,
+      "x": 0.0,
+      "y": 8.0,
       "unlockPath": [
         "perk.stronger_spells"
       ],
@@ -247,8 +243,8 @@
       "cost": 1,
       "levelReq": 7,
       "stackable": true,
-      "x": 1.59,
-      "y": 7.51,
+      "x": 2.0,
+      "y": 8.0,
       "unlockPath": [
         "perk.stronger_spells"
       ],
@@ -269,8 +265,8 @@
       "cost": 1,
       "levelReq": 7,
       "stackable": true,
-      "x": 7.14,
-      "y": 5.76,
+      "x": 2.0,
+      "y": 7.0,
       "unlockPath": [
         "perk.resource_cost_reduction"
       ],
@@ -291,8 +287,8 @@
       "cost": 1,
       "levelReq": 8,
       "stackable": false,
-      "x": 1.36,
-      "y": 5.76,
+      "x": 2.0,
+      "y": 6.0,
       "unlockPath": [
         "perk.cooldown_reduction"
       ],
@@ -313,8 +309,8 @@
       "cost": 1,
       "levelReq": 6,
       "stackable": true,
-      "x": 5.2,
-      "y": 6.8,
+      "x": 5.0,
+      "y": 2.0,
       "unlockPath": [
         "perk.body_strength"
       ],
@@ -335,10 +331,9 @@
       "cost": 1,
       "levelReq": 7,
       "stackable": true,
-      "x": 1.74,
-      "y": 2.37,
+      "x": 4.0,
+      "y": 3.0,
       "unlockPath": [
-        "perk.projectile_damage",
         "perk.stronger_projectiles"
       ],
       "requires": [],
@@ -358,8 +353,8 @@
       "cost": 1,
       "levelReq": 10,
       "stackable": true,
-      "x": 1.65,
-      "y": 2.24,
+      "x": 2.5,
+      "y": 3.6,
       "unlockPath": [],
       "requires": [],
       "effects": [
@@ -378,8 +373,8 @@
       "cost": 1,
       "levelReq": 15,
       "stackable": true,
-      "x": 5.2,
-      "y": 8.68,
+      "x": 3.0,
+      "y": 2.6,
       "unlockPath": [
         "perk.jump"
       ],
@@ -400,8 +395,8 @@
       "cost": 1,
       "levelReq": 2,
       "stackable": true,
-      "x": 1.7,
-      "y": 0.8,
+      "x": 1.0,
+      "y": 3.0,
       "unlockPath": [
         "perk.more_health"
       ],
@@ -422,8 +417,8 @@
       "cost": 1,
       "levelReq": 10,
       "stackable": true,
-      "x": 6.14,
-      "y": 6.29,
+      "x": 2.0,
+      "y": 3.0,
       "unlockPath": [
         "perk.more_healing"
       ],
@@ -444,8 +439,8 @@
       "cost": 1,
       "levelReq": 2,
       "stackable": true,
-      "x": 5.31,
-      "y": 0.8,
+      "x": 4.12,
+      "y": 3.0,
       "unlockPath": [
         "perk.more_health"
       ],
@@ -466,8 +461,8 @@
       "cost": 1,
       "levelReq": 20,
       "stackable": false,
-      "x": 7.11,
-      "y": 0.8,
+      "x": 5.25,
+      "y": 2.0,
       "unlockPath": [
         "perk.armor"
       ],
@@ -488,11 +483,10 @@
       "cost": 1,
       "levelReq": 6,
       "stackable": true,
-      "x": 0.8,
-      "y": 1.7,
+      "x": 1.0,
+      "y": 2.0,
       "unlockPath": [
-        "perk.bonus_health",
-        "perk.armor"
+        "perk.bonus_health"
       ],
       "requires": [],
       "effects": [
@@ -511,8 +505,8 @@
       "cost": 1,
       "levelReq": 50,
       "stackable": false,
-      "x": 6.9,
-      "y": 7.29,
+      "x": 6.5,
+      "y": 1.0,
       "unlockPath": [
         "perk.durability"
       ],
@@ -533,8 +527,8 @@
       "cost": 1,
       "levelReq": 6,
       "stackable": true,
-      "x": 2.19,
-      "y": 5.98,
+      "x": 0.0,
+      "y": 3.0,
       "unlockPath": [
         "perk.more_healing"
       ],
@@ -555,8 +549,8 @@
       "cost": 1,
       "levelReq": 10,
       "stackable": true,
-      "x": 1.21,
-      "y": 4.39,
+      "x": 1.0,
+      "y": 2.0,
       "unlockPath": [
         "perk.health_regen"
       ],
@@ -577,8 +571,8 @@
       "cost": 1,
       "levelReq": 10,
       "stackable": false,
-      "x": 7.13,
-      "y": 4.71,
+      "x": 2.0,
+      "y": 2.0,
       "unlockPath": [
         "perk.health_regen"
       ],
@@ -599,8 +593,8 @@
       "cost": 1,
       "levelReq": 20,
       "stackable": true,
-      "x": 4.55,
-      "y": 2.56,
+      "x": 3.0,
+      "y": 2.0,
       "unlockPath": [
         "perk.health_regen"
       ],
@@ -621,8 +615,8 @@
       "cost": 1,
       "levelReq": 20,
       "stackable": true,
-      "x": 7.12,
-      "y": 1.42,
+      "x": 1.0,
+      "y": 1.0,
       "unlockPath": [
         "perk.energy_generation"
       ],
@@ -643,8 +637,8 @@
       "cost": 1,
       "levelReq": 37,
       "stackable": false,
-      "x": 7.79,
-      "y": 5.0,
+      "x": 4.0,
+      "y": 2.0,
       "unlockPath": [
         "perk.reusability_i"
       ],
@@ -665,8 +659,8 @@
       "cost": 1,
       "levelReq": 8,
       "stackable": true,
-      "x": 5.81,
-      "y": 8.92,
+      "x": 4.0,
+      "y": 8.0,
       "unlockPath": [
         "perk.stronger_spells"
       ],
@@ -687,8 +681,8 @@
       "cost": 1,
       "levelReq": 20,
       "stackable": true,
-      "x": 4.25,
-      "y": 5.09,
+      "x": 4.0,
+      "y": 3.6,
       "unlockPath": [],
       "requires": [],
       "effects": []
@@ -701,8 +695,8 @@
       "cost": 1,
       "levelReq": 10,
       "stackable": true,
-      "x": 5.37,
-      "y": 1.38,
+      "x": 2.0,
+      "y": 0.0,
       "unlockPath": [],
       "requires": [],
       "effects": []
@@ -715,8 +709,8 @@
       "cost": 1,
       "levelReq": 15,
       "stackable": false,
-      "x": 2.03,
-      "y": 7.98,
+      "x": 0.0,
+      "y": 2.0,
       "unlockPath": [
         "perk.projectile_damage"
       ],
@@ -737,8 +731,8 @@
       "cost": 1,
       "levelReq": 15,
       "stackable": false,
-      "x": 1.67,
-      "y": 5.0,
+      "x": 1.0,
+      "y": 2.0,
       "unlockPath": [
         "perk.projectile_damage"
       ],
@@ -759,8 +753,8 @@
       "cost": 1,
       "levelReq": 15,
       "stackable": false,
-      "x": 1.22,
-      "y": 3.24,
+      "x": 2.0,
+      "y": 2.0,
       "unlockPath": [
         "perk.projectile_damage"
       ],
@@ -781,8 +775,8 @@
       "cost": 1,
       "levelReq": 15,
       "stackable": false,
-      "x": 1.43,
-      "y": 7.17,
+      "x": 3.0,
+      "y": 2.0,
       "unlockPath": [
         "perk.projectile_damage"
       ],
@@ -836,10 +830,9 @@
       "cost": 1,
       "levelReq": 10,
       "stackable": true,
-      "x": 1.47,
-      "y": 6.8,
+      "x": 3.0,
+      "y": 2.0,
       "unlockPath": [
-        "perk.body_strength",
         "perk.arm_strength"
       ],
       "requires": [],
@@ -864,10 +857,9 @@
       "cost": 1,
       "levelReq": 15,
       "stackable": true,
-      "x": 6.91,
-      "y": 7.51,
+      "x": 4.0,
+      "y": 7.0,
       "unlockPath": [
-        "perk.transmutation",
         "perk.spell_power"
       ],
       "requires": [],
@@ -892,8 +884,8 @@
       "cost": 1,
       "levelReq": 15,
       "stackable": false,
-      "x": 2.4,
-      "y": 6.8,
+      "x": 4.0,
+      "y": 2.0,
       "unlockPath": [
         "perk.arm_strength"
       ],
@@ -914,8 +906,8 @@
       "cost": 1,
       "levelReq": 30,
       "stackable": false,
-      "x": 7.07,
-      "y": 6.8,
+      "x": 4.0,
+      "y": 1.0,
       "unlockPath": [
         "perk.charged_attack"
       ],
@@ -936,11 +928,10 @@
       "cost": 1,
       "levelReq": 20,
       "stackable": true,
-      "x": 4.25,
-      "y": 5.43,
+      "x": 1.0,
+      "y": 2.0,
       "unlockPath": [
-        "perk.grip_strength",
-        "perk.arm_strength"
+        "perk.grip_strength"
       ],
       "requires": [],
       "effects": [
@@ -959,11 +950,10 @@
       "cost": 1,
       "levelReq": 35,
       "stackable": false,
-      "x": 4.25,
-      "y": 3.57,
+      "x": 2.0,
+      "y": 2.0,
       "unlockPath": [
-        "perk.grip_strength",
-        "perk.lucky_hits"
+        "perk.grip_strength"
       ],
       "requires": [],
       "effects": [
@@ -982,8 +972,8 @@
       "cost": 1,
       "levelReq": 8,
       "stackable": true,
-      "x": 0.61,
-      "y": 3.92,
+      "x": 1.0,
+      "y": 3.6,
       "unlockPath": [],
       "requires": [],
       "effects": [
@@ -1022,8 +1012,8 @@
       "cost": 1,
       "levelReq": 22,
       "stackable": false,
-      "x": 0.56,
-      "y": 5.9,
+      "x": 4.0,
+      "y": 0.0,
       "unlockPath": [],
       "requires": [],
       "effects": [
@@ -1042,8 +1032,8 @@
       "cost": 1,
       "levelReq": 24,
       "stackable": false,
-      "x": 6.92,
-      "y": 4.01,
+      "x": 2.0,
+      "y": 5.0,
       "unlockPath": [
         "perk.greater_cooldown_reduction"
       ],
@@ -1064,8 +1054,8 @@
       "cost": 1,
       "levelReq": 35,
       "stackable": false,
-      "x": 1.58,
-      "y": 4.01,
+      "x": 2.0,
+      "y": 4.0,
       "unlockPath": [
         "perk.greater_cooldown_reduction_2"
       ],
@@ -1086,8 +1076,8 @@
       "cost": 1,
       "levelReq": 46,
       "stackable": false,
-      "x": 3.15,
-      "y": 2.66,
+      "x": 2.0,
+      "y": 3.0,
       "unlockPath": [
         "perk.greater_cooldown_reduction_3"
       ],
@@ -1108,8 +1098,8 @@
       "cost": 2,
       "levelReq": 60,
       "stackable": false,
-      "x": 5.35,
-      "y": 2.66,
+      "x": 2.0,
+      "y": 2.0,
       "unlockPath": [
         "perk.greater_cooldown_reduction_4"
       ],
@@ -1129,8 +1119,8 @@
       "cost": 2,
       "levelReq": 61,
       "stackable": false,
-      "x": 2.06,
-      "y": 2.29,
+      "x": 2.0,
+      "y": 1.0,
       "unlockPath": [
         "perk.infinity"
       ],
@@ -1151,8 +1141,8 @@
       "cost": 1,
       "levelReq": 2,
       "stackable": false,
-      "x": 5.15,
-      "y": 7.87,
+      "x": 4.5,
+      "y": 4.0,
       "unlockPath": [],
       "requires": [],
       "effects": [
@@ -1170,8 +1160,8 @@
       "cost": 2,
       "levelReq": 20,
       "stackable": false,
-      "x": 1.49,
-      "y": 7.0,
+      "x": 1.0,
+      "y": 1.0,
       "unlockPath": [
         "perk.magic_resistance"
       ],
@@ -1211,8 +1201,8 @@
       "cost": 1,
       "levelReq": 25,
       "stackable": false,
-      "x": 3.71,
-      "y": 5.0,
+      "x": 3.0,
+      "y": 1.0,
       "unlockPath": [
         "perk.bow_specialization"
       ],
@@ -1321,8 +1311,8 @@
       "cost": 1,
       "levelReq": 5,
       "stackable": false,
-      "x": 3.4,
-      "y": 1.3,
+      "x": 0.0,
+      "y": 3.6,
       "unlockPath": [],
       "requires": [],
       "effects": [
@@ -1341,8 +1331,8 @@
       "cost": 1,
       "levelReq": 15,
       "stackable": false,
-      "x": 3.21,
-      "y": 8.65,
+      "x": 0.0,
+      "y": 2.6,
       "unlockPath": [
         "perk.luck_enchantment"
       ],
@@ -1382,8 +1372,8 @@
       "cost": 1,
       "levelReq": 4,
       "stackable": false,
-      "x": 7.7,
-      "y": 2.02,
+      "x": 0.0,
+      "y": 2.0,
       "unlockPath": [
         "perk.bonus_health"
       ],
@@ -1404,8 +1394,8 @@
       "cost": 1,
       "levelReq": 9,
       "stackable": false,
-      "x": 6.92,
-      "y": 7.7,
+      "x": 1.0,
+      "y": 2.6,
       "unlockPath": [
         "perk.endurance"
       ],
@@ -1426,8 +1416,8 @@
       "cost": 1,
       "levelReq": 20,
       "stackable": true,
-      "x": 7.05,
-      "y": 2.44,
+      "x": 3.0,
+      "y": 0.0,
       "unlockPath": [],
       "requires": [],
       "effects": [
@@ -1451,8 +1441,8 @@
       "cost": 1,
       "levelReq": 11,
       "stackable": false,
-      "x": 7.96,
-      "y": 4.19,
+      "x": 2.0,
+      "y": 2.6,
       "unlockPath": [
         "perk.jump"
       ],
@@ -1472,11 +1462,10 @@
       "cost": 1,
       "levelReq": 30,
       "stackable": true,
-      "x": 4.25,
-      "y": 1.7,
+      "x": 1.0,
+      "y": 1.0,
       "unlockPath": [
-        "perk.lucky_hits",
-        "perk.overwhelming_odds"
+        "perk.lucky_hits"
       ],
       "requires": [],
       "effects": [
@@ -1495,8 +1484,8 @@
       "cost": 2,
       "levelReq": 34,
       "stackable": false,
-      "x": 6.77,
-      "y": 5.0,
+      "x": 0.0,
+      "y": 1.0,
       "unlockPath": [
         "perk.spear_specialization"
       ],
@@ -1517,10 +1506,10 @@
       "cost": 2,
       "levelReq": 77,
       "stackable": false,
-      "x": 4.25,
-      "y": 9.13,
+      "x": 2.0,
+      "y": 0.0,
       "unlockPath": [
-        "perk.armageddon"
+        "perk.melee_mastery"
       ],
       "requires": [],
       "effects": [
@@ -1544,8 +1533,8 @@
       "cost": 2,
       "levelReq": 60,
       "stackable": false,
-      "x": 4.25,
-      "y": 0.77,
+      "x": 2.0,
+      "y": 1.0,
       "unlockPath": [
         "perk.overwhelming_odds"
       ],
@@ -1577,8 +1566,8 @@
       "cost": 2,
       "levelReq": 77,
       "stackable": false,
-      "x": 4.61,
-      "y": 1.12,
+      "x": 1.0,
+      "y": 0.0,
       "unlockPath": [
         "perk.armageddon"
       ],
@@ -1604,8 +1593,8 @@
       "cost": 2,
       "levelReq": 77,
       "stackable": false,
-      "x": 6.44,
-      "y": 2.29,
+      "x": 2.0,
+      "y": 0.0,
       "unlockPath": [
         "perk.armageddon"
       ],
@@ -1636,8 +1625,8 @@
       "cost": 1,
       "levelReq": 5,
       "stackable": true,
-      "x": 4.25,
-      "y": 4.5,
+      "x": 0.0,
+      "y": 2.0,
       "unlockPath": [
         "perk.grip_strength"
       ],
@@ -1658,8 +1647,8 @@
       "cost": 1,
       "levelReq": 20,
       "stackable": true,
-      "x": 1.52,
-      "y": 7.63,
+      "x": 4.0,
+      "y": 2.6,
       "unlockPath": [
         "perk.more_building_resources"
       ],
@@ -1680,8 +1669,8 @@
       "cost": 1,
       "levelReq": 25,
       "stackable": false,
-      "x": 7.92,
-      "y": 5.99,
+      "x": 0.0,
+      "y": 1.6,
       "unlockPath": [
         "perk.luck_enchantment_ii"
       ],
@@ -1741,8 +1730,8 @@
       "cost": 1,
       "levelReq": 10,
       "stackable": true,
-      "x": 3.18,
-      "y": 7.56,
+      "x": 4.5,
+      "y": 3.0,
       "unlockPath": [
         "perk.inner_fire"
       ],
@@ -1763,10 +1752,9 @@
       "cost": 1,
       "levelReq": 47,
       "stackable": false,
-      "x": 3.4,
-      "y": 1.18,
+      "x": 3.0,
+      "y": 1.0,
       "unlockPath": [
-        "perk.combat_energy_regen",
         "perk.combat_health_regen"
       ],
       "requires": [],
@@ -1791,8 +1779,8 @@
       "cost": 1,
       "levelReq": 3,
       "stackable": false,
-      "x": 0.8,
-      "y": 3.51,
+      "x": 3.0,
+      "y": 2.0,
       "unlockPath": [
         "perk.armor"
       ],
@@ -1813,8 +1801,8 @@
       "cost": 1,
       "levelReq": 25,
       "stackable": false,
-      "x": 7.49,
-      "y": 5.59,
+      "x": 4.0,
+      "y": 1.0,
       "unlockPath": [
         "perk.durability"
       ],
@@ -1840,14 +1828,12 @@
       "cost": 1,
       "levelReq": 70,
       "stackable": false,
-      "x": 2.69,
-      "y": 5.0,
+      "x": 3.0,
+      "y": 0.0,
       "unlockPath": [
-        "perk.bullseye"
+        "perk.sniper"
       ],
-      "requires": [
-        "perk.bow_specialization"
-      ],
+      "requires": [],
       "effects": [
         {
           "stat": "perk_true_aim",
@@ -1863,8 +1849,8 @@
       "cost": 1,
       "levelReq": 15,
       "stackable": true,
-      "x": 7.7,
-      "y": 3.82,
+      "x": 3.0,
+      "y": 1.0,
       "unlockPath": [
         "perk.thorny_skin"
       ],
@@ -1999,10 +1985,9 @@
       "cost": 1,
       "levelReq": 41,
       "stackable": false,
-      "x": 2.74,
-      "y": 8.25,
+      "x": 5.0,
+      "y": 1.0,
       "unlockPath": [
-        "perk.iron_maiden",
         "perk.durability"
       ],
       "requires": [],
@@ -2067,8 +2052,8 @@
       "cost": 1,
       "levelReq": 38,
       "stackable": false,
-      "x": 5.75,
-      "y": 5.0,
+      "x": 2.0,
+      "y": 1.0,
       "unlockPath": [
         "perk.crossbow_specialization"
       ],
@@ -2089,8 +2074,8 @@
       "cost": 1,
       "levelReq": 5,
       "stackable": true,
-      "x": 4.25,
-      "y": 3.09,
+      "x": 1.0,
+      "y": 0.0,
       "unlockPath": [],
       "requires": [],
       "effects": [
@@ -2109,15 +2094,14 @@
       "cost": 2,
       "levelReq": 65,
       "stackable": false,
-      "x": 4.73,
-      "y": 5.0,
+      "x": 1.0,
+      "y": 1.0,
       "unlockPath": [
-        "perk.bow_specialization"
+        "perk.pistol_specialization"
       ],
       "requires": [
         "perk.bow_specialization",
         "perk.crossbow_specialization",
-        "perk.pistol_specialization",
         "perk.spear_specialization"
       ],
       "effects": [
@@ -2146,11 +2130,10 @@
       "cost": 1,
       "levelReq": 45,
       "stackable": false,
-      "x": 0.9,
-      "y": 5.29,
+      "x": 2.0,
+      "y": 2.0,
       "unlockPath": [
-        "perk.bonus_health",
-        "perk.magic_resistance"
+        "perk.bonus_health"
       ],
       "requires": [],
       "effects": [
@@ -2169,8 +2152,8 @@
       "cost": 1,
       "levelReq": 20,
       "stackable": true,
-      "x": 7.9,
-      "y": 3.04,
+      "x": 4.0,
+      "y": 2.0,
       "unlockPath": [
         "perk.fiery_embrace"
       ],
@@ -2191,8 +2174,8 @@
       "cost": 1,
       "levelReq": 20,
       "stackable": true,
-      "x": 0.62,
-      "y": 2.77,
+      "x": 5.0,
+      "y": 2.0,
       "unlockPath": [
         "perk.fiery_embrace"
       ],
@@ -2213,8 +2196,8 @@
       "cost": 1,
       "levelReq": 70,
       "stackable": false,
-      "x": 1.61,
-      "y": 1.26,
+      "x": 5.0,
+      "y": 1.0,
       "unlockPath": [
         "perk.flame_lifetime"
       ],
@@ -2235,8 +2218,8 @@
       "cost": 1,
       "levelReq": 25,
       "stackable": false,
-      "x": 4.03,
-      "y": 2.29,
+      "x": 2.0,
+      "y": 1.0,
       "unlockPath": [
         "perk.insight"
       ],
@@ -2257,8 +2240,8 @@
       "cost": 2,
       "levelReq": 122,
       "stackable": false,
-      "x": 3.89,
-      "y": 1.12,
+      "x": 3.0,
+      "y": 0.0,
       "unlockPath": [
         "perk.armageddon"
       ],
@@ -2339,8 +2322,8 @@
       "cost": 1,
       "levelReq": 76,
       "stackable": false,
-      "x": 5.36,
-      "y": 1.08,
+      "x": 3.0,
+      "y": 0.0,
       "unlockPath": [
         "perk.rejuvenation"
       ],
@@ -2411,8 +2394,8 @@
       "cost": 2,
       "levelReq": 60,
       "stackable": false,
-      "x": 4.25,
-      "y": 2.63,
+      "x": 4.0,
+      "y": 0.0,
       "unlockPath": [
         "perk.super_charged_attack"
       ],
@@ -2572,8 +2555,8 @@
       "cost": 1,
       "levelReq": 16,
       "stackable": false,
-      "x": 0.86,
-      "y": 5.23,
+      "x": 5.0,
+      "y": 3.0,
       "unlockPath": [
         "perk.stronger_projectiles"
       ],
@@ -2594,8 +2577,8 @@
       "cost": 1,
       "levelReq": 36,
       "stackable": false,
-      "x": 1.03,
-      "y": 6.23,
+      "x": 5.0,
+      "y": 2.0,
       "unlockPath": [
         "perk.target_practise"
       ],
@@ -2616,8 +2599,8 @@
       "cost": 1,
       "levelReq": 60,
       "stackable": false,
-      "x": 4.13,
-      "y": 9.4,
+      "x": 6.0,
+      "y": 0.0,
       "unlockPath": [
         "perk.dodge"
       ],
@@ -2632,8 +2615,8 @@
       "cost": 1,
       "levelReq": 100,
       "stackable": false,
-      "x": 5.52,
-      "y": 8.45,
+      "x": 7.0,
+      "y": 0.0,
       "unlockPath": [
         "perk.dodge"
       ],

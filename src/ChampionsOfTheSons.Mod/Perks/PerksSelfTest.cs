@@ -33,14 +33,24 @@ internal static class PerksSelfTest
         SelfTest.Add(26f, "perks: attributes", Attributes);
         SelfTest.Add(26.6f, "perks: shot attributes", () => TestKit.Screenshot("perks-03-attributes"));
         SelfTest.Add(27f, "perks: sub-tabs", SubTabs);
-        // COS-169: one screenshot per tree shape, for a look by eye.
+        // One screenshot per tree, for a look by eye (COS-222: tiered layouts).
         for (int i = 0; i < PerkInfo.Trees.Length; i++)
         {
             var cat = PerkInfo.Trees[i];
             SelfTest.Add(28f + i * 0.8f, "perks: tree " + cat, () => { BookHost.ShowModPage(BookTab.Perks); BookPerksPage.ShowTree(cat); BookPages.Refresh(BookTab.Perks); });
             SelfTest.Add(28.4f + i * 0.8f, "perks: shot tree " + cat, () => TestKit.Screenshot("perks-tree-" + cat));
         }
-        SelfTest.Add(33.5f, "perks: close", () => { if (BookHost.IsOpen) BookHost.Close(); });
+        // COS-222: a picked perk frames the perks it still needs (a requirement has no line). For a look by eye.
+        SelfTest.Add(32.8f, "perks: pick a perk with requirements", () =>
+        {
+            var p = ModContent.Db.Perks.Values.FirstOrDefault(x => x.Requires.Count > 0 && PerkInfo.Trees.Contains(x.Category));
+            if (p == null) return;
+            BookPerksPage.ShowTree(p.Category);
+            Click(BookTab.Perks, p.Id);
+            BookPages.Refresh(BookTab.Perks);
+        });
+        SelfTest.Add(33.2f, "perks: shot needed", () => TestKit.Screenshot("perks-04-needed"));
+        SelfTest.Add(33.8f, "perks: close", () => { if (BookHost.IsOpen) BookHost.Close(); });
     }
 
     private static void BuyByClicks()

@@ -3,7 +3,7 @@ unlock by casting the spell (no points); everything else goes.
 
 Writes content/perks.json (kept tree perks with repaired unlock paths, mastery perks under the hidden "mastery" category, cut
 perks removed), content/spells.json ("mastery": [perk ids in unlock order]) and drops the cut perks' text from every language
-table. Rerunnable: perks already cut are simply absent. Run tools/perk_layout.py afterwards for the tree shapes.
+table. Rerunnable: perks already cut are simply absent. Run tools/perk_layout.py afterwards for the tree positions.
 
   python -I tools/perk_cut.py            # apply
   python -I tools/perk_cut.py --check    # print what would happen
