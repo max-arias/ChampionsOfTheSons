@@ -1445,6 +1445,7 @@
  "ui.pvp.off": "Desactivado (ajuste del juego)",
  "ui.pvp.reduced": "Reducido (ajuste del juego)",
  "ui.pvp.row": "Daño entre jugadores",
+ "ui.qol.boat_speed": "Velocidad de la casa flotante",
  "ui.quickbar.assign": "Asignar a la barra rápida",
  "ui.quickbar.assign_hint": "Asígnala a 1-6 para usarla",
  "ui.quickbar.full": "Barra rápida llena: arrastra a una tecla para reemplazar.",

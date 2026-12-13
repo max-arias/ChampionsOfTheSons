@@ -1445,6 +1445,7 @@
  "ui.pvp.off": "끔 (게임 설정)",
  "ui.pvp.reduced": "감소 (게임 설정)",
  "ui.pvp.row": "플레이어 간 피해",
+ "ui.qol.boat_speed": "하우스보트 속도",
  "ui.quickbar.assign": "퀵바에 등록",
  "ui.quickbar.assign_hint": "1-6에 등록해야 사용 가능",
  "ui.quickbar.full": "퀵바가 가득 참: 키 위로 끌어 교체하세요.",

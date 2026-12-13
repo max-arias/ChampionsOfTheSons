@@ -107,6 +107,7 @@ public static class WorldState
         EnemyHealth = Rules.EnemyHealth,
         EnemyArmor = Rules.EnemyArmor,
         EnemySpeed = Rules.EnemySpeed,
+        BoatSpeed = Rules.BoatSpeed,
         AllowElites = Rules.AllowElites,
         DisabledAbilities = Rules.DisabledAbilities.Select(a => a.ToString()).ToList(),
         MinLootRarity = Rules.MinLootRarity,
@@ -128,6 +129,7 @@ public static class WorldState
             EnemyHealth = save.EnemyHealth,
             EnemyArmor = save.EnemyArmor,
             EnemySpeed = save.EnemySpeed,
+            BoatSpeed = double.IsFinite(save.BoatSpeed) ? Math.Clamp(save.BoatSpeed, 1, 3) : 1,
             AllowElites = save.AllowElites,
             DisabledAbilities = save.DisabledAbilities
                 .Select(n => Enum.TryParse<EnemyAbility>(n, out var a) ? (EnemyAbility?)a : null)

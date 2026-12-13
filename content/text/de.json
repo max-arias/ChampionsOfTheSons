@@ -1445,6 +1445,7 @@
  "ui.pvp.off": "Aus (Spieleinstellung)",
  "ui.pvp.reduced": "Reduziert (Spieleinstellung)",
  "ui.pvp.row": "Schaden zwischen Spielern",
+ "ui.qol.boat_speed": "Hausboot-Tempo",
  "ui.quickbar.assign": "Auf Schnellleiste legen",
  "ui.quickbar.assign_hint": "Auf 1-6 legen, um sie zu nutzen",
  "ui.quickbar.full": "Schnellleiste voll: auf eine Taste ziehen, um zu ersetzen.",

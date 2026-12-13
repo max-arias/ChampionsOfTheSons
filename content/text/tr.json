@@ -1445,6 +1445,7 @@
  "ui.pvp.off": "Kapalı (oyun ayarı)",
  "ui.pvp.reduced": "Azaltılmış (oyun ayarı)",
  "ui.pvp.row": "Oyuncular arası hasar",
+ "ui.qol.boat_speed": "Yüzen ev hızı",
  "ui.quickbar.assign": "Hızlı çubuğa ata",
  "ui.quickbar.assign_hint": "Kullanmak için 1-6'ya ata",
  "ui.quickbar.full": "Hızlı çubuk dolu: değiştirmek için bir tuşun üzerine sürükle.",

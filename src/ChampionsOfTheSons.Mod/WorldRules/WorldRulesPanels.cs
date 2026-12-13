@@ -12,7 +12,7 @@ namespace ChampionsOfTheSons.Mod.HostRules;
 internal sealed class HostSettingsPanel : ModalPanel
 {
     public const string PanelId = "cots-host-settings";
-    private const float W = 1180, H = 860;
+    private const float W = 1180, H = 904;
 
     private sealed record Row(string Label, double Step, double Min, double Max, Func<WorldRules, double> Get, Func<WorldRules, double, WorldRules> Set, bool Integer = false);
 
@@ -26,6 +26,7 @@ internal sealed class HostSettingsPanel : ModalPanel
         new("ui.worldrules.row.enemy_health", 0.25, 0.25, 10, r => r.EnemyHealth, (r, v) => r with { EnemyHealth = v }),
         new("ui.worldrules.row.enemy_armor", 0.25, 0, 10, r => r.EnemyArmor, (r, v) => r with { EnemyArmor = v }),
         new("ui.worldrules.row.enemy_speed", 0.25, 0.25, 4, r => r.EnemySpeed, (r, v) => r with { EnemySpeed = v }),
+        new("ui.qol.boat_speed", 0.25, 1, 3, r => r.BoatSpeed, (r, v) => r with { BoatSpeed = v }),
     };
 
     private readonly List<SLabelOptions> _values = new();

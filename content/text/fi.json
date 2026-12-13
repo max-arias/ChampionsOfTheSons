@@ -1445,6 +1445,7 @@
  "ui.pvp.off": "Pois (pelin asetus)",
  "ui.pvp.reduced": "Vähennetty (pelin asetus)",
  "ui.pvp.row": "Pelaajien välinen vahinko",
+ "ui.qol.boat_speed": "Asuntolaivan nopeus",
  "ui.quickbar.assign": "Lisää pikapalkkiin",
  "ui.quickbar.assign_hint": "Lisää näppäimiin 1-6 käyttääksesi",
  "ui.quickbar.full": "Pikapalkki täynnä: vedä näppäimen päälle korvataksesi.",

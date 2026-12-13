@@ -1445,6 +1445,7 @@
  "ui.pvp.off": "關閉（遊戲設定）",
  "ui.pvp.reduced": "降低（遊戲設定）",
  "ui.pvp.row": "玩家間傷害",
+ "ui.qol.boat_speed": "船屋速度",
  "ui.quickbar.assign": "放入快捷欄",
  "ui.quickbar.assign_hint": "放入1-6後可用",
  "ui.quickbar.full": "快捷欄已滿：拖到某個鍵上即可替換。",

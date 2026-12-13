@@ -144,6 +144,8 @@ public sealed record WorldRules
     public double EnemyHealth { get; init; } = 1;
     public double EnemyArmor { get; init; } = 1;
     public double EnemySpeed { get; init; } = 1;
+    /// <summary>Quality of life (COS-229): how fast the houseboat rows, turns and may go (1 to 3).</summary>
+    public double BoatSpeed { get; init; } = 1;
     public bool AllowElites { get; init; } = true;
     /// <summary>Abilities the host switched off (the original's issue #27: "crazy elites" toggle).</summary>
     public IReadOnlyCollection<EnemyAbility> DisabledAbilities { get; init; } = Array.Empty<EnemyAbility>();

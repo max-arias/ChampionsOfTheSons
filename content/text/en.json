@@ -1445,6 +1445,7 @@
  "ui.pvp.off": "Off (game setting)",
  "ui.pvp.reduced": "Reduced (game setting)",
  "ui.pvp.row": "Player damage",
+ "ui.qol.boat_speed": "Houseboat speed",
  "ui.quickbar.assign": "Assign to quickbar",
  "ui.quickbar.assign_hint": "Assign to 1-6 to use",
  "ui.quickbar.full": "Quickbar full: drag onto a key to replace.",

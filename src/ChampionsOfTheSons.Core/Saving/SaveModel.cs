@@ -117,6 +117,8 @@ public sealed class WorldSave
     public double EnemyHealth { get; set; } = 1;
     public double EnemyArmor { get; set; } = 1;
     public double EnemySpeed { get; set; } = 1;
+    /// <summary>Houseboat speed multiplier (COS-229); 1 when missing.</summary>
+    public double BoatSpeed { get; set; } = 1;
     public bool AllowElites { get; set; } = true;
     public List<string> DisabledAbilities { get; set; } = new();
     public int MinLootRarity { get; set; }
