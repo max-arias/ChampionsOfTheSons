@@ -282,5 +282,8 @@
  "spell.tempest": "heavy-lightning",
  "perk.tempest_long_storm": "heavy-rain",
  "perk.tempest_thunderclap": "lightning-frequency",
- "perk.tempest_forked": "lightning-branches"
+ "perk.tempest_forked": "lightning-branches",
+ "spell.spark": "lightning-arc",
+ "spell.frost_shard": "ice-spear",
+ "spell.arcane_dart": "beam-wake"
 }

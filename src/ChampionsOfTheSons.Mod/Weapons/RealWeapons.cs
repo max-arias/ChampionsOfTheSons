@@ -141,29 +141,68 @@ internal static class RealWeapons
             var props = LocalPlayer.Inventory?.InventoryProps;
             if (props == null || props.Pointer == _propsDone) return;
             _propsDone = props.Pointer;
-            foreach (var w in All)
-            {
-                if (w.Item == null) continue;
-                InventoryProps.PropDefinition? src = null;
-                foreach (var d in props._propDefinitions)
-                    if (d != null && d._itemId == w.BaseId) { src = d; break; }
-                if (src?._heldLocator == null)
-                {
-                    Note($"{w.TypeId}: no prop definition for base {w.BaseId} on this player");
-                    continue;
-                }
-                var at = src._heldLocator;
-                var loc = new GameObject($"Cots_{w.TypeId}_HeldLocator").transform;
-                loc.SetParent(at.parent, false);
-                loc.localPosition = at.localPosition;
-                loc.localRotation = at.localRotation;
-                loc.localScale = at.localScale;
-                props._propDefinitions.Add(new InventoryProps.PropDefinition { _heldLocator = loc, _itemId = w.Id });
-            }
+            AddLocators(props, local: true);
         }
         catch (Exception e)
         {
             Note("world setup failed: " + e);
+        }
+    }
+
+    private static readonly HashSet<IntPtr> RemotePropsDone = new();
+
+    /// <summary>A new session: teammates' bodies are new objects (a reused pointer must not count as done).</summary>
+    public static void ResetRemote() => RemotePropsDone.Clear();
+
+    /// <summary>
+    /// COS-235: a teammate's body places held items from its own prop definitions, which only knew the game's ids, so our
+    /// weapons showed nothing in a teammate's hand. Gives every prop set under <paramref name="body"/> the same locators as the
+    /// local player's (once per prop set).
+    /// </summary>
+    public static void EnsureRemote(Transform body)
+    {
+        if (!Registered || body == null) return;
+        try
+        {
+            if (_templateRoot == null) BuildTemplates();
+            foreach (var props in body.GetComponentsInChildren<InventoryProps>(true))
+            {
+                if (props == null || !RemotePropsDone.Add(props.Pointer)) continue;
+                AddLocators(props, local: false);
+            }
+        }
+        catch (Exception e)
+        {
+            Note("remote body setup failed: " + e);
+        }
+    }
+
+    private static void AddLocators(InventoryProps props, bool local)
+    {
+        foreach (var w in All)
+        {
+            if (w.Item == null) continue;
+            InventoryProps.PropDefinition? src = null;
+            bool has = false;
+            foreach (var d in props._propDefinitions)
+            {
+                if (d == null) continue;
+                if (d._itemId == w.Id) has = true;
+                if (d._itemId == w.BaseId && src == null) src = d;
+            }
+            if (has) continue;
+            if (src?._heldLocator == null)
+            {
+                Note($"{w.TypeId}: no prop definition for base {w.BaseId} on {(local ? "this player" : "a teammate's body")}");
+                continue;
+            }
+            var at = src._heldLocator;
+            var loc = new GameObject($"Cots_{w.TypeId}_HeldLocator").transform;
+            loc.SetParent(at.parent, false);
+            loc.localPosition = at.localPosition;
+            loc.localRotation = at.localRotation;
+            loc.localScale = at.localScale;
+            props._propDefinitions.Add(new InventoryProps.PropDefinition { _heldLocator = loc, _itemId = w.Id });
         }
     }
 

@@ -72,6 +72,15 @@ public static class RangedRules
         return RangedKind.Other;
     }
 
+    /// <summary>
+    /// COS-236: base damage of a firearm shot before the player's stats. Enemy health grows with level and firearms have no mod
+    /// item to scale with, so the game's bullet damage grows with the player's level by the same curve: a plain on-level enemy
+    /// (100 vanilla health, one level up) takes about the shots it takes in the base game, and headshots (×6 by default) a
+    /// few at most. Level 1 is the base game's damage.
+    /// </summary>
+    public static double FirearmBaseDamage(double gameDamage, int playerLevel) =>
+        gameDamage * EnemyScaler.HealthCurve.At(Math.Max(1, playerLevel) + WeaponTypes.OnLevelExtra) / EnemyScaler.HealthCurve.At(1);
+
     /// <summary>The perk and item multiplier for one weapon kind.</summary>
     public static double WeaponMultiplier(StatSheet s, RangedKind kind) => kind switch
     {

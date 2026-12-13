@@ -169,8 +169,12 @@ public static class EnemyPatches
                     var ranged = modBow
                         ? RangedRules.Hit(sheet, Weapons.WeaponModels.ModWeaponDamage!.Value, shot, Rng, weaponPierce: Weapons.WeaponModels.ModWeaponPierce)
                         : thrown is { } th ? RangedRules.Hit(sheet, th.Damage, shot, Rng, weaponPierce: th.Pierce)
+                        : shot.Kind == RangedKind.Bullet ? RangedRules.Hit(sheet, RangedRules.FirearmBaseDamage(amount, PlayerState.Character.Progress.Level), shot, Rng)
                         : RangedRules.Hit(sheet, WeaponTypes.RangedBaseDamage(Weapons.WeaponModels.Active, amount), shot, Rng);
                     hit = ranged.Hit;
+                    // COS-236: what a firearm hit was made of, to check head detection and the game's bullet damage in play.
+                    if (shot.Kind == RangedKind.Bullet)
+                        RLog.Msg($"Champions of the Sons: firearm hit game {amount:0.#} node '{NodeName(__args)}' head {ranged.Headshot} (node {head}) crit {ranged.Hit.Crit} -> {ranged.Hit.Amount:0} on {runtime.Kind.Id} L{runtime.Profile.Level} {runtime.Profile.Tier} max {runtime.Profile.MaxHealth:0}");
                     _extraHits = ranged.ExtraHits;
                     _headshot = ranged.Headshot;
                     _shot = shot;
@@ -344,6 +348,18 @@ public static class EnemyPatches
         catch (Exception e)
         {
             RLog.Error($"Champions of the Sons: enemy melee hook failed: {e}");
+        }
+    }
+
+    private static string NodeName(object[] args)
+    {
+        try
+        {
+            return args.Length > 0 && args[0] is DamageNode n && n != null ? n.gameObject.name : "none";
+        }
+        catch
+        {
+            return "?";
         }
     }
 

@@ -350,6 +350,9 @@ public sealed class EnemySyncFeature : IModFeature
                 break;
             case EnemyGone g when !CoopSession.IsHost:
                 // Numbered like EnemySync, so a leave and a new announce of the same enemy arrive in the order sent.
+                // COS-231: the mirror leaves the registry too (the host's death hook does not run here), or its nameplate,
+                // scanner card and spell targeting outlive the enemy.
+                if (Mirrors.TryGetValue(g.EnemyNetId, out var goneMirror)) EnemyRegistry.Remove(goneMirror.Stats);
                 Mirrors.Remove(g.EnemyNetId);
                 Pending.Remove(g.EnemyNetId);
                 ReceivedProfiles.Remove(g.EnemyNetId);

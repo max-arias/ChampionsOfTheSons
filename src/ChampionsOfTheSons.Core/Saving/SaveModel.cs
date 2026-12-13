@@ -120,4 +120,7 @@ public sealed class WorldSave
     public bool AllowElites { get; set; } = true;
     public List<string> DisabledAbilities { get; set; } = new();
     public int MinLootRarity { get; set; }
+
+    /// <summary>Co-op personal loot (COS-234). Defaults on when missing.</summary>
+    public bool PersonalLoot { get; set; } = true;
 }

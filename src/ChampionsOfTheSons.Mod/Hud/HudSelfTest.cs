@@ -19,6 +19,8 @@ internal static class HudSelfTest
     public static void Register()
     {
         SelfTest.Add(T0, "hud: spawn", Spawn);
+        // COS-230: the world owner loads its enemies before OnGameStart wipes the tracked list; they must come back without an added event.
+        SelfTest.Add(T0 + 1f, "hud: forget tracked enemies (as at game start)", () => Hud.Plates.Clear());
         SelfTest.Add(T0 + 2.5f, "hud: nameplates", Plates);
         SelfTest.Add(T0 + 3f, "hud: hit", Hit);
         SelfTest.Add(T0 + 4f, "hud: numbers + health", Numbers);

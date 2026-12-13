@@ -166,14 +166,29 @@ public sealed class PingBoard
     public void Clear() => _byPlayer.Clear();
 }
 
+/// <summary>Personal loot (COS-234): who gets a set of drops from a kill and who may take a drop.</summary>
+public static class PersonalLoot
+{
+    /// <summary>The players who each roll their own drops: those within the kill-XP range, or everybody when none is (positions unknown).</summary>
+    public static List<uint> Eligible(IReadOnlyList<(uint Id, Vec3 Position)> players, Vec3 killPosition)
+    {
+        var inRange = KillCredit.Recipients(players, killPosition);
+        return inRange.Count > 0 ? inRange : players.Select(p => p.Id).ToList();
+    }
+
+    /// <summary>A shared drop (no owner) is anyone's; an owned drop only its owner's.</summary>
+    public static bool MayPickUp(uint? owner, uint player) => owner == null || owner == player;
+}
+
 /// <summary>Host side of a remote pickup: whoever asks first gets the drop, everyone after gets nothing.</summary>
 public static class PickupArbiter
 {
     /// <summary>Takes the drop out of the world and returns its item, or null when it is already gone.</summary>
-    public static ItemInstance? Claim(GroundLoot ground, uint dropId)
+    public static ItemInstance? Claim(GroundLoot ground, uint dropId, uint? requester = null)
     {
         var drop = ground.Get((int)dropId);
         if (drop == null) return null;
+        if (requester is { } who && !PersonalLoot.MayPickUp(drop.Owner, who)) return null; // someone else's personal drop (COS-234)
         var item = drop.Item;
         return ground.TryPickup((int)dropId, new Inventory()) == PickupResult.Ok ? item : null;
     }

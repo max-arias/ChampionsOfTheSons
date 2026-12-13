@@ -257,9 +257,36 @@ internal sealed class Nameplates
 
     // ------------------------------------------------------------------ per frame
 
+    /// <summary>
+    /// COS-230: enemies the world simulation made before <see cref="Clear"/> ran at game start (the world owner loads them
+    /// before OnGameStart) raise no added event afterwards. The live registry enemies (a few dozen near the player) are
+    /// picked up here once a second; <see cref="Add"/> ignores the ones already tracked.
+    /// </summary>
+    private void SweepLive()
+    {
+        if (_time < _nextSweep) return;
+        _nextSweep = _time + 1f;
+        var live = EnemyRegistry.Live;
+        for (int i = 0; i < live.Count; i++)
+        {
+            try
+            {
+                var sim = live[i].Actor?.GetWorldSimActor();
+                if (sim != null) Add(sim);
+            }
+            catch
+            {
+                // a despawning actor: the next sweep looks again
+            }
+        }
+    }
+
+    private float _nextSweep;
+
     public void Update(float dt, bool enabled)
     {
         _time += dt;
+        SweepLive();
         if (_cam == null || !_cam.isActiveAndEnabled) _cam = HudKit.PlayerCamera();
         var cam = _cam;
         bool show = enabled && cam != null;
@@ -281,6 +308,10 @@ internal sealed class Nameplates
             else if (EnemyRegistry.Get(e.Stats) == null) { Remove(i); continue; } // died or despawned
             if (!show) { e.Why = cam == null ? "no camera" : "disabled"; Release(e); continue; }
             if (e.Runtime.TestActive == false) { e.Why = "test-inactive"; Release(e); continue; } // switched off between self-test phases
+            // COS-231: a dead enemy shows no plate even while its entry lingers (a co-op client's mirror keeps its registry
+            // entry until the host says it is gone; an Undead about to revive gets its plate back with its health).
+            e.Health ??= EnemyRegistry.Health(e.Stats!);
+            if (e.Health != null && e.Health._currentValue <= 0) { e.Why = "dead"; Release(e); continue; }
             // A boss with the boss bar needs no plate: the bar shows its name, level, health and affixes (Max 2026-11-21).
             if (EnemyHud.EnemyHudFeature.Instance?.HasBar(e.Runtime) == true) { e.Why = "boss bar"; Release(e); continue; }
             if (_time < e.NextRangeCheck) continue; // far away at the last look (no plate)

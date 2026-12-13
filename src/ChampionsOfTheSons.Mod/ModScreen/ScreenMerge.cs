@@ -124,17 +124,21 @@ internal static class ScreenMerge
 
     public static bool ClearNew(ItemInstance? item) => item != null && NewItems.Remove(item);
 
-    /// <summary>"5 Magic Boots into 1 Rare, level 31" or "3 Legendary into 1 random Legendary, level 40".</summary>
+    /// <summary>"5 Magic items into 1 Rare Boots, level 31" or "3 Legendary into 1 random Legendary, level 40".</summary>
     public static string RuleText()
     {
         if (!Active) return "";
         string rule = Kind.AnyType
             ? UiText.T("ui.merge.rule_legendary", "3 Legendary into 1 random Legendary")
-            : string.Format(UiText.T("ui.merge.rule", "{0} {1} {2} into 1 {3}"), Need, UiText.RarityName(Kind.Rarity), UiText.TypeName(Kind.Type),
-                UiText.RarityName((Rarity)Math.Min((int)Kind.Rarity + 1, Rarities.Max)));
+            // Any types of one rarity join; the result takes the type of the item the merge started from (Max 2026-12-13).
+            : string.Format(UiText.T("ui.merge.rule_any", "{0} {1} items into 1 {2} {3}"), Need, UiText.RarityName(Kind.Rarity),
+                UiText.RarityName((Rarity)Math.Min((int)Kind.Rarity + 1, Rarities.Max)), AnchorTypeName());
         int level = Picks.Select(k => Inv.Get(k)?.Level ?? int.MaxValue).DefaultIfEmpty(int.MaxValue).Min();
         return level == int.MaxValue ? rule : rule + ", " + string.Format(UiText.T("ui.merge.level", "level {0}"), level);
     }
+
+    private static string AnchorTypeName() =>
+        Anchor != null && Inv.Get(Anchor) is { } item && ModContent.Db.Items.TryGetValue(item.BaseId, out var def) ? UiText.TypeName(def.Type) : "";
 
     /// <summary>"3/5 picked, 8 in bag".</summary>
     public static string PickedText() =>

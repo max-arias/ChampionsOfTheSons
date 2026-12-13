@@ -2,7 +2,8 @@ using ChampionsOfTheSons.Core.Content;
 
 namespace ChampionsOfTheSons.Core.Rules;
 
-/// <summary>What can merge together: one item type at one rarity, or any Legendary (<see cref="AnyType"/>).</summary>
+/// <summary>What can merge together: items of one rarity, of any types (Max 2026-12-13: type and rarity together made batches
+/// too hard to find). <see cref="AnyType"/>: the Legendary row, whose result is also of any type.</summary>
 public readonly record struct MergeKind(string Type, Rarity Rarity)
 {
     public bool AnyType => Rarity == Rarity.Legendary;
@@ -27,8 +28,9 @@ public sealed record MergeResult(MergeError Error, ItemInstance? Item = null, st
 }
 
 /// <summary>
-/// COS-144 (Max 2026-11-20): several bag items of one kind become one item of the next rarity. 3 Common → 1 Magic, 5 Magic → 1 Rare,
-/// 7 Rare → 1 Legendary, all of one item type; 3 Legendary of any types → 1 random Legendary of any type, never one of the input bases.
+/// COS-144 (Max 2026-11-20): several bag items of one rarity become one item of the next rarity. 3 Common → 1 Magic, 5 Magic → 1 Rare,
+/// 7 Rare → 1 Legendary, of any item types (Max 2026-12-13); the result has the type of the item the merge started from (the result
+/// slot). 3 Legendary of any types → 1 random Legendary of any type, never one of the input bases.
 /// The result is a fresh roll at the lowest input level. Local to a player's bag: no host involvement.
 /// </summary>
 public sealed class Merger
@@ -50,7 +52,7 @@ public sealed class Merger
     public MergeKind? KindOf(ItemInstance? item)
     {
         if (item == null || !_content.Items.TryGetValue(item.BaseId, out var def) || !LootRoller.IsEquippable(def)) return null;
-        return new MergeKind(item.Rarity == Rarity.Legendary ? "*" : def.Type, item.Rarity);
+        return new MergeKind("*", item.Rarity);
     }
 
     public bool Matches(ItemInstance? item, MergeKind kind) => KindOf(item) == kind;
@@ -87,11 +89,12 @@ public sealed class Merger
         if (distinct.Count != Need(kind.Rarity)) return new MergeResult(MergeError.WrongCount);
 
         int level = items.Min(i => i.Level);
-        var target = ResultBase(kind, items.Select(i => i.BaseId).ToHashSet(), level, rng);
+        string into = resultSlot != null && distinct.Contains(resultSlot) ? resultSlot : distinct[0];
+        string resultType = _content.Items[inventory.Get(into)!.BaseId].Type;
+        var target = ResultBase(kind, resultType, items.Select(i => i.BaseId).ToHashSet(), level, rng);
         if (target == null) return new MergeResult(MergeError.NoBase);
 
         var result = _loot.RollItem(target, level, rng);
-        string into = resultSlot != null && distinct.Contains(resultSlot) ? resultSlot : distinct[0];
         var kept = inventory.Slots.Where(kv => !distinct.Contains(kv.Key)).ToList();
         kept.Add(new(into, result));
         inventory.Restore(kept);
@@ -99,15 +102,15 @@ public sealed class Merger
     }
 
     /// <summary>
-    /// A base of the next rarity: same item type, or for the Legendary row any Legendary not among the inputs. Bases whose minLevel
+    /// A base of the next rarity: of <paramref name="resultType"/>, or for the Legendary row any Legendary not among the inputs. Bases whose minLevel
     /// is at most the result level are preferred; when none is, the ones with the lowest minLevel are used.
     /// </summary>
-    private ItemBaseDef? ResultBase(MergeKind kind, HashSet<string> inputBases, int level, Rng rng)
+    private ItemBaseDef? ResultBase(MergeKind kind, string resultType, HashSet<string> inputBases, int level, Rng rng)
     {
         int rarity = Math.Min((int)kind.Rarity + 1, Rarities.Max);
         var pool = _content.Items.Values
             .Where(d => d.Rarity == rarity && LootRoller.IsEquippable(d))
-            .Where(d => kind.AnyType ? !inputBases.Contains(d.Id) : d.Type == kind.Type)
+            .Where(d => kind.AnyType ? !inputBases.Contains(d.Id) : d.Type == resultType)
             .ToList();
         if (pool.Count == 0) return null;
         var fitting = pool.Where(d => d.MinLevel <= level).ToList();

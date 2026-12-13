@@ -142,6 +142,27 @@
       ]
     },
     {
+      "id": "spell.spark",
+      "name": "Spark",
+      "levelReq": 4,
+      "energyCost": 30.0,
+      "cooldown": 8.0
+    },
+    {
+      "id": "spell.frost_shard",
+      "name": "Frost Shard",
+      "levelReq": 8,
+      "energyCost": 35.0,
+      "cooldown": 10.0
+    },
+    {
+      "id": "spell.arcane_dart",
+      "name": "Arcane Dart",
+      "levelReq": 9,
+      "energyCost": 30.0,
+      "cooldown": 7.0
+    },
+    {
       "id": "spell.firebolt",
       "legacyId": 26,
       "name": "Firebolt",

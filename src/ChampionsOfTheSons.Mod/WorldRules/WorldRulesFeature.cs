@@ -88,7 +88,7 @@ public sealed class WorldRulesFeature : IModFeature
     public static WorldSettings CurrentSettings()
     {
         var r = WorldState.Rules;
-        return new WorldSettings(r.GameDifficulty.Mode, r.GameDifficulty.LevelOffset, r.ExtraEnemyLevels, WorldState.Pvp);
+        return new WorldSettings(r.GameDifficulty.Mode, r.GameDifficulty.LevelOffset, r.ExtraEnemyLevels, WorldState.Pvp, r.PersonalLoot);
     }
 
     private static void OpenSettings()
@@ -115,6 +115,7 @@ public sealed class WorldRulesFeature : IModFeature
     public static void Apply(WorldSettings ws)
     {
         WorldState.SetGameDifficulty(new GameDifficulty(ws.Mode, ws.LevelOffset));
+        if (WorldState.Rules.PersonalLoot != ws.PersonalLoot) WorldState.Update(r => r with { PersonalLoot = ws.PersonalLoot });
         WorldState.SetPvp(ws.Pvp); // the host's game decides PvP; the client never writes its own game setting (COS-213)
         if (WorldState.Rules.ExtraEnemyLevels != ws.ExtraEnemyLevels)
         {

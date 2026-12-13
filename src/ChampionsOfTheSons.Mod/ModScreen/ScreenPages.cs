@@ -114,19 +114,18 @@ internal static class ScreenPages
         };
     }
 
-    /// <summary>The bag slot keys the grid shows, in order, for the current filter.</summary>
+    /// <summary>The bag slot keys the grid shows, in order: every slot in its real place. A filter dims the items that do not
+    /// match instead of hiding them, so items can still be dragged anywhere, empty slots included (COS-233).</summary>
     private static List<string> BagKeys()
     {
-        var keys = new List<string>();
-        for (int i = 0; i < LootRoller.BagSlots; i++)
-        {
-            var key = Inventory.Bag(i);
-            if (Filter == 0) { keys.Add(key); continue; }
-            var item = Pc.Inventory.Get(key);
-            if (item != null && Matches(item, Filter)) keys.Add(key);
-        }
+        var keys = new List<string>(LootRoller.BagSlots);
+        for (int i = 0; i < LootRoller.BagSlots; i++) keys.Add(Inventory.Bag(i));
         return keys;
     }
+
+    /// <summary>A bag item the current filter dims (COS-233).</summary>
+    internal static bool FilteredOut(string key, ItemInstance? item) =>
+        Filter != 0 && item != null && key.StartsWith("bag.", StringComparison.Ordinal) && !Matches(item, Filter);
 
     private static RectTransform _gear = null!, _char = null!, _help = null!, _spells = null!, _perksPage = null!;
     private static TextMeshProUGUI _helpTitle = null!, _helpBody = null!, _helpPager = null!;
@@ -707,7 +706,7 @@ internal static class ScreenPages
             s.WasSelected = selected;
         }
         bool merging = ScreenMerge.Active && item != null;
-        bool dim = merging && !ScreenMerge.Matches(s.Key);
+        bool dim = merging ? !ScreenMerge.Matches(s.Key) : !ScreenMerge.Active && FilteredOut(s.Key, item);
         bool picked = merging && ScreenMerge.Picks.Contains(s.Key);
         bool isNew = ScreenMerge.IsNew(item);
         s.Dim.enabled = dim;
@@ -877,6 +876,8 @@ internal static class ScreenPages
         if (right)
         {
             Selected = null;
+            // Hearts say "right-click to consume": a usable item is used, not equipped (Max 2026-12-13).
+            if (InventoryActions.IsUsable(key)) return InventoryActions.Use(key) ? "used" : "none";
             if (InventoryActions.IsBagWeapon(key)) return "quickbar " + InventoryActions.ToggleQuickbar(key);
             return item != null && InventoryActions.ToggleEquip(key) ? "toggle" : "none";
         }

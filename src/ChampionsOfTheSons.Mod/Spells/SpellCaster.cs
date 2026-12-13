@@ -19,6 +19,8 @@ public enum SpellCastOutcome
     NoTarget,
     /// <summary>The player is silenced (COS-82).</summary>
     Silenced,
+    /// <summary>The player is downed (co-op) or dead: no spells until revived (COS-232).</summary>
+    Downed,
 }
 
 /// <summary>A cast, as a clear event a later co-op sync can send: which spell, from where, along what direction, at what aim point.</summary>
@@ -86,6 +88,7 @@ internal static class SpellCaster
     {
         LastMessage = "";
         if (!LocalPlayer.IsInWorld || LocalPlayer.Vitals == null) return SpellCastOutcome.NotInWorld;
+        if (Death.DeathFeature.Incapacitated) { LastMessage = "downed"; return SpellCastOutcome.Downed; }
         var pc = PlayerState.Character;
         if (slot is < 0 or >= SpellBook.Slots || pc.Spells.Loadout[slot] is not string id) return SpellCastOutcome.EmptySlot;
         if (!Effects.TryGetValue(id, out var effect))

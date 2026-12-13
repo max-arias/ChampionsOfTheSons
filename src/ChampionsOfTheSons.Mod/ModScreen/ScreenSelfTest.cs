@@ -181,7 +181,8 @@ internal static class ScreenSelfTest
         {
             ScreenPages.Click(ScreenTab.Gear, "filter." + f, right: false);
             ScreenPages.Refresh(ScreenTab.Gear);
-            var shown = ScreenPages.Slots(ScreenTab.Bag).Where(s => s.Shown != null).Select(s => ModContent.Db.Items[s.Shown!.BaseId].Type).ToList();
+            // COS-233: every slot stays in place; the items the filter leaves out are dimmed, not hidden.
+            var shown = ScreenPages.Slots(ScreenTab.Bag).Where(s => s.Shown != null && !s.Dim.enabled).Select(s => ModContent.Db.Items[s.Shown!.BaseId].Type).ToList();
             bool ok = f switch
             {
                 1 => shown.All(t => t is "weapon" or "shield" or "quiver" or "spell_scroll"),

@@ -23,6 +23,12 @@ public static class SpellTuning
     // Heal: 10% of max health per second, so the base 10 s dome fills the player from empty to full (Max, 2026-11-24, COS-213).
     public const double HealingDomeRadius = 8, HealingDomeHealFraction = 0.1, HealingDomeBuffSeconds = 1;
     public const double SnapFreezeDamage = 40;
+    /// <summary>Starter element bolts (Max 2026-12-13: one attack spell of each element before level 10). Spark: a lightning bolt
+    /// that jumps once to the nearest other enemy for a share of its hit. Frost Shard: a cold bolt that slows. Arcane Dart: a
+    /// piercing magic bolt.</summary>
+    public const double SparkDamage = 22, SparkScaling = 1, SparkJumpRange = 8, SparkJumpShare = 0.6;
+    public const double FrostShardDamage = 26, FrostShardScaling = 1.1, FrostShardSlow = 0.5, FrostShardSlowSeconds = 3;
+    public const double ArcaneDartDamage = 20, ArcaneDartScaling = 1, ArcaneDartRange = 60, ArcaneDartSpeed = 55;
     public const double BallLightningRadius = 7, BallLightningSeconds = 10, BallLightningSpeed = 6, BallLightningTick = 1, BallLightningShare = 0.1;
     /// <summary>The Hung Quiver's free arcane arrow (the Magic Arrow spell is cut; the quiver keeps its bolt).</summary>
     public const double ArcaneArrowDamage = 60, ArcaneArrowScaling = 4.2, ArcaneArrowRange = 70, ArcaneArrowSpeed = 70;

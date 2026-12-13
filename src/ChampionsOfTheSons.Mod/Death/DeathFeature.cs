@@ -15,18 +15,51 @@ namespace ChampionsOfTheSons.Mod.Death;
 /// </summary>
 public sealed class DeathFeature : IModFeature
 {
-    private static bool _wasDead;
+    private static bool _wasDead, _wasDowned;
+
+    /// <summary>Downed (co-op, waiting for a revive) or dead: the player can use no spells (COS-232). Updated every frame.</summary>
+    public static bool Incapacitated { get; private set; }
 
     /// <summary>Deaths seen this session (self-tests).</summary>
     public static int Deaths { get; private set; }
 
-    public void OnGameStart() => _wasDead = false;
+    public void OnGameStart() => _wasDead = _wasDowned = Incapacitated = false;
 
     public void Update(float dt, bool inWorld)
     {
         bool dead = IsDeadNow();
         if (dead && !_wasDead) HandleDeath();
         _wasDead = dead;
+        bool downed = !dead && IsDownedNow();
+        if (downed && !_wasDowned) StopSpells();
+        _wasDowned = downed;
+        Incapacitated = dead || downed;
+    }
+
+    /// <summary>The game's co-op downed state (the player waits for a teammate's revive).</summary>
+    private static bool IsDownedNow()
+    {
+        try
+        {
+            var stats = LocalPlayer.Stats;
+            return stats != null && stats.PlayerIsDowned;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Going down switches off running toggle and channeled spells, as death does (COS-232).</summary>
+    private static void StopSpells()
+    {
+        var pc = PlayerState.Character;
+        for (int slot = 0; slot < SpellBook.Slots; slot++)
+        {
+            if (!pc.Spells.IsActive(slot)) continue;
+            pc.Spells.Stop(slot);
+            SpellEffects.Stopped(slot);
+        }
     }
 
     /// <summary>

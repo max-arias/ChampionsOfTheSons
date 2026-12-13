@@ -54,14 +54,23 @@ public class MergeTests
     }
 
     [Fact]
-    public void Wrong_count_or_mixed_types_change_nothing()
+    public void Wrong_count_or_mixed_rarities_change_nothing()
     {
-        var inv = Bag(("item.boots_c", 5), ("item.boots_c", 5), ("item.ring_c", 5), ("item.boots_c", 5));
+        var inv = Bag(("item.boots_c", 5), ("item.boots_c", 5), ("item.ring_m", 5), ("item.boots_c", 5));
         var before = inv.Slots.ToList();
         Assert.Equal(MergeError.WrongCount, Merger.Merge(inv, new[] { "bag.0", "bag.1" }, new Rng(2)).Error);
         Assert.Equal(MergeError.WrongCount, Merger.Merge(inv, new[] { "bag.0", "bag.1", "bag.1" }, new Rng(2)).Error);
         Assert.Equal(MergeError.MixedKinds, Merger.Merge(inv, new[] { "bag.0", "bag.1", "bag.2" }, new Rng(2)).Error);
         Assert.Equal(before, inv.Slots.ToList());
+    }
+
+    [Fact]
+    public void Mixed_types_of_one_rarity_merge_into_the_type_of_the_result_slot()
+    {
+        var inv = Bag(("item.boots_c", 5), ("item.ring_c", 6), ("item.boots_c", 7));
+        var result = Merger.Merge(inv, new[] { "bag.0", "bag.1", "bag.2" }, new Rng(5), resultSlot: "bag.1");
+        Assert.True(result.Ok);
+        Assert.Equal("item.ring_m", result.Item!.BaseId);
     }
 
     [Fact]
@@ -100,12 +109,12 @@ public class MergeTests
     }
 
     [Fact]
-    public void Auto_pick_takes_the_highest_levels_of_the_kind_from_the_bag_only()
+    public void Auto_pick_takes_the_highest_levels_of_the_rarity_from_the_bag_only()
     {
         var inv = Bag(("item.ring_c", 3), ("item.ring_c", 8), ("item.boots_c", 50), ("item.ring_c", 8), ("item.ring_c", 6), ("item.ring_m", 9));
         var kind = Merger.KindOf(inv.Get("bag.0"))!.Value;
-        Assert.Equal(new[] { "bag.1", "bag.3", "bag.4" }, Merger.AutoPick(inv, kind));
-        Assert.Equal(4, Merger.Matching(inv, kind).Count);
+        Assert.Equal(new[] { "bag.2", "bag.1", "bag.3" }, Merger.AutoPick(inv, kind));
+        Assert.Equal(5, Merger.Matching(inv, kind).Count);
         var legendary = Merger.KindOf(new ItemInstance { BaseId = "item.leg_a", Rarity = Rarity.Legendary })!.Value;
         Assert.True(legendary.AnyType);
         Assert.True(Merger.Matches(new ItemInstance { BaseId = "item.leg_b", Rarity = Rarity.Legendary }, legendary));

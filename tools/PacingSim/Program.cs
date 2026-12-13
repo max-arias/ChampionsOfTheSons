@@ -281,10 +281,13 @@ sealed class Sim
     {
         Pc = new PlayerCharacter(_content);
         Pc.Load(new PlayerSave { Level = level });
-        var def = _loot.PickBase((int)rarity, level, _rng, b => LootRoller.SlotsFor(b.Type).Contains(WeaponTypes.WeaponSlot)
-            && b.WeaponModel != null && _content.WeaponTypes.TryGetValue(b.WeaponModel, out var t) && t.Base != WeaponBase.Bow);
-        if (def != null)
-            Pc.Inventory.Restore(new Dictionary<string, ItemInstance> { [WeaponTypes.WeaponSlot] = _loot.RollItem(def, level, _rng) });
+        // The weapon slot is gone (COS-212): the weapon sits in the bag, selected and drawn.
+        var def = _loot.PickBase((int)rarity, level, _rng, b => b.WeaponModel != null
+            && _content.WeaponTypes.TryGetValue(b.WeaponModel, out var t) && t.Base != WeaponBase.Bow);
+        if (def == null) return;
+        Pc.Inventory.Restore(new Dictionary<string, ItemInstance> { [Inventory.Bag(0)] = _loot.RollItem(def, level, _rng) });
+        Pc.Select(Inventory.Bag(0));
+        Pc.SetDrawn(true);
     }
 
     /// <summary>Mean swings to kill an enemy of the tier.</summary>
@@ -372,13 +375,13 @@ sealed class Sim
         }
     }
 
-    private double SwingSeconds => _a.SwingSeconds / Math.Max(0.1, Pc.Stats.Get(StatIds.AttackSpeed) * WeaponTypes.SwingSpeedFactor(WeaponTypes.Equipped(Pc.Inventory, Pc.Content)));
+    private double SwingSeconds => _a.SwingSeconds / Math.Max(0.1, Pc.Stats.Get(StatIds.AttackSpeed) * WeaponTypes.SwingSpeedFactor(WeaponTypes.Selected(Pc)));
 
     /// <summary>COS-191: a mod weapon in the weapon slot hits for its own damage and pierce; without one, the assumed game weapon.</summary>
     private (double Damage, double Pierce) WeaponHit()
     {
-        var type = WeaponTypes.Equipped(Pc.Inventory, Pc.Content);
-        var item = Pc.Inventory.Get(WeaponTypes.WeaponSlot);
+        var type = WeaponTypes.Selected(Pc);
+        var item = Pc.SelectedWeapon;
         if (type == null || item == null || type.Base == WeaponBase.Bow) return (_a.WeaponDamage, 0);
         return (WeaponTypes.WeaponDamage(type, item.Level, item.Rarity), WeaponTypes.WeaponPierce(item.Level, item.Rarity));
     }

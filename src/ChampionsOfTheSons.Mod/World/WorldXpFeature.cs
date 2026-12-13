@@ -54,7 +54,7 @@ public sealed class WorldXpFeature : IModFeature
         LastSource = "animal." + animal.Actor;
         LastXp = own;
         foreach (var worth in WorldXp.DropWorths(animal, xp, Rng))
-            if (LootFeature.RollAtWorth(worth) is { } item) LootFeature.SpawnScattered(item, at, source: DropSource.Enemy);
+            LootFeature.DropAtWorth(worth, at);
         if (SelfTest.Enabled) SelfTest.Log($"world: {animal.Actor} killed, {xp} XP");
     }
 

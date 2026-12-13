@@ -149,6 +149,8 @@ public sealed record WorldRules
     public IReadOnlyCollection<EnemyAbility> DisabledAbilities { get; init; } = Array.Empty<EnemyAbility>();
     public LootLevelPolicy LootLevel { get; init; } = LootLevelPolicy.Highest;
     public int MinLootRarity { get; init; }
+    /// <summary>Co-op (COS-234): each player in range of a kill gets their own drops, seen and taken only by them. Off: one shared pile, first come first served.</summary>
+    public bool PersonalLoot { get; init; } = true;
     /// <summary>Admin spawn only (never saved or synced): every enemy rolled under these rules gets this tier.</summary>
     public EnemyTier? ForcedTier { get; init; }
     /// <summary>Admin and self-tests only (never saved or synced): enemies roll against this party level instead of the players'.</summary>

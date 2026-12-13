@@ -19,7 +19,7 @@ public static class MessageCodec
     /// new <see cref="DropRequest"/>: a client's thrown items reach everyone (COS-14); <see cref="AuraPulse"/> carries two amounts (COS-23);
     /// <see cref="FxShape"/> carries a homing target and <see cref="PlayerInfo"/> the explosion stat (COS-114);
     /// new <see cref="EnemyAware"/> (COS-116).</remarks>
-    public const int ProtocolVersion = 13; // 13: EnemyGone; Black Hole burst and Flicker Strike looks (COS-226, COS-227). 12: packets carry a ReliableLink marker; casts are cut to Delivery.ShapesPerMessage; new spell looks (COS-220, COS-221, COS-227). Earlier: 9: Wave 8 (ping Clear, enemy state, player state, flat XP). 10: WorldHit, PlayerSpellHit, WorldSettings carries the game's PvP mode (COS-213). 11: PlayerInfo carries fire tick rate and duration (COS-216)
+    public const int ProtocolVersion = 14; // 14: WorldSettings carries personal loot (COS-234). 13: EnemyGone; Black Hole burst and Flicker Strike looks (COS-226, COS-227). 12: packets carry a ReliableLink marker; casts are cut to Delivery.ShapesPerMessage; new spell looks (COS-220, COS-221, COS-227). Earlier: 9: Wave 8 (ping Clear, enemy state, player state, flat XP). 10: WorldHit, PlayerSpellHit, WorldSettings carries the game's PvP mode (COS-213). 11: PlayerInfo carries fire tick rate and duration (COS-216)
 
     public static byte[] Encode(IMessage message)
     {
@@ -29,7 +29,7 @@ public static class MessageCodec
         {
             case Hello m: w.VarInt(m.ProtocolVersion).String(m.ModVersion); break;
             case HelloReject m: w.String(m.Reason); break;
-            case WorldSettings m: w.Byte((byte)m.Mode).VarInt(m.LevelOffset).VarInt(m.ExtraEnemyLevels).Byte((byte)m.Pvp); break;
+            case WorldSettings m: w.Byte((byte)m.Mode).VarInt(m.LevelOffset).VarInt(m.ExtraEnemyLevels).Byte((byte)m.Pvp).Bool(m.PersonalLoot); break;
             case EnemySync m:
                 w.UInt64(m.EnemyNetId).String(m.KindId).VarInt(m.Level).Byte(m.Tier)
                     .Float(m.MaxHealth).Float(m.Health).Float(m.Armor);
@@ -93,7 +93,7 @@ public static class MessageCodec
         {
             MessageType.Hello => new Hello(r.VarInt(), r.String() ?? ""),
             MessageType.HelloReject => new HelloReject(r.String() ?? ""),
-            MessageType.WorldSettings => new WorldSettings((GameMode)r.Byte(), r.VarInt(), r.VarInt(), (PvpMode)r.Byte()),
+            MessageType.WorldSettings => new WorldSettings((GameMode)r.Byte(), r.VarInt(), r.VarInt(), (PvpMode)r.Byte(), r.Bool()),
             MessageType.EnemySync => ReadEnemySync(r),
             MessageType.EnemyHealth => new EnemyHealth(r.UInt64(), r.Float(), r.Float()),
             MessageType.Hit => new Hit(r.UInt64(), r.Float(), (HitFlags)r.Byte(), r.Float()),

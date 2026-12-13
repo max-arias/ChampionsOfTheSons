@@ -151,7 +151,7 @@ public sealed class CoopExtras : IModFeature
             }
             else
             {
-                var near = LootFeature.Ground.Near(hit.point.x, hit.point.y, hit.point.z, 2f);
+                var near = LootFeature.Ground.Near(hit.point.x, hit.point.y, hit.point.z, 2f).Where(i => LootFeature.Ground.Get(i) is { } g && !LootFeature.IsForeign(g)).ToList();
                 if (near.Count > 0) { kind = PingKind.Item; target = (ulong)near[0]; }
             }
         }

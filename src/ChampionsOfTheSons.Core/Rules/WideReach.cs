@@ -7,8 +7,8 @@ namespace ChampionsOfTheSons.Core.Rules;
 /// </summary>
 public static class WideReachRules
 {
-    /// <summary>Pickup radius in metres: this mod's Wide Reach radius (COTF used 7.5 m).</summary>
-    public const double Radius = 5.5;
+    /// <summary>Pickup radius in metres (COTF used 7.5 m; 5.5 m here felt like walking over the loot, Max 2026-12-13).</summary>
+    public const double Radius = 25;
 
     /// <summary>The game's small loose pickups Wide Reach also collects, by the game's item name (case-insensitive, whole name).
     /// COTF's list of about 28 The Forest pickups, mapped to Sons of the Forest items that exist as loose world pickups.</summary>

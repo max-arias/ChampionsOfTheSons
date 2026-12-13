@@ -15,6 +15,7 @@ public sealed class ServerConfig : IModFeature
 {
     private static ConfigEntry<int>? _extraLevels;
     private static ConfigEntry<string>? _lootLevel;
+    private static ConfigEntry<bool>? _personalLoot;
 
     /// <summary>True when this process is a dedicated server.</summary>
     public static bool IsDedicatedServer
@@ -39,6 +40,8 @@ public sealed class ServerConfig : IModFeature
         // No friendly-fire entry since COS-213: the server's own PvP damage setting decides (PvpRule reads it).
         _lootLevel = category.CreateEntry("loot_level_policy", LootLevelPolicy.Highest.ToString(), "Loot level",
             "Level of dropped items: " + string.Join(", ", Enum.GetNames<LootLevelPolicy>()));
+        _personalLoot = category.CreateEntry("personal_loot", true, "Personal loot",
+            "Co-op: every player in range of a kill gets their own drops, seen and taken only by them. false = one shared pile, first come first served.");
         // COS-77: the host panel's multipliers and minimum loot rarity, for servers that have no host panel.
         _minRarity = category.CreateEntry("min_loot_rarity", 0, "Minimum loot rarity", "0 Common, 1 Magic, 2 Rare, 3 Legendary.");
         foreach (var (key, name) in Multipliers)
@@ -72,6 +75,7 @@ public sealed class ServerConfig : IModFeature
         WorldState.Update(r => r with
         {
             MinLootRarity = minRarity,
+            PersonalLoot = _personalLoot?.Value ?? true,
             DropQuantity = M("drop_quantity", 0),
             DropChance = M("drop_chance", 0),
             Xp = M("xp", 0),

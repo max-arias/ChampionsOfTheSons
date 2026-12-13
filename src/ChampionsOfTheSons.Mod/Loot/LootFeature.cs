@@ -34,7 +34,8 @@ public sealed class LootFeature : IModFeature
 
     public void Init()
     {
-        Ground.Added += LootVisuals.Create;
+        // Personal loot (COS-234): a drop owned by a peer is the host's bookkeeping only; it is not drawn and not picked up here.
+        Ground.Added += d => { if (!IsForeign(d)) LootVisuals.Create(d); };
         Ground.Removed += (d, _) =>
         {
             LootVisuals.Destroy(d.Id);
@@ -81,6 +82,12 @@ public sealed class LootFeature : IModFeature
         Message(UI.UiText.T("ui.loot.bag_full", "Your bag is full."));
     }
 
+    /// <summary>Host with personal loot on: a drop that belongs to a peer (not the host, not shared).</summary>
+    public static bool IsForeign(GroundDrop d) => d.Owner is { } o && o != Net.CoopSession.HostId;
+
+    /// <summary>True when this host rolls a separate set per player: the option is on and there are verified peers (COS-234).</summary>
+    public static bool PersonalLootActive => WorldState.Rules.PersonalLoot && Net.CoopSession.IsHost && Net.CoopFeature.Verified.Count > 0;
+
     public void OnGameStart() => ClearAll();
 
     /// <summary>Items a load could not put in the bag (COS-212: a weapon from the old weapon slot with the bag full). They go to the
@@ -125,6 +132,17 @@ public sealed class LootFeature : IModFeature
         try
         {
             var pos = LastPos.TryGetValue(runtime, out var o) ? (Vector3)o : PlayerPosition() + LocalPlayer.Transform.forward * 4;
+            if (PersonalLootActive)
+            {
+                // COS-234: every player in kill-XP range rolls their own set, at their own level and magic find.
+                foreach (var id in Net.CoopLoot.EligiblePlayers(pos))
+                {
+                    var set = RollForKill(runtime.Profile, WorldState.Rules, Net.CoopParty.LevelOf(id), Net.CoopParty.MagicFindOf(id), 1);
+                    if (SelfTest.Enabled) SelfTest.Log($"loot: personal set for player {id}: {set.Count} drops");
+                    foreach (var item in set) SpawnScattered(item, pos, owner: id);
+                }
+                return;
+            }
             var drops = RollForKill(runtime.Profile, WorldState.Rules);
             if (SelfTest.Enabled) SelfTest.Log($"loot: kill of level {runtime.Profile.Level} {runtime.Profile.Tier} rolled {drops.Count} drops");
             foreach (var item in drops) SpawnScattered(item, pos);
@@ -136,13 +154,18 @@ public sealed class LootFeature : IModFeature
     }
 
     /// <summary>Rolls the items one kill drops (empty when the kill drops nothing). Item level = player level.</summary>
-    public static List<ItemInstance> RollForKill(EnemyProfile enemy, WorldRules rules)
+    public static List<ItemInstance> RollForKill(EnemyProfile enemy, WorldRules rules) => RollForKill(enemy, rules, null, null, null);
+
+    /// <summary>With <paramref name="levelOverride"/>, <paramref name="mfOverride"/> and <paramref name="players"/> the set is one player's
+    /// (personal loot, COS-234): their own level, magic find, and one player's share of a boss's extra drops.</summary>
+    public static List<ItemInstance> RollForKill(EnemyProfile enemy, WorldRules rules, int? levelOverride, double? mfOverride, int? players)
     {
         var result = new List<ItemInstance>();
         // Co-op: the sum of every player's magic find (COS-81); alone: the player's own.
-        double mf = Net.CoopParty.TeamMagicFind();
+        double mf = mfOverride ?? Net.CoopParty.TeamMagicFind();
         int level = PlayerState.Character.Progress.Level;
-        if (Net.CoopSession.IsHost && Net.CoopFeature.Verified.Count > 0) level = Net.CoopSession.LootLevel(level); // co-op: the host's loot-level policy over all players
+        if (levelOverride is { } lvl) level = lvl;
+        else if (Net.CoopSession.IsHost && Net.CoopFeature.Verified.Count > 0) level = Net.CoopSession.LootLevel(level); // co-op: the host's loot-level policy over all players
         if (LootRoller.DropsXpHeart(enemy.Tier, Rng) && ModContent.Db.Items.TryGetValue(LootRoller.XpHeart, out var heart))
             result.Add(Roller.RollItem(heart, level, Rng));
         if (!LootRoller.ShouldDrop(enemy, rules, mf, Rng)) return result;
@@ -154,8 +177,8 @@ public sealed class LootFeature : IModFeature
             if (item != null) result.Add(item);
         }
         // COS-91: a story boss adds one Rare-or-better item per player in the game (host-authoritative: drops are the host's).
-        int players = 1 + (Net.CoopSession.IsHost ? Net.CoopFeature.Verified.Count : 0);
-        for (int i = 0; i < LootRoller.BossKindPerPlayerDrops(enemy, players); i++)
+        int playerCount = players ?? 1 + (Net.CoopSession.IsHost ? Net.CoopFeature.Verified.Count : 0);
+        for (int i = 0; i < LootRoller.BossKindPerPlayerDrops(enemy, playerCount); i++)
         {
             var item = Roller.RollDrop(enemy.Bounty, level, mf, difficulty, Rng, rules.MinLootRarity, LootRoller.BossKindMinRarity, enemy.KindId);
             if (item != null) result.Add(item);
@@ -164,26 +187,38 @@ public sealed class LootFeature : IModFeature
     }
 
     /// <summary>One item rolled at a worth (an animal's drop, COS-75), at the loot level and magic find a kill would use.</summary>
-    public static ItemInstance? RollAtWorth(double worth)
+    public static ItemInstance? RollAtWorth(double worth, int? levelOverride = null, double? mfOverride = null)
     {
-        double mf = Net.CoopParty.TeamMagicFind();
+        double mf = mfOverride ?? Net.CoopParty.TeamMagicFind();
         int level = PlayerState.Character.Progress.Level;
-        if (Net.CoopSession.IsHost && Net.CoopFeature.Verified.Count > 0) level = Net.CoopSession.LootLevel(level);
+        if (levelOverride is { } lvl) level = lvl;
+        else if (Net.CoopSession.IsHost && Net.CoopFeature.Verified.Count > 0) level = Net.CoopSession.LootLevel(level);
         return Roller.RollDrop(worth, level, mf, Difficulties.ForLevel(level).Index, Rng, WorldState.Rules.MinLootRarity);
     }
 
-    public static GroundDrop SpawnScattered(ItemInstance item, Vector3 around, float minRadius = 0.6f, float maxRadius = 1.8f, DropSource source = DropSource.Enemy)
+    /// <summary>An animal's drops (COS-75): shared, or one personal roll per player in range when personal loot is on (COS-234).</summary>
+    public static void DropAtWorth(double worth, Vector3 at)
+    {
+        if (PersonalLootActive)
+        {
+            foreach (var id in Net.CoopLoot.EligiblePlayers(at))
+                if (RollAtWorth(worth, Net.CoopParty.LevelOf(id), Net.CoopParty.MagicFindOf(id)) is { } own) SpawnScattered(own, at, source: DropSource.Enemy, owner: id);
+        }
+        else if (RollAtWorth(worth) is { } item) SpawnScattered(item, at, source: DropSource.Enemy);
+    }
+
+    public static GroundDrop SpawnScattered(ItemInstance item, Vector3 around, float minRadius = 0.6f, float maxRadius = 1.8f, DropSource source = DropSource.Enemy, uint? owner = null)
     {
         float angle = (float)(Rng.NextDouble() * Math.PI * 2);
         float r = minRadius + (float)Rng.NextDouble() * (maxRadius - minRadius);
-        return SpawnAt(item, around + new Vector3(Mathf.Cos(angle) * r, 0, Mathf.Sin(angle) * r), source);
+        return SpawnAt(item, around + new Vector3(Mathf.Cos(angle) * r, 0, Mathf.Sin(angle) * r), source, owner);
     }
 
-    public static GroundDrop SpawnAt(ItemInstance item, Vector3 pos, DropSource source = DropSource.Enemy)
+    public static GroundDrop SpawnAt(ItemInstance item, Vector3 pos, DropSource source = DropSource.Enemy, uint? owner = null)
     {
         pos = SnapToGround(pos);
         int stack = ModContent.Db.Items.TryGetValue(item.BaseId, out var def) ? def.StackSize : 1;
-        return Ground.Add(item, pos.x, pos.y, pos.z, stack, source);
+        return Ground.Add(item, pos.x, pos.y, pos.z, stack, source, owner);
     }
 
     internal static Vector3 SnapToGround(Vector3 pos)
@@ -231,6 +266,7 @@ public sealed class LootFeature : IModFeature
         {
             // The player transform sits well above the feet, so only the horizontal distance counts (plus a loose height limit).
             float dist = Mathf.Abs(p.y - d.Y) > 5f ? float.MaxValue : Mathf.Sqrt((p.x - d.X) * (p.x - d.X) + (p.z - d.Z) * (p.z - d.Z));
+            if (IsForeign(d)) continue; // a peer's personal drop (COS-234)
             if (NoAutoPickup.Contains(d.Id))
             {
                 if (dist > RearmDistance) NoAutoPickup.Remove(d.Id);

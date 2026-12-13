@@ -29,6 +29,9 @@ internal static class SpellEffects
         ["spell.ball_lightning"] = BallLightning,
         ["spell.seeking_arrow"] = SeekingArrow,
         ["spell.firebolt"] = Firebolt,
+        ["spell.spark"] = Spark,
+        ["spell.frost_shard"] = FrostShard,
+        ["spell.arcane_dart"] = ArcaneDart,
         ["spell.flicker_strike"] = () => FlickerRun.Start(FlickerRun.Reachable()),
         ["spell.starfall"] = Starfall.Cast,
         ["spell.tempest"] = Tempest.Cast,
@@ -282,6 +285,73 @@ internal static class SpellEffects
                     Ignite(e, hit.Amount);
                 }
                 SpellFx.Sphere(at, blast, SpellFx.Fire, 0.9f, look: SpellFx.Look.HitFire);
+            },
+        });
+        return true;
+    }
+
+    // Starter element bolts (Max 2026-12-13): cheap, quick, one per element before level 10.
+
+    private static bool Spark()
+    {
+        var eye = Eye;
+        OutgoingHit SparkHit() => Hit(SpellTuning.SparkDamage, SpellTuning.SparkScaling);
+        AddBolt(new SpellBolt
+        {
+            Id = "spark", Pos = eye.position + eye.forward, Dir = eye.forward, Speed = (float)SpellTuning.ProjectileSpeed * 1.5f, Range = 50, Radius = 1f,
+            Visual = SpellFx.Sphere(eye.position + eye.forward, 0.2f, SpellFx.Lightning, 1e6f),
+            WorldHit = SparkHit, ImpactRadius = 1f,
+            OnImpact = (b, at) => SpellFx.Sphere(at, 0.8f, SpellFx.Lightning, 0.3f, look: SpellFx.Look.HitArcane),
+            OnHit = (b, e) =>
+            {
+                var hit = SparkHit();
+                Strike(e, hit);
+                SpellFx.Sphere(Center(e), 0.8f, SpellFx.Lightning, 0.3f, look: SpellFx.Look.HitArcane);
+                // It jumps once to the nearest other enemy.
+                var next = Nearest(Center(e), (float)SpellTuning.SparkJumpRange, o => o != e);
+                if (next == null) return;
+                Strike(next, hit with { Amount = hit.Amount * SpellTuning.SparkJumpShare });
+                SpellFx.Sphere(Center(next), 0.8f, SpellFx.Lightning, 0.3f, look: SpellFx.Look.HitArcane);
+            },
+        });
+        return true;
+    }
+
+    private static bool FrostShard()
+    {
+        var eye = Eye;
+        OutgoingHit ShardHit() => Hit(SpellTuning.FrostShardDamage, SpellTuning.FrostShardScaling);
+        AddBolt(new SpellBolt
+        {
+            Id = "frost_shard", Pos = eye.position + eye.forward, Dir = eye.forward, Speed = (float)SpellTuning.ProjectileSpeed, Range = 50, Radius = 1f,
+            Visual = SpellFx.Sphere(eye.position + eye.forward, 0.25f, SpellFx.Ice, 1e6f),
+            WorldHit = ShardHit, ImpactRadius = 1f,
+            OnImpact = (b, at) => SpellFx.Sphere(at, 1f, SpellFx.Ice, 0.4f, look: SpellFx.Look.HitIce),
+            OnHit = (b, e) =>
+            {
+                Strike(e, ShardHit());
+                if (e.IsActive) e.Combat.ApplySlow("spell.frost_shard", SpellTuning.FrostShardSlow, SpellTuning.FrostShardSlowSeconds);
+                SpellFx.Sphere(Center(e), 1f, SpellFx.Ice, 0.4f, look: SpellFx.Look.HitIce);
+            },
+        });
+        return true;
+    }
+
+    private static bool ArcaneDart()
+    {
+        var eye = Eye;
+        OutgoingHit DartHit() => Hit(SpellTuning.ArcaneDartDamage, SpellTuning.ArcaneDartScaling);
+        AddBolt(new SpellBolt
+        {
+            Id = "arcane_dart", Pos = eye.position + eye.forward, Dir = eye.forward, Speed = (float)SpellTuning.ArcaneDartSpeed,
+            Range = (float)SpellTuning.ArcaneDartRange, Radius = 1f, Pierces = true,
+            Visual = SpellFx.Sphere(eye.position + eye.forward, 0.22f, SpellFx.Arcane, 1e6f),
+            WorldHit = DartHit, ImpactRadius = 1f,
+            OnImpact = (b, at) => SpellFx.Sphere(at, 0.8f, SpellFx.Arcane, 0.3f, look: SpellFx.Look.HitArcane),
+            OnHit = (b, e) =>
+            {
+                Strike(e, DartHit());
+                SpellFx.Sphere(Center(e), 0.8f, SpellFx.Arcane, 0.3f, look: SpellFx.Look.HitArcane);
             },
         });
         return true;

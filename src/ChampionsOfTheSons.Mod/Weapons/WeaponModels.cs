@@ -45,6 +45,10 @@ internal sealed class WeaponSkin
 
     public const string Untinted = "";
 
+    /// <summary>The holder is a game weapon, not one of our items (a teammate's body that shows the base weapon, COS-235):
+    /// <see cref="Remove"/> shows its mesh again.</summary>
+    public bool RestoreGameMesh { get; init; }
+
     private readonly List<Renderer> _shown = new();
     /// <summary>Glow parts hung on the game weapon's own mesh (they go with the skin).</summary>
     private readonly List<GameObject> _gameGlow = new();
@@ -339,6 +343,10 @@ internal sealed class WeaponSkin
     {
         WeaponFx.Skins.Remove(this);
         // The game weapon's mesh stays off: the holder is one of our items, which never shows the game weapon (COS-187).
+        // A teammate's vanilla weapon dressed as a fallback (COS-235) gets its own mesh back.
+        if (RestoreGameMesh)
+            foreach (var r in _hidden)
+                if (r != null) r.enabled = true;
         _hidden.Clear();
         // A game mesh we showed and tinted goes back to its own colours, and off again: the next item on this holder may
         // show its type's model.

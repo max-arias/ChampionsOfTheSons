@@ -13,6 +13,8 @@ namespace ChampionsOfTheSons.Mod.Net;
 /// COS-14: drops are made by the host only. The host tells every client about each drop and its removal; a client that walks
 /// over a drop asks the host (<see cref="PickupReq"/>) and only the first request wins (<see cref="PickupArbiter"/>): the
 /// winner gets <see cref="PickupGranted"/>, everyone else just sees the drop vanish.
+/// COS-234 personal loot: a drop with an owner is sent only to its owner, and only the owner may pick it up. The host's own
+/// drops are never sent. When a peer leaves, its unclaimed drops despawn.
 /// </summary>
 [HarmonyPatch]
 public sealed class CoopLoot : IModFeature
@@ -30,11 +32,22 @@ public sealed class CoopLoot : IModFeature
         CotsNetEvent.Received += OnNet;
         LootFeature.Ground.Added += d =>
         {
-            if (CoopSession.IsHost) CoopSession.SendToPeers(new DropSpawned((uint)d.Id, d.Item, new Vec3(d.X, d.Y, d.Z), (float)d.Remaining));
+            if (!CoopSession.IsHost) return;
+            var msg = new DropSpawned((uint)d.Id, d.Item, new Vec3(d.X, d.Y, d.Z), (float)d.Remaining);
+            if (d.Owner == null) CoopSession.SendToPeers(msg);
+            else if (CoopSession.ByPlayerId(d.Owner.Value) is { } owner) CoopSession.SendTo(msg, owner); // the host's own drops have no peer: nothing is sent
         };
         LootFeature.Ground.Removed += (d, _) =>
         {
-            if (CoopSession.IsHost) CoopSession.SendToPeers(new DropRemoved((uint)d.Id));
+            if (!CoopSession.IsHost) return;
+            var msg = new DropRemoved((uint)d.Id);
+            if (d.Owner == null) CoopSession.SendToPeers(msg);
+            else if (CoopSession.ByPlayerId(d.Owner.Value) is { } owner) CoopSession.SendTo(msg, owner);
+        };
+        CoopSession.Left += c =>
+        {
+            uint id = CoopSession.IdOf(c);
+            foreach (var d in LootFeature.Ground.All.Where(d => d.Owner == id).ToList()) LootFeature.Ground.Remove(d.Id);
         };
     }
 
@@ -67,10 +80,14 @@ public sealed class CoopLoot : IModFeature
         LootFeature.NoAutoPickup.Add(id);
     }
 
-    /// <summary>A client just passed the handshake: send it everything on the ground.</summary>
+    /// <summary>Host: the players who each get their own drops from something that died at <paramref name="at"/> (COS-234): the kill-XP rule.</summary>
+    public static List<uint> EligiblePlayers(Vector3 at) => PersonalLoot.Eligible(CoopSession.Players(), CoopSession.ToVec(at));
+
+    /// <summary>A client just passed the handshake: send it the shared drops on the ground and its own (not other players').</summary>
     public static void SendAllTo(BoltConnection connection)
     {
-        foreach (var d in LootFeature.Ground.All.ToList())
+        uint id = CoopSession.IdOf(connection);
+        foreach (var d in LootFeature.Ground.All.Where(d => d.Owner == null || d.Owner == id).ToList())
             CotsNetEvent.Instance.SendTo(new DropSpawned((uint)d.Id, d.Item, new Vec3(d.X, d.Y, d.Z), (float)d.Remaining), connection);
     }
 
@@ -111,7 +128,9 @@ public sealed class CoopLoot : IModFeature
                     var at = CoopSession.ToUnity(dq.Position);
                     // A throw lands next to the thrower: refuse drops far from where the client last said it was.
                     if (CoopSession.TryPosition(from, out var p) && Vector3.Distance(CoopSession.ToUnity(p), at) > 12f) break;
-                    var made = LootFeature.SpawnAt(dq.Item, at, dq.Source == DropSource.Overflow ? DropSource.Overflow : DropSource.Thrown);
+                    // Personal loot: what a client throws or overflows is its own, so nobody else sees it (COS-234).
+                    uint? thrownBy = WorldState.Rules.PersonalLoot ? CoopSession.IdOf(from) : null;
+                    var made = LootFeature.SpawnAt(dq.Item, at, dq.Source == DropSource.Overflow ? DropSource.Overflow : DropSource.Thrown, thrownBy);
                     RLog.Msg($"{CoopTestJoin.Tag} host: player {CoopSession.IdOf(from)} dropped {dq.Item.BaseId} as drop {made.Id}");
                     break;
                 case PickupReq req when CoopSession.IsHost && CoopFeature.Verified.Contains(from):
@@ -134,7 +153,8 @@ public sealed class CoopLoot : IModFeature
         if (drop == null) return; // already taken: the requester was told by DropRemoved
         if (CoopSession.TryPosition(from, out var pos) && Vector3.Distance(CoopSession.ToUnity(pos), new Vector3(drop.X, drop.Y, drop.Z)) > 8f)
             return; // too far away: a stale request or a cheater
-        var item = PickupArbiter.Claim(LootFeature.Ground, req.DropId); // removes the drop; DropRemoved goes to everyone
+        if (!PersonalLoot.MayPickUp(drop.Owner, CoopSession.IdOf(from))) return; // someone else's personal drop (COS-234)
+        var item = PickupArbiter.Claim(LootFeature.Ground, req.DropId, CoopSession.IdOf(from)); // removes the drop; DropRemoved goes to everyone (or its owner)
         if (item == null) return;
         CotsNetEvent.Instance.SendTo(new PickupGranted(req.DropId, item), from);
         RLog.Msg($"{CoopTestJoin.Tag} host: pickup of drop {req.DropId} granted to player {CoopSession.IdOf(from)}");

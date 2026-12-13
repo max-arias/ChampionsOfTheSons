@@ -17,6 +17,10 @@ public enum DropSource : byte
 public sealed class GroundDrop
 {
     public int Id { get; init; }
+
+    /// <summary>Personal loot (COS-234): the player id this drop belongs to; null = shared, first come first served.</summary>
+    public uint? Owner { get; init; }
+
     public ItemInstance Item { get; set; } = new();
     public float X { get; init; }
     public float Y { get; init; }
@@ -68,9 +72,9 @@ public sealed class GroundLoot
 
     public GroundDrop? Get(int id) => _drops.GetValueOrDefault(id);
 
-    public GroundDrop Add(ItemInstance item, float x, float y, float z, int stackSize = 1, DropSource source = DropSource.Enemy)
+    public GroundDrop Add(ItemInstance item, float x, float y, float z, int stackSize = 1, DropSource source = DropSource.Enemy, uint? owner = null)
     {
-        var drop = new GroundDrop { Id = _nextId++, Item = item, X = x, Y = y, Z = z, StackSize = stackSize, Lifetime = LifetimeFor(source, item.Rarity) };
+        var drop = new GroundDrop { Id = _nextId++, Owner = owner, Item = item, X = x, Y = y, Z = z, StackSize = stackSize, Lifetime = LifetimeFor(source, item.Rarity) };
         _drops[drop.Id] = drop;
         Added?.Invoke(drop);
         return drop;

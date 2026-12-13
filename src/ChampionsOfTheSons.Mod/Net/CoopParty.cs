@@ -92,6 +92,21 @@ public sealed class CoopParty : IModFeature
         return KillCredit.TeamMagicFind(all);
     }
 
+    /// <summary>Host: a player's own level (id 0 = the host itself).</summary>
+    public static int LevelOf(uint id)
+    {
+        if (id == CoopSession.HostId) return PlayerState.Character.Progress.Level;
+        var c = CoopSession.ByPlayerId(id);
+        return c != null ? CoopSession.LevelOf(c) : Members.TryGetValue(id, out var m) ? m.Level : 1;
+    }
+
+    /// <summary>Host: a player's own magic find multiplier (id 0 = the host itself); 1 when unknown.</summary>
+    public static double MagicFindOf(uint id)
+    {
+        if (id == CoopSession.HostId) return LocalMagicFind;
+        return Members.TryGetValue(id, out var m) && m.MagicFind > 0 ? m.MagicFind : 1;
+    }
+
     public void Update(float dt, bool inWorld)
     {
         if (!CoopSession.Active) return;

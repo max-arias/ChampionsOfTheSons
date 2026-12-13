@@ -30,7 +30,7 @@ internal sealed class HostSettingsPanel : ModalPanel
 
     private readonly List<SLabelOptions> _values = new();
     private readonly Dictionary<EnemyAbility, SBgButtonOptions> _abilityButtons = new();
-    private SBgButtonOptions _elites = null!, _lootLevel = null!, _minRarity = null!;
+    private SBgButtonOptions _elites = null!, _lootLevel = null!, _minRarity = null!, _personalLoot = null!;
     private SLabelOptions _pvp = null!;
     private SLabelOptions _difficulty = null!;
 
@@ -72,7 +72,8 @@ internal sealed class HostSettingsPanel : ModalPanel
         Window.Add(_pvp.TopLeft(330, y2).Size(278, 36));
         _lootLevel = ToggleRow(y2 + 44, "ui.worldrules.row.loot_level", "Loot level", CycleLootLevel);
         _minRarity = ToggleRow(y2 + 88, "ui.worldrules.row.min_rarity", "Lowest drop rarity", CycleMinRarity);
-        Window.Add(Button(UiText.T("ui.worldrules.reset", "Reset to defaults"), 18, ResetDefaults, "#3A2A20", "#4E382A").TopLeft(28, y2 + 140).Size(580, 36));
+        _personalLoot = ToggleRow(y2 + 132, "ui.personalloot.row", "Personal loot", TogglePersonalLoot);
+        Window.Add(Button(UiText.T("ui.worldrules.reset", "Reset to defaults"), 18, ResetDefaults, "#3A2A20", "#4E382A").TopLeft(28, y2 + 176).Size(580, 36));
 
         // abilities
         Window.Add(Label(UiText.T("ui.worldrules.abilities.title", "Enemy abilities (click to switch off or on)"), 20, UiTheme.Gold, TextAlignmentOptions.MidlineLeft)
@@ -158,6 +159,12 @@ internal sealed class HostSettingsPanel : ModalPanel
 
     public static string LootLevelName(LootLevelPolicy p) => UiText.T("ui.worldrules.loot_level." + p.ToString().ToLowerInvariant(), p.ToString());
 
+    private void TogglePersonalLoot()
+    {
+        WorldState.Update(r => r with { PersonalLoot = !r.PersonalLoot });
+        Changed();
+    }
+
     private void ToggleElites()
     {
         WorldState.Update(r => r with { AllowElites = !r.AllowElites });
@@ -192,6 +199,8 @@ internal sealed class HostSettingsPanel : ModalPanel
         }
         _elites.Text(rules.AllowElites ? UiText.T("ui.worldrules.on", "On") : UiText.T("ui.worldrules.off", "Off"));
         _elites.Color(C(rules.AllowElites ? "#2F5A3A" : "#5A2F36"), C(rules.AllowElites ? "#3C7048" : "#703A43"));
+        _personalLoot.Text(rules.PersonalLoot ? UiText.T("ui.worldrules.on", "On") : UiText.T("ui.worldrules.off", "Off"));
+        _personalLoot.Color(C(rules.PersonalLoot ? "#2F5A3A" : "#5A2F36"), C(rules.PersonalLoot ? "#3C7048" : "#703A43"));
         _pvp.Text(PvpText(WorldState.Pvp));
         _lootLevel.Text(LootLevelName(rules.LootLevel));
         _minRarity.Text(UiText.T("ui.rarity." + ((Rarity)rules.MinLootRarity).ToString().ToLowerInvariant(), ((Rarity)rules.MinLootRarity).ToString()));

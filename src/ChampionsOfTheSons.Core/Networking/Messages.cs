@@ -62,7 +62,7 @@ public sealed record HelloReject(string Reason) : IMessage
 }
 
 /// <summary>Host → clients: world settings that the host owns (COS-130: the game's difficulty as the host reads it, and its extra levels).</summary>
-public sealed record WorldSettings(GameMode Mode, int LevelOffset, int ExtraEnemyLevels, PvpMode Pvp) : IMessage
+public sealed record WorldSettings(GameMode Mode, int LevelOffset, int ExtraEnemyLevels, PvpMode Pvp, bool PersonalLoot = true) : IMessage
 {
     public MessageType Type => MessageType.WorldSettings;
 }
