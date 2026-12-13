@@ -22,8 +22,8 @@ internal static class GamepadSelfTest
         // COS-168: the perk tree is a page of the guide book; the binding raises the book on it.
         SelfTest.Add(t += 3f, "pad: perks page by binding", () =>
         {
-            SelfTest.Check("pad: the binding opened the book on the Perks page", Book.BookHost.IsOpen && Book.BookHost.Tab == Book.BookTab.Perks,
-                $"book {Book.BookHost.IsOpen}, tab {Book.BookHost.Tab}, {Book.BookHost.LastFailure}");
+            SelfTest.Check("pad: the binding opened the book on the Perks page", ModScreen.ScreenHost.IsOpen && ModScreen.ScreenHost.Tab == ModScreen.ScreenTab.Perks,
+                $"book {ModScreen.ScreenHost.IsOpen}, tab {ModScreen.ScreenHost.Tab}, {ModScreen.ScreenHost.LastFailure}");
             CloseAll();
         });
         SelfTest.Add(t += 1.5f, "pad: wait 2", () =>
@@ -44,7 +44,7 @@ internal static class GamepadSelfTest
 
     private static void CloseAll()
     {
-        if (Book.BookHost.IsOpen) Book.BookHost.Close();
+        if (ModScreen.ScreenHost.IsOpen) ModScreen.ScreenHost.Close();
         if (WorldRulesFeature.Settings.IsOpen) WorldRulesFeature.Settings.Close();
         PadFocus.Clear();
         PadPointer.Release();

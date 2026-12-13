@@ -2,7 +2,7 @@ using ChampionsOfTheSons.Core;
 using ChampionsOfTheSons.Core.Rules;
 using ChampionsOfTheSons.Mod.ActionBar;
 using ChampionsOfTheSons.Mod.Bridge;
-using ChampionsOfTheSons.Mod.Book;
+using ChampionsOfTheSons.Mod.ModScreen;
 using RedLoader;
 using SonsSdk;
 using TheForest.Utils;
@@ -12,9 +12,8 @@ namespace ChampionsOfTheSons.Mod.Weapons;
 
 /// <summary>
 /// The weapon bar's keys (COS-192, COS-212). A number key with a bound bag weapon is the mod's, never the game's hotkey: pressed in
-/// the world it selects that weapon and draws it, or holsters it when it is in hand. While a mod page of the book
-/// shows, every weapon bar key is the mod's (hovering a weapon and pressing one binds it, <see cref="BookFeature"/>), so the game
-/// never swaps the book out of the hand for a hotkey.
+/// the world it selects that weapon and draws it, or holsters it when it is in hand. While the mod screen
+/// shows, every weapon bar key is the mod's (hovering a weapon and pressing one binds it, <see cref="ScreenFeature"/>).
 /// </summary>
 internal static class WeaponBarKeys
 {
@@ -54,7 +53,7 @@ internal static class WeaponBarKeys
         {
             if (!LocalPlayer.IsInWorld) return keys;
             foreach (int index in Pc.WeaponBar.Bindings.Keys) keys.Add(HotkeyBridge.KeyLabel(index));
-            if (BookHost.ModPageActive)
+            if (ScreenHost.ModPageActive)
                 foreach (int index in ActionBarConfig.WeaponHotkeys) keys.Add(HotkeyBridge.KeyLabel(index));
         }
         catch { /* not in a world */ }
@@ -78,7 +77,7 @@ internal static class WeaponBarKeys
     /// <summary>Every frame in the world: a bound key pressed while the player plays.</summary>
     public static void Tick()
     {
-        if (BookHost.IsOpen) return;
+        if (ScreenHost.IsOpen) return;
         bool controllable;
         try { controllable = GameState.IsPlayerControllable; } catch { return; }
         if (!controllable) return;

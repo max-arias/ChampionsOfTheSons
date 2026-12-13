@@ -41,11 +41,13 @@ public sealed class CoopFeature : IModFeature
         Accepted = false;
         RejectReason = null;
         Verified.Clear();
+        CotsNetEvent.ResetLinks();
     }
 
     public void Update(float dt, bool inWorld)
     {
         CoopTest.Update();
+        CotsNetEvent.Instance.Pump(); // acknowledgements and repeats of messages that must arrive (COS-227)
         if (!inWorld || !IsClient || Accepted || RejectReason != null) return;
         _resend -= dt;
         if (_resend > 0) return;
@@ -87,8 +89,10 @@ public sealed class CoopFeature : IModFeature
                     CotsNetEvent.Instance.SendTo(new HelloReject(reason), from);
                     return;
                 }
+                // A first Hello on this connection: its numbering starts with it (a repeated Hello must not restart it).
+                if (!Verified.Contains(from)) CotsNetEvent.ResetLink(from);
                 Verified.Add(from);
-                EnemySyncFeature.ResendAll(); // a late joiner gets every enemy that already exists (COS-79)
+                EnemySyncFeature.ResendTo(from); // a late joiner gets every enemy that already exists (COS-79)
                 CoopLoot.SendAllTo(from); // ... and every drop already on the ground, with its remaining lifetime (COS-14, COS-146)
                 var settings = HostRules.WorldRulesFeature.CurrentSettings();
                 CotsNetEvent.Instance.SendTo(settings, from);

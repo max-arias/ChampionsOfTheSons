@@ -254,7 +254,7 @@ internal static class LootSelfTest
             SelfTest.Check("loot: level 25 gives the bonus-point heart", Pc.Progress.Level == 25 && heart != null, $"level {Pc.Progress.Level}");
             if (heart == null) return;
             SelfTest.Check("loot: the card offers Use on the heart", InventoryActions.IsUsable(heart));
-            bool used = Book.BookCard.Act("equip", heart) == "used";
+            bool used = ModScreen.ScreenCard.Act("equip", heart) == "used";
             SelfTest.Check("loot: using the heart adds one permanent perk point",
                 used && Pc.Progress.BonusPerkPoints == bonus + 1 && Pc.Perks.AvailablePoints(Pc.Progress) == points + 2,
                 $"bonus {bonus} -> {Pc.Progress.BonusPerkPoints}, points {points} -> {Pc.Perks.AvailablePoints(Pc.Progress)}");
@@ -270,11 +270,11 @@ internal static class LootSelfTest
         Pc.Inventory.Restore(new[] { new KeyValuePair<string, ItemInstance>("bag.0", heart) });
         SelfTest.Check("loot: a stack gets the stack actions, and Drop all", InventoryActions.IsStack("bag.0")
             && InventoryActions.DropLabel("bag.0") == UiText.T("ui.inventory.menu.drop_all", "Drop all"), InventoryActions.DropLabel("bag.0"));
-        string split = Book.BookCard.Act("split", "bag.0");
+        string split = ModScreen.ScreenCard.Act("split", "bag.0");
         var halves = Pc.Inventory.Slots.Where(kv => kv.Value.BaseId == heart.BaseId).Select(kv => kv.Value.Amount).OrderBy(a => a).ToList();
         SelfTest.Check("loot: Split stack puts half in a free slot", split == "split" && halves.SequenceEqual(new[] { 3, 3 }), $"{split}: {string.Join("+", halves)}");
         int drops = Ground.Count;
-        Book.BookCard.Act("drop_one", "bag.0");
+        ModScreen.ScreenCard.Act("drop_one", "bag.0");
         var dropped = Ground.All.OrderByDescending(d => d.Id).FirstOrDefault();
         SelfTest.Check("loot: Drop 1 drops one and keeps the rest", Ground.Count == drops + 1 && dropped?.Item.Amount == 1 && Pc.Inventory.Get("bag.0")?.Amount == 2,
             $"ground {drops} -> {Ground.Count}, dropped {dropped?.Item.Amount}, left {Pc.Inventory.Get("bag.0")?.Amount}");

@@ -38,8 +38,17 @@ internal static class UiTheme
     public const string Stat = "#9CCBFF";
     public const string Unique = "#FF8A4C";
 
-    public const string Dim = "#000000A8";
-    public const string Window = "#12161CF2";
+    // COS-224: the mod's windows let the world show through: a light veil over the screen, a window four fifths opaque.
+    public const string Dim = "#00000040";
+    public const string Window = "#12161CCC";
+    // The mod screen's page roles (COS-224), the same hide, bone and rune set as the HUD.
+    public const string PageSlot = "#232A33E0";
+    public const string PageBar = "#4A3626";
+    public const string PageBarText = "#E8DCC0";
+    public const string PageSelect = "#C8402E";
+    public const string PageGood = "#4E9A3A";
+    public const string PageRowShade = "#FFFFFF0A";
+    public const string PageCard = "#14120FF2";
     public const string Panel = "#1A2029";
     public const string SlotInner = "#0B0E12";
     public const string SlotFrameEmpty = "#2B333E";

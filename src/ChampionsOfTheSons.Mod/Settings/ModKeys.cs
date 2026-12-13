@@ -51,6 +51,7 @@ internal static class ModKeys
     {
         var list = new List<ModKey>
         {
+            new("character_key", "ui.screen.key", "Character screen"),
             new("perks_key", "ui.settings.key.perks", "Perks"),
             new("ping_key", "ui.settings.key.ping", "Ping"),
             new("host_settings_key", "ui.settings.key.host_settings", "Host settings"),

@@ -80,7 +80,7 @@ internal static class Tempest
                      .OrderBy(e => (Center(e) - at).sqrMagnitude).Take(forks).ToList())
         {
             Forks++;
-            SpellFx.Arc(at, Center(other), SpellFx.Storm);
+            SpellFx.Arc(at, Center(other), SpellFx.Storm, shared: true);
             Hurt(other, TempestRules.ForkShare);
         }
     }

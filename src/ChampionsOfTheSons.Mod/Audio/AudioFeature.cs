@@ -43,7 +43,7 @@ internal sealed class AudioFeature : IModFeature
     public void Update(float dt, bool inWorld)
     {
         ModAudio.Tick();
-        bool open = UI.CotsUi.AnyPanelOpen || Book.BookHost.ModPageActive;
+        bool open = UI.CotsUi.AnyPanelOpen;
         if (open && !_panelWasOpen) ModAudio.Play(SoundCues.UiOpen);
         _panelWasOpen = open;
     }

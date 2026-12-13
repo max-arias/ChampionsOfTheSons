@@ -63,6 +63,8 @@ public sealed class StateTintsFeature : IModFeature
         EverFromHost.Clear();
         foreach (var r in Remotes.Values) ClearFx(r);
         Remotes.Clear();
+        Hands.Clear();
+        _handsAt = 0;
         _goldOn = false;
     }
 
@@ -198,22 +200,52 @@ public sealed class StateTintsFeature : IModFeature
         }
     }
 
+    private static readonly List<Transform> Hands = new();
+    private static float _handsAt;
+
     private static void DrawRemotes()
     {
         if (Remotes.Count == 0 || !FxKit.Available) return;
-        var hands = Weapons.HeldWeapons.Remote().ToList();
+        float now = Time.realtimeSinceStartup;
+        // COS-226: nothing to draw or clear for anyone is the usual case; it must cost nothing per frame.
+        bool any = false, wantHands = false;
         foreach (var r in Remotes.Values)
         {
-            var flags = Time.realtimeSinceStartup - r.Seen > Stale ? PlayerStateFlags.None : r.Flags;
-            // The remote body moves between messages: follow the nearest held item of theirs when there is one.
-            Transform? hand = null;
+            bool live = now - r.Seen <= Stale && r.Flags != PlayerStateFlags.None;
+            if (live || r.Fx.Count > 0 || r.Ring != null) any = true;
+            if (live && r.Flags.HasFlag(PlayerStateFlags.Multishot)) wantHands = true;
+        }
+        if (!any) return;
+        // Held items are found by a scan of every object in memory (~55 ms, COS-140): only while a teammate's Multishot needs
+        // a hand to sit on, and at most once a second. This ran every frame before.
+        if (wantHands && now >= _handsAt)
+        {
+            _handsAt = now + 1f;
+            Hands.Clear();
+            foreach (var h in Weapons.HeldWeapons.Remote()) Hands.Add(h.Holder);
+        }
+        else if (!wantHands) Hands.Clear();
+        foreach (var r in Remotes.Values)
+        {
+            var flags = now - r.Seen > Stale ? PlayerStateFlags.None : r.Flags;
+            // The remote body moves between messages: follow the teammate's body (the cached player bodies, COS-80).
+            Transform? body = null;
             float best = 4f;
-            foreach (var h in hands)
+            foreach (var b in CoopBodies.All)
             {
-                float d = Vector3.Distance(h.Holder.position, r.Position);
-                if (d < best) { best = d; hand = h.Holder; }
+                if (b.Local || b.Root == null) continue;
+                float d = Vector3.Distance(b.Root.position, r.Position);
+                if (d < best) { best = d; body = b.Root; }
             }
-            if (hand != null) r.Position = new Vector3(hand.position.x, r.Position.y, hand.position.z);
+            if (body != null) r.Position = body.position;
+            Transform? hand = null;
+            best = 4f;
+            foreach (var h in Hands)
+            {
+                if (h == null) continue;
+                float d = Vector3.Distance(h.position, r.Position);
+                if (d < best) { best = d; hand = h; }
+            }
             foreach (PlayerStateFlags f in new[] { PlayerStateFlags.Multishot, PlayerStateFlags.GoldenSkin })
             {
                 bool on = flags.HasFlag(f) && !(FxKit.Reduced && f is PlayerStateFlags.BlackFlame or PlayerStateFlags.Multishot);

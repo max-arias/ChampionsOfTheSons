@@ -32,12 +32,15 @@ public static class CoopFx
         catch (Exception e) { RLog.Warning($"{CoopTestJoin.Tag} spell update failed: {e.Message}"); }
     }
 
+    private static HudFeature? _hud;
+
     public static void ShowDamage(Vector3 world, float amount, bool crit)
     {
         DamageShownCount++;
         try
         {
-            var hud = Features.Loaded.OfType<HudFeature>().FirstOrDefault();
+            _hud ??= Features.Loaded.OfType<HudFeature>().FirstOrDefault();
+            var hud = _hud;
             if (hud != null && Config.ShowDamageNumbers.Value) hud.Numbers.Spawn(world, amount, crit);
         }
         catch (Exception e)
@@ -56,7 +59,6 @@ public static class CoopFx
         {
             if ((cast.AllShapes.Count > 0 || cast.Mode == SpellCastMode.Off) && DrawCast != null) DrawCast(cast);
             else if (cast.Mode != SpellCastMode.Off) Flash(CoopSession.ToUnity(cast.Origin), new Color(0.5f, 0.7f, 1f));
-            if (cast.SpellId == "spell.blink") Flash(CoopSession.ToUnity(cast.Origin) + CoopSession.ToUnity(cast.Direction), new Color(0.7f, 0.5f, 1f));
         }
         catch (Exception e)
         {

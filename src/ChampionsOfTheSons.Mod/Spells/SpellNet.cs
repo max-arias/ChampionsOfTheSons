@@ -148,7 +148,10 @@ internal static class SpellNet
             if (cast == Context) continue; // still being cast: goes out with the SpellCast
             Out.Remove(cast);
             if (p.Shapes.Count == 0 && p.Stop.Count == 0) continue;
-            CoopSession.Broadcast(new SpellFxEvent(CoopSession.HostId, cast, p.Stop.ToArray(), p.At, p.Shapes.ToArray()));
+            // Cut to packet size (COS-227); the stops go with the first part, the receiver appends the parts in order.
+            var parts = Delivery.Parts(p.Shapes);
+            for (int i = 0; i < parts.Count; i++)
+                CoopSession.Broadcast(new SpellFxEvent(CoopSession.HostId, cast, i == 0 ? p.Stop.ToArray() : Array.Empty<byte>(), p.At, parts[i]));
         }
     }
 
@@ -199,6 +202,11 @@ internal static class SpellNet
         float seconds = Mathf.Min(s.Seconds, MaxRemoteSeconds);
         var follow = s.Follow ? body : null;
         var look = (SpellFx.Look)s.Look;
+        if (s.Kind == FxKind.Arc)
+        {
+            RemoteShapesDrawn++;
+            return SpellFx.Arc(pos, CoopSession.ToUnity(s.Facing), color);
+        }
         GameObject go = s.Kind switch
         {
             FxKind.Disc => SpellFx.Disc(pos, s.Radius, color, seconds, follow, look),

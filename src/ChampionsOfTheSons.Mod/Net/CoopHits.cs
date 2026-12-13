@@ -82,6 +82,7 @@ public sealed class CoopHits : IModFeature
     /// <summary>Damage the local player took is shown to the teammates, summed over a short window so a DoT is one number a tick.</summary>
     public void Update(float dt, bool inWorld)
     {
+        FlushPushes(dt);
         _hurtTimer -= dt;
         if (_hurtTimer > 0 || _hurt <= 0) return;
         _hurtTimer = 0.3f;
@@ -165,8 +166,22 @@ public sealed class CoopHits : IModFeature
     /// <summary>Client: a spell pushed or pulled a mirror; the host moves its enemy the same way.</summary>
     public static void ForwardPush(EnemyRuntime runtime, Vector3 delta)
     {
+        // COS-226: a pull moves each caught enemy every frame; the moves of one enemy add up and go out ten times a second.
         ulong id = EnemySyncFeature.NetIdOf(runtime.Actor);
-        if (id != 0) CoopSession.SendToHost(new EnemyPush(id, CoopSession.ToVec(delta)));
+        if (id == 0) return;
+        Pushes[id] = Pushes.TryGetValue(id, out var sum) ? sum + delta : delta;
+    }
+
+    private static readonly Dictionary<ulong, Vector3> Pushes = new();
+    private static float _pushTimer;
+
+    private static void FlushPushes(float dt)
+    {
+        _pushTimer -= dt;
+        if (_pushTimer > 0 || Pushes.Count == 0) return;
+        _pushTimer = 0.1f;
+        foreach (var (id, delta) in Pushes) CoopSession.SendToHost(new EnemyPush(id, CoopSession.ToVec(delta)));
+        Pushes.Clear();
     }
 
     // ---------------------------------------------------------------- host: incoming hits
@@ -192,7 +207,7 @@ public sealed class CoopHits : IModFeature
                 case XpGranted xp when CoopSession.IsClient:
                     XpReceived += xp.Amount;
                     PlayerState.Character.OnKill(xp.Amount);
-                    RLog.Msg($"{CoopTestJoin.Tag} client: granted {xp.Amount} XP by the host");
+                    if (CoopTest.Enabled) RLog.Msg($"{CoopTestJoin.Tag} client: granted {xp.Amount} XP by the host");
                     CoopTest.Check("xp: client received its kill XP", true, $"{xp.Amount}");
                     break;
                 case PlayerPos pos when CoopSession.IsHost && CoopFeature.Verified.Contains(from):
@@ -224,7 +239,7 @@ public sealed class CoopHits : IModFeature
     /// <summary>Teammates' and the host's hits farther than this from the local player show no number.</summary>
     private const float DamageNumberRange = 80f;
 
-    private static EnemyRuntime? FindLive(ulong netId) => EnemyRegistry.Live.FirstOrDefault(r => EnemySyncFeature.NetIdOf(r.Actor) == netId);
+    private static EnemyRuntime? FindLive(ulong netId) => EnemySyncFeature.LiveByNetId(netId);
 
     /// <summary>Host: a client's debuff on one of our enemies (COS-13), clamped to sane values.</summary>
     private static void ApplyRemoteEffect(uint playerId, EnemyEffectNet fx)
@@ -263,7 +278,7 @@ public sealed class CoopHits : IModFeature
         double after = runtime.Stats == null ? 0 : EnemyRegistry.Health(runtime.Stats)?._currentValue ?? 0;
         double landed = before - after;
         LastApplied = (playerId, hit.EnemyNetId, landed);
-        RLog.Msg($"{CoopTestJoin.Tag} host: applied player {playerId}'s hit {amount:F0} -> {landed:F0} landed on enemy {hit.EnemyNetId} (level {runtime.Profile.Level})");
+        if (CoopTest.Enabled || CoopSelfTest.ServerDriver) RLog.Msg($"{CoopTestJoin.Tag} host: applied player {playerId}'s hit {amount:F0} -> {landed:F0} landed on enemy {hit.EnemyNetId} (level {runtime.Profile.Level})");
         Vector3 pos = runtime.LastPosition ?? (runtime.Actor != null ? runtime.Actor.transform.position : Vector3.zero);
         pos += Vector3.up * 1.5f;
         var shown = new DamageShown(playerId, hit.EnemyNetId, CoopSession.ToVec(pos), (float)landed, hit.Flags);
@@ -321,7 +336,7 @@ public sealed class CoopHits : IModFeature
             if (conn != null) CotsNetEvent.Instance.SendTo(new XpGranted((long)share), conn);
         }
         LastHitter.Remove(EnemySyncFeature.NetIdOf(runtime.Actor));
-        RLog.Msg($"{CoopTestJoin.Tag} host: kill XP {share:F0} each to {inRange.Count} player(s)");
+        if (CoopTest.Enabled || CoopSelfTest.ServerDriver) RLog.Msg($"{CoopTestJoin.Tag} host: kill XP {share:F0} each to {inRange.Count} player(s)");
         return inRange.Contains(CoopSession.HostId) ? share : 0;
     }
 }

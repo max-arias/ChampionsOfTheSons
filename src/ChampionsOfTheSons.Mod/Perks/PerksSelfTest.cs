@@ -1,6 +1,6 @@
 using ChampionsOfTheSons.Core.Content;
 using ChampionsOfTheSons.Core.Rules;
-using ChampionsOfTheSons.Mod.Book;
+using ChampionsOfTheSons.Mod.ModScreen;
 
 namespace ChampionsOfTheSons.Mod.Perks;
 
@@ -14,7 +14,7 @@ internal static class PerksSelfTest
     private static PerkDef? _root;
     private static double _before;
 
-    private static string Click(BookTab tab, string key, bool right = false) => BookPages.Click(tab, key, right);
+    private static string Click(ScreenTab tab, string key, bool right = false) => ScreenPages.Click(tab, key, right);
 
     public static void Register()
     {
@@ -24,7 +24,7 @@ internal static class PerksSelfTest
             TestKit.Unpause();
         });
         SelfTest.Add(20.5f, "perks: open the book on Perks", () =>
-            SelfTest.Check("perks: the perk key's page opens", BookHost.Open(BookTab.Perks), BookHost.LastFailure));
+            SelfTest.Check("perks: the perk key's page opens", ScreenHost.Open(ScreenTab.Perks), ScreenHost.LastFailure));
         SelfTest.Add(23.5f, "perks: buy by page clicks", BuyByClicks);
         SelfTest.Add(24f, "perks: shot perks", () => TestKit.Screenshot("perks-01-melee"));
         SelfTest.Add(24.5f, "perks: refunds", Refunds);
@@ -37,7 +37,7 @@ internal static class PerksSelfTest
         for (int i = 0; i < PerkInfo.Trees.Length; i++)
         {
             var cat = PerkInfo.Trees[i];
-            SelfTest.Add(28f + i * 0.8f, "perks: tree " + cat, () => { BookHost.ShowModPage(BookTab.Perks); BookPerksPage.ShowTree(cat); BookPages.Refresh(BookTab.Perks); });
+            SelfTest.Add(28f + i * 0.8f, "perks: tree " + cat, () => { ScreenHost.ShowModPage(ScreenTab.Perks); ScreenPerksPage.ShowTree(cat); ScreenPages.Refresh(ScreenTab.Perks); });
             SelfTest.Add(28.4f + i * 0.8f, "perks: shot tree " + cat, () => TestKit.Screenshot("perks-tree-" + cat));
         }
         // COS-222: a picked perk frames the perks it still needs (a requirement has no line). For a look by eye.
@@ -45,66 +45,66 @@ internal static class PerksSelfTest
         {
             var p = ModContent.Db.Perks.Values.FirstOrDefault(x => x.Requires.Count > 0 && PerkInfo.Trees.Contains(x.Category));
             if (p == null) return;
-            BookPerksPage.ShowTree(p.Category);
-            Click(BookTab.Perks, p.Id);
-            BookPages.Refresh(BookTab.Perks);
+            ScreenPerksPage.ShowTree(p.Category);
+            Click(ScreenTab.Perks, p.Id);
+            ScreenPages.Refresh(ScreenTab.Perks);
         });
         SelfTest.Add(33.2f, "perks: shot needed", () => TestKit.Screenshot("perks-04-needed"));
-        SelfTest.Add(33.8f, "perks: close", () => { if (BookHost.IsOpen) BookHost.Close(); });
+        SelfTest.Add(33.8f, "perks: close", () => { if (ScreenHost.IsOpen) ScreenHost.Close(); });
     }
 
     private static void BuyByClicks()
     {
-        SelfTest.Check("perks: the Perks page shows", BookHost.Tab == BookTab.Perks, BookHost.Tab.ToString());
-        BookPerksPage.ShowTree(PerkCategory.MeleeOffense);
-        BookPages.Refresh(BookTab.Perks);
+        SelfTest.Check("perks: the Perks page shows", ScreenHost.Tab == ScreenTab.Perks, ScreenHost.Tab.ToString());
+        ScreenPerksPage.ShowTree(PerkCategory.MeleeOffense);
+        ScreenPages.Refresh(ScreenTab.Perks);
         _root = ModContent.Db.Perks.Values.FirstOrDefault(p => p.Category == PerkCategory.MeleeOffense && p.UnlockPath.Count == 0 && p.Requires.Count == 0
             && p.LevelReq <= 30 && p.Cost <= Pc.Perks.AvailablePoints(Pc.Progress) && !p.Manual && p.Effects.Count > 0);
         if (_root == null) { SelfTest.Check("perks: a buyable melee root perk exists", false); return; }
         var stat = _root.Effects[0].Stat;
         _before = Pc.Stats.Get(stat);
-        SelfTest.Check("perks: the perk is on the page", BookPages.CurrentHits.Any(h => h.Key == _root.Id));
-        SelfTest.Check("perks: the first click selects", Click(BookTab.Perks, _root.Id) == "select" && Pc.Perks.TimesBought(_root.Id) == 0);
-        string second = Click(BookTab.Perks, _root.Id);
+        SelfTest.Check("perks: the perk is on the page", ScreenPages.CurrentHits.Any(h => h.Key == _root.Id));
+        SelfTest.Check("perks: the first click selects", Click(ScreenTab.Perks, _root.Id) == "select" && Pc.Perks.TimesBought(_root.Id) == 0);
+        string second = Click(ScreenTab.Perks, _root.Id);
         SelfTest.Check("perks: the second click buys and the stat changes", second == "bought" && Pc.Perks.TimesBought(_root.Id) == 1 && Pc.Stats.Get(stat) != _before,
             $"{second}; {stat} {_before} -> {Pc.Stats.Get(stat)}");
         var locked = ModContent.Db.Perks.Values.FirstOrDefault(p => p.Category == PerkCategory.MeleeOffense && p.UnlockPath.Count > 0
             && p.UnlockPath.All(x => Pc.Perks.TimesBought(x) == 0));
         if (locked != null)
-            SelfTest.Check("perks: a perk behind its path is refused", Click(BookTab.Perks, locked.Id, right: true).StartsWith("refused", StringComparison.Ordinal)
+            SelfTest.Check("perks: a perk behind its path is refused", Click(ScreenTab.Perks, locked.Id, right: true).StartsWith("refused", StringComparison.Ordinal)
                 && Pc.Perks.TimesBought(locked.Id) == 0);
-        BookPages.Refresh(BookTab.Perks);
+        ScreenPages.Refresh(ScreenTab.Perks);
     }
 
     private static void Refunds()
     {
         if (_root == null) return;
-        BookPerksPage.ShowTree(PerkCategory.MeleeOffense);
-        SelfTest.Check("perks: the first refund click only arms it", Click(BookTab.Perks, "perks.refund_tree") == "armed" && Pc.Perks.TimesBought(_root.Id) == 1);
-        string done = Click(BookTab.Perks, "perks.refund_tree");
+        ScreenPerksPage.ShowTree(PerkCategory.MeleeOffense);
+        SelfTest.Check("perks: the first refund click only arms it", Click(ScreenTab.Perks, "perks.refund_tree") == "armed" && Pc.Perks.TimesBought(_root.Id) == 1);
+        string done = Click(ScreenTab.Perks, "perks.refund_tree");
         SelfTest.Check("perks: the second click refunds the tree for free", done.StartsWith("refunded", StringComparison.Ordinal) && Pc.Perks.TimesBought(_root.Id) == 0
             && Math.Abs(Pc.Stats.Get(_root.Effects[0].Stat) - _before) < 1e-9, done);
-        Click(BookTab.Perks, _root.Id, right: true);
-        Click(BookTab.Perks, "perks.refund_all");
-        Click(BookTab.Perks, "perks.refund_all");
+        Click(ScreenTab.Perks, _root.Id, right: true);
+        Click(ScreenTab.Perks, "perks.refund_all");
+        Click(ScreenTab.Perks, "perks.refund_all");
         SelfTest.Check("perks: refund all clears every perk", Pc.Perks.Bought.Count == 0);
     }
 
     private static void SpellsPage()
     {
-        BookHost.ShowModPage(BookTab.Spells);
-        BookPages.Refresh(BookTab.Spells);
-        SelfTest.Check("perks: the Spells page shows", BookHost.Tab == BookTab.Spells);
-        SelfTest.Check("perks: learn a spell", Click(BookTab.Spells, "spell.learn.spell.blink") == "learned" && Pc.Perks.UnlockedSpells.Contains("spell.blink"));
-        SelfTest.Check("perks: slot it", Click(BookTab.Spells, "spell.slot.2.spell.blink") == "slotted" && Pc.Spells.Loadout[2] == "spell.blink");
-        SelfTest.Check("perks: the same slot takes it off", Click(BookTab.Spells, "spell.slot.2.spell.blink") == "unslotted" && Pc.Spells.Loadout[2] == null);
-        Click(BookTab.Spells, "spell.slot.0.spell.blink");
+        ScreenHost.ShowModPage(ScreenTab.Spells);
+        ScreenPages.Refresh(ScreenTab.Spells);
+        SelfTest.Check("perks: the Spells page shows", ScreenHost.Tab == ScreenTab.Spells);
+        SelfTest.Check("perks: learn a spell", Click(ScreenTab.Spells, "spell.learn.spell.blink") == "learned" && Pc.Perks.UnlockedSpells.Contains("spell.blink"));
+        SelfTest.Check("perks: slot it", Click(ScreenTab.Spells, "spell.slot.2.spell.blink") == "slotted" && Pc.Spells.Loadout[2] == "spell.blink");
+        SelfTest.Check("perks: the same slot takes it off", Click(ScreenTab.Spells, "spell.slot.2.spell.blink") == "unslotted" && Pc.Spells.Loadout[2] == null);
+        Click(ScreenTab.Spells, "spell.slot.0.spell.blink");
         var dear = ModContent.Db.Spells.Values.OrderByDescending(s => s.EnergyCost).First();
         SelfTest.Check("perks: a spell above max energy is flagged (COS-172)", PerkInfo.TooDear(dear), $"{dear.Id} {dear.EnergyCost} vs {Spells.SpellCaster.MaxEnergy:0}");
-        Click(BookTab.Spells, "spells.refund");
-        string done = Click(BookTab.Spells, "spells.refund");
+        Click(ScreenTab.Spells, "spells.refund");
+        string done = Click(ScreenTab.Spells, "spells.refund");
         SelfTest.Check("perks: refund spells unlearns and clears the bar", done == "refunded 1" && Pc.Perks.UnlockedSpells.Count == 0 && Pc.Spells.Loadout.All(s => s == null), done);
-        Click(BookTab.Spells, "spell.learn.spell.blink");
+        Click(ScreenTab.Spells, "spell.learn.spell.blink");
         // COS-176: spell mastery. Casting Black Hole five times reaches mastery 1 and grants its first upgrade, for free.
         Pc.SetMastery(null, 0);
         int points = Pc.Perks.AvailablePoints(Pc.Progress);
@@ -116,38 +116,39 @@ internal static class PerksSelfTest
             && Pc.Perks.AvailablePoints(Pc.Progress) == points, string.Join(",", hole.Mastery));
         SelfTest.Check("perks: the mastery message names the upgrade", PerkInfo.MasteryUpText(hole.Id, 1).Contains(PerkInfo.Name(hole.Mastery[0], "")));
         Pc.SetMastery("spell.blink", 3);
-        BookPages.Refresh(BookTab.Spells);
+        ScreenPages.Refresh(ScreenTab.Spells);
     }
 
     private static void Attributes()
     {
-        BookHost.ShowModPage(BookTab.Character);
-        while (BookPages.CharPage != 0) BookPages.Page(BookTab.Character, 1);
-        BookPages.Refresh(BookTab.Character);
+        ScreenHost.ShowModPage(ScreenTab.Character);
+        while (ScreenPages.CharPage != 0) ScreenPages.Page(ScreenTab.Character, 1);
+        ScreenPages.Refresh(ScreenTab.Character);
         int left = Pc.AttributePointsLeft;
         double hp = Derived.MaxHealth(Pc.Stats);
         SelfTest.Check("perks: attribute points to spend at level 30", left == AttributeRules.TotalPoints(30), left.ToString());
-        SelfTest.Check("perks: + spends one", Click(BookTab.Character, "attr.plus." + StatIds.Vitality) == "spent 1" && Pc.Attributes.Get(StatIds.Vitality) == 1);
-        SelfTest.Check("perks: right-click + spends ten", Click(BookTab.Character, "attr.plus." + StatIds.Vitality, right: true) == "spent 10");
+        SelfTest.Check("perks: + spends one", Click(ScreenTab.Character, "attr.plus." + StatIds.Vitality) == "spent 1" && Pc.Attributes.Get(StatIds.Vitality) == 1);
+        SelfTest.Check("perks: right-click + spends ten", Click(ScreenTab.Character, "attr.plus." + StatIds.Vitality, right: true) == "spent 10");
         SelfTest.Check("perks: Vitality raises max health", Derived.MaxHealth(Pc.Stats) > hp, $"{hp:0.#} -> {Derived.MaxHealth(Pc.Stats):0.#}");
-        SelfTest.Check("perks: - takes one back", Click(BookTab.Character, "attr.minus." + StatIds.Vitality) == "refunded 1" && Pc.Attributes.Get(StatIds.Vitality) == 10);
-        Click(BookTab.Character, "attr.reset");
-        SelfTest.Check("perks: reset is free and gives every point back", Click(BookTab.Character, "attr.reset") == "reset" && Pc.AttributePointsLeft == left);
+        SelfTest.Check("perks: - takes one back", Click(ScreenTab.Character, "attr.minus." + StatIds.Vitality) == "refunded 1" && Pc.Attributes.Get(StatIds.Vitality) == 10);
+        Click(ScreenTab.Character, "attr.reset");
+        SelfTest.Check("perks: reset is free and gives every point back", Click(ScreenTab.Character, "attr.reset") == "reset" && Pc.AttributePointsLeft == left);
         Pc.SpendAttribute(StatIds.Strength, 5);
-        BookPages.Refresh(BookTab.Character);
+        ScreenPages.Refresh(ScreenTab.Character);
     }
 
     private static void SubTabs()
     {
-        SelfTest.Check("perks: no page numbers on our sub-tabs (COS-180)", BookTabs.SubTabTexts() == 0, BookTabs.SubTabTexts().ToString());
-        foreach (var tab in new[] { BookTab.Character, BookTab.Bag, BookTab.Spells, BookTab.Perks, BookTab.Help })
+        foreach (var tab in new[] { ScreenTab.Character, ScreenTab.Bag, ScreenTab.Spells, ScreenTab.Perks, ScreenTab.Help })
         {
-            var at = BookTabs.SubScreenCenter(tab);
-            var hit = BookTabs.HitTest(at);
-            SelfTest.Check($"perks: the {tab} sub-tab is under its own center", hit == tab, $"{at} -> {hit}");
-            BookFeature.Handle(BookInput.MouseAt(at, down: true));
-            BookFeature.Handle(BookInput.MouseAt(at, up: true));
-            SelfTest.Check($"perks: clicking the {tab} sub-tab opens its page", BookHost.Tab == (tab == BookTab.Bag ? BookTab.Bag : tab), BookHost.Tab.ToString());
+            var rail = ScreenPages.TabHit(tab);
+            var at = ScreenHost.ScreenOfPagePx(new UnityEngine.Vector2(rail.X + rail.W / 2, rail.Y + rail.H / 2));
+            ScreenHost.CursorScreen = at;
+            var hit = ScreenHost.CursorOnPage(at, out var px) ? ScreenPages.HitAt(px) : null;
+            SelfTest.Check($"perks: the {tab} tab is under its own center", hit == rail.Key, $"{at} -> {hit}");
+            ScreenFeature.Handle(ScreenInput.MouseAt(at, down: true));
+            ScreenFeature.Handle(ScreenInput.MouseAt(at, up: true));
+            SelfTest.Check($"perks: clicking the {tab} sub-tab opens its page", ScreenHost.Tab == tab || (tab == ScreenTab.Bag && ScreenHost.Tab == ScreenTab.Gear), ScreenHost.Tab.ToString());
         }
     }
 }

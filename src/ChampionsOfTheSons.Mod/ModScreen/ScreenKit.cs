@@ -2,34 +2,39 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace ChampionsOfTheSons.Mod.Book;
+namespace ChampionsOfTheSons.Mod.ModScreen;
 
 /// <summary>
-/// Plain uGUI helpers for the guide book page canvas (COS-59). The page is laid out in page pixels
-/// (<see cref="W"/> x <see cref="H"/>, origin top-left) and every object sits on <see cref="Layer"/>, which only the
-/// page camera renders. Hit-testing is geometry on page pixels, not the EventSystem.
+/// Plain uGUI helpers for the mod screen's pages (COS-59, COS-224). A page is laid out in window pixels
+/// (<see cref="W"/> x <see cref="H"/>, origin top-left). Hit-testing is geometry on those pixels, not the EventSystem.
 /// </summary>
-internal static class PageKit
+internal static class ScreenKit
 {
-    /// <summary>The visible page: the part of the 1024x1024 page texture the book mesh shows (measured in COS-62).</summary>
-    public const float W = 666, H = 1024;
-    public const int Layer = 31;
+    /// <summary>The mod screen's window in canvas units (COS-224): pages are laid out in window pixels, origin top-left.</summary>
+    public const float W = UI.PanelKit.WinW, H = UI.PanelKit.WinH;
+    /// <summary>Unity's UI layer: the page is plain uGUI inside the window.</summary>
+    public const int Layer = 5;
+    /// <summary>The tab rail on the left and its width; the item detail pane on the right.</summary>
+    public const float RailW = 200, DetailW = 380;
+    /// <summary>Page margins every page shares: content starts right of the rail and ends left of the detail pane.</summary>
+    public const float Left = RailW + 32, Right = DetailW + 24, Header = 80, Bottom = 24;
 
-    // Colors (the game's guide book look, a little darker; COS-57 / COS-59).
-    public static readonly Color Paper = Hex("#D9CFB8");
-    public static readonly Color PaperShade = Hex("#C9BEA4");
-    public static readonly Color Ink = Hex("#2A2622");
-    public static readonly Color InkFaint = Hex("#2A262299");
-    public static readonly Color TitleBar = Hex("#5A4636");
-    public static readonly Color TitleText = Hex("#EFE7D6");
-    public static readonly Color Select = Hex("#B8322A");
-    public static readonly Color Good = Hex("#3E6B2A");
+    // Colours: UiTheme's (one palette for the HUD, the windows and this screen).
+    public static readonly Color Paper = Hex(UI.UiTheme.Panel);
+    public static readonly Color PaperShade = Hex(UI.UiTheme.PageSlot);
+    public static readonly Color Ink = Hex(UI.UiTheme.Text);
+    public static readonly Color InkFaint = Hex(UI.UiTheme.TextDim);
+    public static readonly Color TitleBar = Hex(UI.UiTheme.PageBar);
+    public static readonly Color TitleText = Hex(UI.UiTheme.PageBarText);
+    public static readonly Color Select = Hex(UI.UiTheme.PageSelect);
+    public static readonly Color Good = Hex(UI.UiTheme.PageGood);
+    /// <summary>Accent text on the dark window (titles, values, key names).</summary>
+    public static readonly Color Accent = Hex(UI.UiTheme.Gold);
+    public static readonly Color RowShade = Hex(UI.UiTheme.PageRowShade);
 
-    /// <summary>Rarity tape colors 0..3 (COS-57, COS-109): muted so they sit on paper.</summary>
+    /// <summary>Rarity colours 0..3 (COS-109), the same as everywhere else in the mod.</summary>
     private static readonly Color[] Rarity =
-    {
-        Hex("#9A968C"), Hex("#4F7FA6"), Hex("#C9982A"), Hex("#B8282A"),
-    };
+        Enumerable.Range(0, 4).Select(r => Hex(UI.UiTheme.RarityHex((Core.Rarity)r))).ToArray();
 
     public static Color RarityColor(int r) => Rarity[Math.Clamp(r, 0, Rarity.Length - 1)];
 
@@ -98,14 +103,11 @@ internal static class PageKit
         return t;
     }
 
-    /// <summary>Page pixels (origin top-left) of a 0..1 page point (origin bottom-left).</summary>
-    public static Vector2 ToPagePx(Vector2 p01) => new(p01.x * W, (1 - p01.y) * H);
-
     public static bool Inside(Vector2 px, float x, float y, float w, float h) => px.x >= x && px.x <= x + w && px.y >= y && px.y <= y + h;
 }
 
 /// <summary>A clickable rectangle on the page (page pixels).</summary>
 internal readonly record struct PageHit(string Key, float X, float Y, float W, float H)
 {
-    public bool Contains(Vector2 px) => PageKit.Inside(px, X, Y, W, H);
+    public bool Contains(Vector2 px) => ScreenKit.Inside(px, X, Y, W, H);
 }

@@ -169,27 +169,14 @@ internal static class WeaponsSelfTest
             SelfTest.Check("weapons: polearm holstered after the aim button", !WeaponBarKeys.WeaponInHand(), WeaponBarKeys.LastAction + "; " + HandState());
             WeaponSlotSync.Draw();
         });
-        SelfTest.Add(t + 12.5f, "weapons: book over the polearm", () =>
+        // COS-224: the mod screen is a window, not a held book: it opens with the polearm still in hand.
+        SelfTest.Add(t + 12.5f, "weapons: screen over the polearm", () =>
         {
-            _bookSearches = Book.BookHost.SceneSearches;
-            _bookFrames = Time.frameCount;
-            _bookAsked = Time.realtimeSinceStartup;
-            SelfTest.Check("weapons: book asked for with the polearm in hand", Book.BookHost.Open(Book.BookTab.Bag), Book.BookHost.LastFailure);
+            SelfTest.Check("weapons: the screen opens with the polearm in hand", ModScreen.ScreenHost.Open(ModScreen.ScreenTab.Bag) && ModScreen.ScreenHost.ModPageActive, ModScreen.ScreenHost.LastFailure + "; " + HandState());
+            ModScreen.ScreenHost.Close();
         });
-        // COS-200: while the polearm is put away for the book, the game must not crawl (a scene search ran every frame).
-        SelfTest.Add(t + 14.5f, "weapons: no crawl while the book comes up", () =>
-        {
-            float secs = Time.realtimeSinceStartup - _bookAsked;
-            int searches = Book.BookHost.SceneSearches - _bookSearches, frames = Time.frameCount - _bookFrames;
-            SelfTest.Check("weapons: few scene searches while the book comes up", searches <= secs * 2 + 1, $"{searches} searches, {frames} frames in {secs:0.0} s");
-        });
-        SelfTest.Add(t + 18.5f, "weapons: book up over the polearm", () =>
-        {
-            SelfTest.Check("weapons: the book came up over the polearm", Book.BookHost.IsOpen && Book.BookHost.ModPageActive, $"{Book.BookHost.Which}, {Book.BookHost.LastFailure}; {HandState()}");
-            Book.BookHost.Close();
-        });
-        SelfTest.Add(t + 22f, "weapons: book away again", () =>
-            SelfTest.Check("weapons: book put away, player in control", !Book.BookHost.IsOpen && SonsSdk.GameState.IsPlayerControllable, HandState()));
+        SelfTest.Add(t + 14f, "weapons: screen away again", () =>
+            SelfTest.Check("weapons: screen closed, player in control", !ModScreen.ScreenHost.IsOpen && SonsSdk.GameState.IsPlayerControllable, HandState()));
         t += 23f;
 
         // COS-192: a bag weapon on a key swaps into the slot and is drawn by the key; the key again holsters it.
@@ -294,8 +281,6 @@ internal static class WeaponsSelfTest
         if (id > 0 && LocalPlayer.Inventory.AmountOf(id, true, false) < 5) LocalPlayer.Inventory.AddItem(id, 10, true, false, null);
     }
 
-    private static int _bookSearches, _bookFrames;
-    private static float _bookAsked;
 
     private static string HandState()
     {

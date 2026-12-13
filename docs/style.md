@@ -72,11 +72,10 @@ Names follow classic action-RPG conventions (Diablo, Path of Exile) on top of th
 - Spells and perks: simple symbolic marks scratched or painted on a rough surface, not shiny glyph badges. Cold light, soot and ember, no stars or sparkles.
 - No text, brands, flags or real symbols in icons.
 
-## UI (COS-57, COS-59)
+## UI (COS-57, COS-59, COS-224)
 
-- Equipment, bag and character live on the game's own guide book: the real book in hand, our page drawn into its page texture, one mod tab on the page's top edge whose sub-tabs (one per mod page) spread along the edge on hover or while a mod page shows, as the game's tabs do, on the blueprint book and the tutorial book (`src/ChampionsOfTheSons.Mod/Book/`). There is no other inventory screen (Max 2026-11-21): when the book cannot open, the log says why.
-- Page look follows the game's guide book, a little darker: cream paper `#D9CFB8`, slot shade `#C9BEA4`, ink `#2A2622`, brown title bar `#5A4636` with paper-colored open tab, red selection `#B8322A`.
-- Slots: ruled squares, a rarity tape tab in the corner (muted: `#9A968C`, `#4F7FA6`, `#C9982A`, `#B8282A` for Common, Magic, Rare, Legendary; full colours white, blue, yellow, red), level top right, `xN` bottom right. Slots never glow; held and dropped weapons do (COS-108).
-- Keep clear of the spiral (left ~62 px of the page) and the thumb (bottom-left ~92 px): pagers and buttons sit bottom right.
-- Item details and actions go in a dark card beside the book on the screen, never on the page.
-- Our tab icon is a flat off-white glyph on a dark square, like the game's tab icons, not the colored item icon.
+- One theme for every mod surface (HUD bar, F10 settings, host settings, the mod screen): the palette in `src/ChampionsOfTheSons.Mod/UI/UiTheme.cs`. Add a colour there, not in a feature.
+- Windows are see-through: fill about 80% opaque (`UiTheme.Window`), backdrop dim about 25% (`UiTheme.Dim`), so the world stays visible behind them. All of them are `UI/ModalPanel.cs` windows.
+- Character, inventory, spells, perks and help live on the mod screen (`src/ChampionsOfTheSons.Mod/ModScreen/`): a 1640x900 window opened with its own key (`character_key`, default K; the perks key opens it on Perks). Tab rail on the left, page in the middle, item details and actions in the pane on the right. The game's guide book is untouched.
+- Slots: squares with a rarity tab in the corner (`UiTheme.RarityHex`: Common, Magic, Rare, Legendary), level top right, `xN` bottom right. Slots never glow; held and dropped weapons do (COS-108).
+- The action bar shows spells, weapon keys and consumables only: no health, shield or energy (the game's own HUD shows them, COS-225).

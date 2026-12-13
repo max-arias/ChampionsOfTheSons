@@ -1,4 +1,4 @@
-using ChampionsOfTheSons.Mod.Book;
+using ChampionsOfTheSons.Mod.ModScreen;
 using TheForest.Utils;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -44,20 +44,7 @@ internal static class GameKeysSelfTest
         SelfTest.Add(2.5f, "game keys: press B", () => Send(Key.B, true));
         SelfTest.Add(2.6f, "game keys: release B", () => Send(Key.B, false));
         SelfTest.Add(4.5f, "game keys: B opened the game's book", AfterB);
-        // Holding X (0.4 s, GoToTutorials) on the blueprint book switches to the tutorial book; our tab must be on whichever
-        // book is up (2026-11-22).
-        SelfTest.Add(5f, "game keys: hold the blueprint book", () =>
-        {
-            LocalPlayer.Inventory?.StashHeldItems(false, false);
-            LocalPlayer.Inventory?.TryEquip(BookHost.GuideBookId, false, true, false);
-        });
-        SelfTest.Add(7f, "game keys: press X", () => { _firstBook = BookHost.Which; Send(Key.X, true); });
-        SelfTest.Add(7.7f, "game keys: release X", () => Send(Key.X, false));
-        SelfTest.Add(9.5f, "game keys: X switched books", AfterX);
-        SelfTest.Add(10f, "game keys: open our page on this book", () => BookHost.ShowModPage(BookTab.Gear));
-        SelfTest.Add(10.5f, "game keys: our page shows on this book", () =>
-            SelfTest.Check("game keys: our page shows on the second book", BookHost.Tab == BookTab.Gear && BookPatches.Block, State()));
-        SelfTest.Add(11f, "game keys: put the book away", () => BookHost.Close());
+        SelfTest.Add(5f, "game keys: put the book away", () => LocalPlayer.Inventory?.StashHeldItems(false, false));
         SelfTest.Add(12.5f, "game keys: press I", () => Send(Key.I, true));
         SelfTest.Add(12.6f, "game keys: release I", () => Send(Key.I, false));
         SelfTest.Add(14.5f, "game keys: I opened the game's inventory", AfterI);
@@ -77,7 +64,7 @@ internal static class GameKeysSelfTest
         {
             try { _kb = InputSystem.AddDevice("Keyboard").TryCast<Keyboard>(); _kb?.MakeCurrent(); } catch (Exception e) { SelfTest.Log("game keys: no keyboard " + e.Message); }
         }
-        SelfTest.Log($"game keys: controllable {SonsSdk.GameState.IsPlayerControllable}, guide books {LocalPlayer.Inventory?.AmountOf(BookHost.GuideBookId, false, false)}, tutorial books {LocalPlayer.Inventory?.AmountOf(BookHost.TutorialBookId, false, false)}");
+        SelfTest.Log($"game keys: controllable {SonsSdk.GameState.IsPlayerControllable}");
         try
         {
             var asset = Sons.Input.InputSystem.InputMapping?.asset;
@@ -135,18 +122,8 @@ internal static class GameKeysSelfTest
             SelfTest.Log($"game keys: held item {id} = {Sons.Items.Core.ItemDatabaseManager.ItemById(id)?.Name}");
         }
         catch (Exception e) { SelfTest.Log("game keys: no item name " + e.Message); }
-        SelfTest.Check("game keys: B opens the game's guide book", State().StartsWith("book up True") && !BookHost.ModPageActive, State());
-        SelfTest.Check("game keys: our tab is on the book B raised", BookHost.IsOpen && BookTabs.Tabs.Count == 1, State());
-    }
-
-    private static string _firstBook = "";
-
-    private static void AfterX()
-    {
-        SelfTest.Log($"game keys: actions fired after X: {FiredText()}");
-        SelfTest.Log($"game keys: after X: {State()}");
-        SelfTest.Check("game keys: X switched to the other game book", BookHost.IsOpen && BookHost.Which != _firstBook, $"was {_firstBook}, {State()}");
-        SelfTest.Check("game keys: our tab is on the other book too", BookHost.IsOpen && BookTabs.Tabs.Count == 1, State());
+        SelfTest.Check("game keys: B opens the game's guide book", State().StartsWith("book up True"), State());
+        SelfTest.Check("game keys: the game's book does not open the mod screen (COS-224)", !ScreenHost.IsOpen, State());
     }
 
     private static void AfterI()
@@ -168,7 +145,7 @@ internal static class GameKeysSelfTest
             foreach (var b in UnityEngine.Object.FindObjectsOfType<Sons.Weapon.TutorialBookController>()) gameBook |= b.gameObject.activeInHierarchy;
         }
         catch { /* none */ }
-        return $"book up {gameBook}, book open {BookHost.IsOpen} ({BookHost.Which}, {BookTabs.Tabs.Count} tabs), mod page {BookHost.Tab}, right hand {right}, in inventory {LocalPlayer.IsInInventory}";
+        return $"book up {gameBook}, mod screen {ScreenHost.IsOpen} ({ScreenHost.Tab}), right hand {right}, in inventory {LocalPlayer.IsInInventory}";
     }
 
     private static void Send(Key key, bool down)

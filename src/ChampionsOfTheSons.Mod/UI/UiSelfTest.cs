@@ -7,7 +7,7 @@ namespace ChampionsOfTheSons.Mod.UI;
 
 /// <summary>
 /// In-game checks for item text and the character sheet the guide book shows (its pages and card have their own checks in
-/// BookFeature). The screen panel these once drove is gone (Max 2026-11-21): the book is the only inventory.
+/// ScreenFeature). The screen panel these once drove is gone (Max 2026-11-21): the book is the only inventory.
 /// </summary>
 internal static class UiSelfTest
 {

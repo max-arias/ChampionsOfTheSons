@@ -7,7 +7,6 @@ internal static class CotsUi
     /// HUD bars hide meanwhile so they never draw over a panel (COS-58).</summary>
     public static bool AnyPanelOpen => ChampionsOfTheSons.Mod.Pad.GamepadFeature.OpenPanel != null;
 
-    /// <summary>Nothing to wire: the mod has no inventory key; the game's book key opens the guide book and its tab holds the
-    /// mod's pages (2026-11-21).</summary>
+    /// <summary>Nothing to wire: the mod screen (ModScreen/) registers its own key (COS-224).</summary>
     public static void Init() { }
 }

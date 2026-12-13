@@ -201,13 +201,10 @@ internal static class HudSelfTest
         SelfTest.Check("hud: level-up notice shown", p.LevelBanner.Visible && p.LevelBanner.Body.Contains(Pc.Progress.Level.ToString()), p.LevelBanner.Body);
     }
 
-    /// <summary>COS-95: the health line, the three spell slot states, merged damage numbers.</summary>
+    /// <summary>COS-95: the three spell slot states, merged damage numbers (the health line went with COS-225).</summary>
     private static void HudGaps()
     {
         var bar = ActionBar.ActionBar.Instance;
-        SelfTest.Check("hud: health shown as numbers over the action bar", bar != null && bar.VitalsText.Contains("/"), bar?.VitalsText ?? "no bar");
-        SelfTest.Check("hud: a shield shows its amount", ActionBar.ActionBar.VitalsLine(50, 100, 30).Contains("30"));
-
         // Three slots: one ready-but-unaffordable, one on cooldown; then silence over everything.
         var spells = Pc.Spells;
         spells.Equip(0, "spell.black_hole");

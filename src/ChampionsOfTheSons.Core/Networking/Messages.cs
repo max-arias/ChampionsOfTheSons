@@ -245,13 +245,15 @@ public enum SpellCastMode : byte
     Off = 2,
 }
 
-/// <summary>The shape a <see cref="FxShape"/> draws (the caster's spell visual layer has these four).</summary>
+/// <summary>The shape a <see cref="FxShape"/> draws (the caster's spell visual layer has these).</summary>
 public enum FxKind : byte
 {
     Sphere = 0,
     Disc = 1,
     Column = 2,
     Portal = 3,
+    /// <summary>A lightning arc from Position to Facing (Tempest's forks, COS-227).</summary>
+    Arc = 4,
 }
 
 /// <summary>

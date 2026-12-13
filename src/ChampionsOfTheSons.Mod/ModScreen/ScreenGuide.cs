@@ -1,13 +1,13 @@
 using ChampionsOfTheSons.Mod.Settings;
 using ChampionsOfTheSons.Mod.UI;
 
-namespace ChampionsOfTheSons.Mod.Book;
+namespace ChampionsOfTheSons.Mod.ModScreen;
 
 /// <summary>
 /// The Help tab's pages (COS-97, Max 2026-11-20: a tab after Character). One short page per topic in our own words; the
 /// Keys page lists the player's current bindings, read live so it stays right after a rebind.
 /// </summary>
-internal static class BookGuide
+internal static class ScreenGuide
 {
     /// <summary>Topic id, then the English title and body (fallbacks for the <c>ui.guide.*</c> strings).</summary>
     private static readonly (string Id, string Title, string Body)[] Topics =
@@ -28,7 +28,7 @@ internal static class BookGuide
             "Turn spare gear into better gear. Select an item in the bag and press Merge, next to Sort. Items that cannot join it fade; click the ones you want to give up, then press Merge again.\n\n" +
             "3 Common of one item type make 1 Magic of that type, 5 Magic make 1 Rare, and 7 Rare make 1 Legendary. Any 3 Legendary items make 1 random Legendary of another kind. The new item takes the lowest level of the ones used and fresh stats, and lands where your first pick was, marked NEW. Cancel stops merging."),
         ("perks", "Perks and spells",
-            "Spend perk points on the Perks page (its tab beside the book, or {0}): six trees of general perks. Learn spells on the Spells page, put them on the bar and cast them with the spell keys.\n\n" +
+            "Spend perk points on the Perks page (its tab on the Champions screen, or {0}): six trees of general perks. Learn spells on the Spells page, put them on the bar and cast them with the spell keys.\n\n" +
             "Spells cost energy, which is your stamina bar, and each has a cooldown. Refunding perks, spells and attributes is free."),
         ("mastery", "Spell mastery",
             "Spells get better the more you cast them. No points needed.\n\n" +

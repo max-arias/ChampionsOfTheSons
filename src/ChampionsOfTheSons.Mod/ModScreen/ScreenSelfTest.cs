@@ -6,14 +6,14 @@ using Sons.Ai.Vail;
 using TheForest.Utils;
 using UnityEngine;
 
-namespace ChampionsOfTheSons.Mod.Book;
+namespace ChampionsOfTheSons.Mod.ModScreen;
 
 /// <summary>
 /// End to end (COS-59): enemies die and drop random gear, the player walks over the drops, the items show on the
 /// guide book's Bag page, and can be selected, equipped, unequipped, sorted, dropped and destroyed from the book.
 /// Screenshots of each tab go to %TEMP%\cots-ui\ (windowed run).
 /// </summary>
-internal static class BookSelfTest
+internal static class ScreenSelfTest
 {
     private static PlayerCharacter Pc => PlayerState.Character;
     private static GroundLoot Ground => LootFeature.Ground;
@@ -33,7 +33,7 @@ internal static class BookSelfTest
         SelfTest.Add(5f, "book: drops are gear", CheckDrops);
         for (int i = 0; i < 14; i++) SelfTest.Add(5.5f + i * 0.35f, "book: walk over drops", WalkToNextDrop);
         SelfTest.Add(10.6f, "book: picked up", CheckPickedUp);
-        SelfTest.Add(11f, "book: open on Gear", () => BookHost.Open(BookTab.Gear));
+        SelfTest.Add(11f, "book: open on Gear", () => ScreenHost.Open(ScreenTab.Gear));
         SelfTest.Add(14f, "book: gear tab", GearTab);
         SelfTest.Add(14.2f, "book: shot gear", () => TestKit.Screenshot("book-gear"));
         SelfTest.Add(14.5f, "book: bag tab", BagTab);
@@ -58,101 +58,56 @@ internal static class BookSelfTest
         for (int f = 1; f <= 3; f++)
         {
             int filter = f;
-            SelfTest.Add(20.8f + (f - 1) * 0.7f, $"book: filter {f} for the shot", () => { BookPages.Click(BookTab.Gear, "filter." + filter, false); BookPages.Refresh(BookTab.Gear); });
+            SelfTest.Add(20.8f + (f - 1) * 0.7f, $"book: filter {f} for the shot", () => { ScreenPages.Click(ScreenTab.Gear, "filter." + filter, false); ScreenPages.Refresh(ScreenTab.Gear); });
             SelfTest.Add(21.2f + (f - 1) * 0.7f, $"book: shot filter {f}", () => TestKit.Screenshot("book-gear-filter-" + filter));
         }
-        SelfTest.Add(22.9f, "book: filter All again", () => { BookPages.Click(BookTab.Gear, "filter.0", false); BookPages.Refresh(BookTab.Gear); });
+        SelfTest.Add(22.9f, "book: filter All again", () => { ScreenPages.Click(ScreenTab.Gear, "filter.0", false); ScreenPages.Refresh(ScreenTab.Gear); });
         SelfTest.Add(23f, "book: sort", Sort);
         SelfTest.Add(23.5f, "book: drop and destroy", DropAndDestroy);
-        SelfTest.Add(24.5f, "book: character tab", () => BookHost.ShowModPage(BookTab.Character));
+        SelfTest.Add(24.5f, "book: character tab", () => ScreenHost.ShowModPage(ScreenTab.Character));
         SelfTest.Add(25.2f, "book: character rows", CharacterRows);
         SelfTest.Add(25.3f, "book: shot character 1", () => TestKit.Screenshot("book-character-1"));
-        SelfTest.Add(25.6f, "book: character page 2", () => BookPages.Page(BookTab.Character, 1));
+        SelfTest.Add(25.6f, "book: character page 2", () => ScreenPages.Page(ScreenTab.Character, 1));
         SelfTest.Add(26.2f, "book: shot character 2", () => TestKit.Screenshot("book-character-2"));
-        SelfTest.Add(26.4f, "book: character page 3", () => BookPages.Page(BookTab.Character, 1));
+        SelfTest.Add(26.4f, "book: character page 3", () => ScreenPages.Page(ScreenTab.Character, 1));
         SelfTest.Add(27f, "book: shot character 3", () => TestKit.Screenshot("book-character-3"));
         // Help tab (COS-97): a third sub-tab after Character; its Keys page lists the live bindings.
-        SelfTest.Add(27.05f, "book: help tab", () => BookHost.ShowModPage(BookTab.Help));
+        SelfTest.Add(27.05f, "book: help tab", () => ScreenHost.ShowModPage(ScreenTab.Help));
         SelfTest.Add(27.12f, "book: help tab shows the guide", () =>
         {
-            SelfTest.Check("book: the Help tab opens on its first page", BookHost.Tab == BookTab.Help && BookPages.HelpPage == 0 && BookGuide.Pages >= 7,
-                $"tab {BookHost.Tab}, page {BookPages.HelpPage}, pages {BookGuide.Pages}");
-            BookPages.Page(BookTab.Help, 1);
-            var keys = string.Join(" ", BookGuide.KeyRows().Select(r => r.Key));
+            SelfTest.Check("book: the Help tab opens on its first page", ScreenHost.Tab == ScreenTab.Help && ScreenPages.HelpPage == 0 && ScreenGuide.Pages >= 7,
+                $"tab {ScreenHost.Tab}, page {ScreenPages.HelpPage}, pages {ScreenGuide.Pages}");
+            ScreenPages.Page(ScreenTab.Help, 1);
+            var keys = string.Join(" ", ScreenGuide.KeyRows().Select(r => r.Key));
             string spell1 = Settings.KeyNames.Short(Settings.ModKeys.Value("spell_slot_1"));
             SelfTest.Check("book: the Keys page lists the current spell key", keys.Contains(spell1), spell1);
         });
         SelfTest.Add(27.2f, "book: shot help keys", () => TestKit.Screenshot("book-help-keys"));
-        SelfTest.Add(27.3f, "book: game tab gives the page back", GamePage);
-        SelfTest.Add(28f, "book: shot game page", () => TestKit.Screenshot("book-game-page"));
-        SelfTest.Add(28.3f, "book: tab idle", TabIdle);
-        SelfTest.Add(28.5f, "book: shot tab idle", () => TestKit.Screenshot("book-tab-idle"));
-        SelfTest.Add(28.6f, "book: cursor on our tab", () => SetCursor(BookTabs.ScreenCenter(BookTab.Gear)));
-        SelfTest.Add(29.4f, "book: our tab slides out on hover", TabHovered);
-        SelfTest.Add(29.5f, "book: shot tab hover", () => TestKit.Screenshot("book-tab-hover"));
-        SelfTest.Add(29.6f, "book: cursor on the game's tab above, which slides out", () =>
-        {
-            _neighbourIdle = BookTabs.NeighbourSlideOffset();
-            SetCursor(BookTabs.NeighbourScreenCenter());
-            BookTabs.SlideNeighbourForTest(true);
-        });
-        SelfTest.Add(30.4f, "book: the neighbour's hover leaves our tab", NeighbourHovered);
-        SelfTest.Add(30.5f, "book: shot neighbour hover", () => TestKit.Screenshot("book-tab-neighbour-hover"));
-        SelfTest.Add(30.7f, "book: the game's tab back", () => BookTabs.SlideNeighbourForTest(false));
-        // COS-194: with a mod page open the sub-tabs are out; the hovered one grows, the others keep their size.
-        SelfTest.Add(30.75f, "book: help page for the sub-tab hover", () => BookHost.ShowModPage(BookTab.Help));
-        SelfTest.Add(31.4f, "book: cursor on the Spells sub-tab", () => SetCursor(BookTabs.SubScreenCenter(BookTab.Spells)));
-        SelfTest.Add(31.7f, "book: cursor kept on the Spells sub-tab", () => SetCursor(BookTabs.SubScreenCenter(BookTab.Spells))); // COS-135 drift
-        SelfTest.Add(32f, "book: hovered sub-tab grows", () =>
-        {
-            SelfTest.Check("book: hovering a sub-tab grows it (COS-194)", BookTabs.Hovered == BookTab.Spells && BookTabs.SubGrow(BookTab.Spells) > 0.9f
-                && BookTabs.SubGrow(BookTab.Help) < 0.1f && BookTabs.SubSlidOut(BookTab.Help) && BookTabs.SubSlidOut(BookTab.Bag),
-                $"hovered {BookTabs.Hovered}, grow spells {BookTabs.SubGrow(BookTab.Spells):0.00} help {BookTabs.SubGrow(BookTab.Help):0.00}");
-            TestKit.Screenshot("book-subtab-hover");
-        });
-        SelfTest.Add(32.3f, "book: close", () => BookHost.Close());
+        SelfTest.Add(27.3f, "book: rail tabs open their pages", RailTabs);
+        SelfTest.Add(32.3f, "book: close", () => ScreenHost.Close());
         SelfTest.Add(33.8f, "book: closed and cleanup", Cleanup);
     }
 
-    private static (Vector3 Face, Vector3 Root) _tabIdle;
-    private static float _neighbourIdle;
-
     private static void SetCursor(Vector2 screen)
     {
-        BookHost.CursorScreen = screen;
+        ScreenHost.CursorScreen = screen;
     }
 
-    // COS-131: our tab slides out on its own hover only, with the game's slide animation, and the hover of the game's
-    // tab above it no longer moves it (it used to sit inside that tab's animated part).
-    private static void TabIdle()
+    // COS-224: the tab rail on the left of the window; a click on a tab's middle opens its page.
+    private static void RailTabs()
     {
-        SetCursor(new Vector2(5, 5));
-        BookTabs.Tick(new Vector2(5, 5));
-        _tabIdle = BookTabs.Pose(BookTab.Gear);
-        SelfTest.Check("book: our tab rests while not hovered and the game's page shows", !BookTabs.SlidOut(BookTab.Gear) && BookHost.Tab == BookTab.None,
-            $"slid {BookTabs.SlidOut(BookTab.Gear)}, tab {BookHost.Tab}, pose {_tabIdle}");
-    }
-
-    private static void TabHovered()
-    {
-        // COS-135: the game moves its book cursor between steps (it drifted off our tab once); aim it again before checking.
-        var center = BookTabs.ScreenCenter(BookTab.Gear);
-        SetCursor(center);
-        BookTabs.Tick(center);
-        var pose = BookTabs.Pose(BookTab.Gear);
-        float moved = (pose.Face - _tabIdle.Face).magnitude;
-        SelfTest.Check("book: hovering our tab slides it out", BookTabs.Hovered == BookTab.Gear && BookTabs.SlidOut(BookTab.Gear) && moved > 0.0005f && BookTabs.OutlineShown(BookTab.Gear),
-            $"hovered {BookTabs.Hovered}, slid {BookTabs.SlidOut(BookTab.Gear)}, face moved {moved:F4}, outline {BookTabs.OutlineShown(BookTab.Gear)}");
-    }
-
-    private static void NeighbourHovered()
-    {
-        var pose = BookTabs.Pose(BookTab.Gear);
-        float face = (pose.Face - _tabIdle.Face).magnitude, root = (pose.Root - _tabIdle.Root).magnitude;
-        float neighbour = Mathf.Abs(BookTabs.NeighbourSlideOffset() - _neighbourIdle);
-        SelfTest.Check("book: the game's tab above slid out for the check", neighbour > 0.0005f, $"neighbour slid {BookTabs.NeighbourSlidOut}, moved {neighbour:F4}");
-        SelfTest.Check("book: the game's tab above sliding out leaves ours in place", BookTabs.Hovered == BookTab.None && !BookTabs.SlidOut(BookTab.Gear) && !BookTabs.OutlineShown(BookTab.Gear) && face < 0.0002f && root < 0.0002f,
-            $"hovered {BookTabs.Hovered}, slid {BookTabs.SlidOut(BookTab.Gear)}, face off {face:F4}, root off {root:F4}");
+        var window = ScreenHost.PageScreenRect();
+        SelfTest.Check("book: the window is on screen", window.width > 100 && window.xMin >= 0 && window.yMin >= 0 && window.xMax <= Screen.width && window.yMax <= Screen.height, window.ToString());
+        foreach (var tab in ScreenPages.Tabs)
+        {
+            var hit = ScreenPages.TabHit(tab);
+            var at = ScreenHost.ScreenOfPagePx(new Vector2(hit.X + hit.W / 2, hit.Y + hit.H / 2));
+            SetCursor(at);
+            ScreenFeature.Handle(ScreenInput.MouseAt(at, down: true));
+            ScreenFeature.Handle(ScreenInput.MouseAt(at, up: true));
+            SelfTest.Check($"book: clicking the {tab} tab opens its page", ScreenHost.Tab == tab || (tab == ScreenTab.Gear && ScreenHost.Tab == ScreenTab.Bag), ScreenHost.Tab.ToString());
+        }
+        TestKit.Screenshot("book-rail");
     }
 
     private static void Setup()
@@ -208,31 +163,25 @@ internal static class BookSelfTest
 
     private static void GearTab()
     {
-        SelfTest.Check("book: the book opened on Gear", BookHost.IsOpen && BookHost.Tab == BookTab.Gear, $"open {BookHost.IsOpen}, tab {BookHost.Tab}");
-        SelfTest.Check("book: our tab and its five sub-tabs were added (COS-168)", BookTabs.Tabs.Count == 6 && BookTabs.SubTabs.Count == 5, $"{BookTabs.Tabs.Count} tabs, {BookTabs.SubTabs.Count} sub-tabs");
-        SelfTest.Check("book: the game's page actions are blocked", BookPatches.Block);
-        // COS-195: our tabs stand on the page's top edge (the thumb covered the place under the game's column).
-        var page = BookHost.PageScreenRect();
-        var at = new[] { BookTabs.ScreenCenter(BookTab.Gear) }.Concat(BookTabs.SubTabs.Select(BookTabs.SubScreenCenter)).ToList();
-        SelfTest.Check("book: our tab and sub-tabs are above the page's top edge (COS-195)", at.All(p => p.y > page.yMax && p.x > page.xMin && p.x < page.xMax),
-            $"page {page}, tabs {string.Join(" ", at.Select(p => $"({p.x:0},{p.y:0})"))}");
+        SelfTest.Check("book: the book opened on Gear", ScreenHost.IsOpen && ScreenHost.Tab == ScreenTab.Gear, $"open {ScreenHost.IsOpen}, tab {ScreenHost.Tab}");
+        SelfTest.Check("book: the screen counts as an open mod panel (COS-224)", UI.CotsUi.AnyPanelOpen);
     }
 
     private static void BagTab()
     {
-        BookHost.ShowModPage(BookTab.Bag);
-        BookPages.Refresh(BookTab.Bag);
-        int shown = BookPages.Slots(BookTab.Bag).Count(s => s.Shown != null);
-        SelfTest.Check("book: the bag page shows the picked-up items", shown == Math.Min(_picked, BookPages.BagPerPage), $"{shown} of {_picked}");
+        ScreenHost.ShowModPage(ScreenTab.Bag);
+        ScreenPages.Refresh(ScreenTab.Bag);
+        int shown = ScreenPages.Slots(ScreenTab.Bag).Count(s => s.Shown != null);
+        SelfTest.Check("book: the bag page shows the picked-up items", shown == Math.Min(_picked, ScreenPages.BagPerPage), $"{shown} of {_picked}");
     }
 
     private static void Filters()
     {
         foreach (int f in new[] { 1, 2, 3 })
         {
-            BookPages.Click(BookTab.Gear, "filter." + f, right: false);
-            BookPages.Refresh(BookTab.Gear);
-            var shown = BookPages.Slots(BookTab.Bag).Where(s => s.Shown != null).Select(s => ModContent.Db.Items[s.Shown!.BaseId].Type).ToList();
+            ScreenPages.Click(ScreenTab.Gear, "filter." + f, right: false);
+            ScreenPages.Refresh(ScreenTab.Gear);
+            var shown = ScreenPages.Slots(ScreenTab.Bag).Where(s => s.Shown != null).Select(s => ModContent.Db.Items[s.Shown!.BaseId].Type).ToList();
             bool ok = f switch
             {
                 1 => shown.All(t => t is "weapon" or "shield" or "quiver" or "spell_scroll"),
@@ -241,78 +190,76 @@ internal static class BookSelfTest
             };
             SelfTest.Check($"book: filter {f} shows only its kind", ok, string.Join(",", shown));
         }
-        BookPages.Click(BookTab.Gear, "filter.0", right: false);
-        BookPages.Refresh(BookTab.Gear);
+        ScreenPages.Click(ScreenTab.Gear, "filter.0", right: false);
+        ScreenPages.Refresh(ScreenTab.Gear);
     }
 
     private static void CursorMapping()
     {
-        var book = BookHost.Book;
-        var slot = BookPages.Slots(BookTab.Bag)[7];
-        if (book == null) { SelfTest.Check("book: held", false); return; }
+        var slot = ScreenPages.Slots(ScreenTab.Bag)[7];
         var center = new Vector2(slot.X + slot.Size / 2, slot.Y + slot.Size / 2);
-        var screen = BookHost.ScreenOfPagePx(center);
-        BookHost.CursorScreen = screen;
-        bool on = BookHost.CursorOnPage(out var px);
-        var hit = on ? BookPages.HitAt(px) : null;
+        var screen = ScreenHost.ScreenOfPagePx(center);
+        ScreenHost.CursorScreen = screen;
+        bool on = ScreenHost.CursorOnPage(out var px);
+        var hit = on ? ScreenPages.HitAt(px) : null;
         SelfTest.Check("book: a cursor over a slot hits that slot", hit == slot.Key, $"screen {screen} -> page {px} -> {hit ?? "nothing"}, wanted {slot.Key}");
     }
 
     private static void Select()
     {
-        BookPages.Selected = null;
-        string r = BookPages.Click(BookTab.Bag, Inventory.Bag(0), right: false);
-        SelfTest.Check("book: clicking a bag item selects it", r == "select" && BookPages.Selected == Inventory.Bag(0), r);
+        ScreenPages.Selected = null;
+        string r = ScreenPages.Click(ScreenTab.Bag, Inventory.Bag(0), right: false);
+        SelfTest.Check("book: clicking a bag item selects it", r == "select" && ScreenPages.Selected == Inventory.Bag(0), r);
         // Park the cursor off the page so the card shows the selection, not a hover.
-        BookHost.CursorScreen = new Vector2(5, 5);
+        ScreenHost.CursorScreen = new Vector2(5, 5);
     }
 
     private static void CardPinned()
     {
-        SelfTest.Check("book: the card shows the selected item with actions", BookCard.ShownKey == Inventory.Bag(0) && BookCard.ActionsVisible,
-            $"shown {BookCard.ShownKey}, actions {BookCard.ActionsVisible}");
+        SelfTest.Check("book: the card shows the selected item with actions", ScreenCard.ShownKey == Inventory.Bag(0) && ScreenCard.ActionsVisible,
+            $"shown {ScreenCard.ShownKey}, actions {ScreenCard.ActionsVisible}");
         bool hasSprite = Icons.IconCache.GetSprite(Pc.Inventory.Get(Inventory.Bag(0))?.BaseId ?? "") != null;
-        SelfTest.Check("book: the card shows the item icon", !hasSprite || BookCard.IconShown, $"sprite {hasSprite}, shown {BookCard.IconShown}");
-        var page = BookHost.PageScreenRect();
-        SelfTest.Log($"book: page on screen {page}, card text {BookCard.Text.Length} chars, {BookCard.Debug}");
+        SelfTest.Check("book: the card shows the item icon", !hasSprite || ScreenCard.IconShown, $"sprite {hasSprite}, shown {ScreenCard.IconShown}");
+        var page = ScreenHost.PageScreenRect();
+        SelfTest.Log($"book: page on screen {page}, card text {ScreenCard.Text.Length} chars, {ScreenCard.Debug}");
     }
 
     private static void EquipFromCard()
     {
         var item = Pc.Inventory.Get(Inventory.Bag(0));
         _statBefore = Derived.MeleeMultiplier(Pc.Stats) + Derived.MaxHealth(Pc.Stats) + Pc.Stats.Get(StatIds.Armor);
-        string r = BookCard.Act("equip", Inventory.Bag(0));
+        string r = ScreenCard.Act("equip", Inventory.Bag(0));
         _equippedItem = item;
         _equippedSlot = Pc.Inventory.Equipped.FirstOrDefault(kv => Equals(kv.Value, item)).Key;
         double after = Derived.MeleeMultiplier(Pc.Stats) + Derived.MaxHealth(Pc.Stats) + Pc.Stats.Get(StatIds.Armor);
         SelfTest.Check("book: Equip in the card puts the item on", r == "equipped" && _equippedSlot != null, $"{r}, slot {_equippedSlot}");
         SelfTest.Log($"book: equipped {item?.BaseId} into {_equippedSlot}; melee+health+armor {_statBefore:0.##} -> {after:0.##}");
-        BookHost.ShowModPage(BookTab.Gear);
+        ScreenHost.ShowModPage(ScreenTab.Gear);
     }
 
     private static void Unequip()
     {
         if (_equippedSlot == null) return;
-        BookPages.Refresh(BookTab.Gear);
-        string r = BookPages.Click(BookTab.Gear, _equippedSlot, right: true);
+        ScreenPages.Refresh(ScreenTab.Gear);
+        string r = ScreenPages.Click(ScreenTab.Gear, _equippedSlot, right: true);
         bool back = Pc.Inventory.Get(_equippedSlot) == null && Pc.Inventory.Slots.Any(kv => kv.Key.StartsWith("bag.") && Equals(kv.Value, _equippedItem));
         SelfTest.Check("book: right-click on an equipped item puts it back in the bag", r == "toggle" && back, r);
     }
 
-    // ------------------------------------------------------------------ drag and drop, pad (driven through BookFeature.Handle)
+    // ------------------------------------------------------------------ drag and drop, pad (driven through ScreenFeature.Handle)
 
-    private static Vector2 ScreenOf(PageSlot s) => BookHost.ScreenOfPagePx(new Vector2(s.X + s.W / 2, s.Y + s.H / 2));
+    private static Vector2 ScreenOf(PageSlot s) => ScreenHost.ScreenOfPagePx(new Vector2(s.X + s.W / 2, s.Y + s.H / 2));
 
-    private static PageSlot? GearSlot(string key) => BookPages.Slots(BookTab.Gear).FirstOrDefault(s => s.Key == key);
+    private static PageSlot? GearSlot(string key) => ScreenPages.Slots(ScreenTab.Gear).FirstOrDefault(s => s.Key == key);
 
     /// <summary>Mouse press on one screen point, two moves, release on another: one frame each.</summary>
     private static void Drag(Vector2 from, Vector2 to)
     {
-        BookFeature.Handle(BookInput.MouseAt(from, down: true, held: true));
-        BookFeature.Handle(BookInput.MouseAt(Vector2.Lerp(from, to, 0.5f), held: true));
-        BookFeature.Handle(BookInput.MouseAt(to, held: true));
-        BookFeature.Handle(BookInput.MouseAt(to, up: true));
-        BookPages.Refresh(BookTab.Gear);
+        ScreenFeature.Handle(ScreenInput.MouseAt(from, down: true, held: true));
+        ScreenFeature.Handle(ScreenInput.MouseAt(Vector2.Lerp(from, to, 0.5f), held: true));
+        ScreenFeature.Handle(ScreenInput.MouseAt(to, held: true));
+        ScreenFeature.Handle(ScreenInput.MouseAt(to, up: true));
+        ScreenPages.Refresh(ScreenTab.Gear);
     }
 
     /// <summary>COS-212: weapons stay in the bag and go on the quickbar strip by drag, swap, right-click and pickup; a weapon's
@@ -324,32 +271,32 @@ internal static class BookSelfTest
         var def = ModContent.Db.Items["item.rusty_polearm"];
         var weapon = new LootRoller(ModContent.Db).RollItem(def, 10, new Rng(7));
         Pc.Inventory.AddToBag(weapon);
-        BookHost.ShowModPage(BookTab.Gear);
-        BookPages.Click(BookTab.Gear, "filter.1", false); // weapons first page
-        BookPages.Selected = null;
-        BookPages.Refresh(BookTab.Gear);
-        var cells = BookPages.QuickbarSlots.ToList();
-        var src = BookPages.Slots(BookTab.Bag).FirstOrDefault(s => ReferenceEquals(s.Shown, weapon));
+        ScreenHost.ShowModPage(ScreenTab.Gear);
+        ScreenPages.Click(ScreenTab.Gear, "filter.1", false); // weapons first page
+        ScreenPages.Selected = null;
+        ScreenPages.Refresh(ScreenTab.Gear);
+        var cells = ScreenPages.QuickbarSlots.ToList();
+        var src = ScreenPages.Slots(ScreenTab.Bag).FirstOrDefault(s => ReferenceEquals(s.Shown, weapon));
         SelfTest.Check("book: quickbar: no weapon slot on the doll", GearSlot(WeaponTypes.LegacyWeaponSlot) == null);
         SelfTest.Check("book: quickbar: a cell per weapon key", cells.Count == Math.Min(6, ActionBar.ActionBarConfig.WeaponHotkeys.Count), $"{cells.Count} cells");
         if (src == null || cells.Count < 2) { SelfTest.Check("book: quickbar: the weapon shows in the bag", false); return; }
         string bag = src.Key;
-        int k0 = BookPages.CellIndex(cells[0].Key), k1 = BookPages.CellIndex(cells[1].Key);
+        int k0 = ScreenPages.CellIndex(cells[0].Key), k1 = ScreenPages.CellIndex(cells[1].Key);
 
         Drag(ScreenOf(src), ScreenOf(cells[0]));
-        SelfTest.Check("book: quickbar: dragging a bag weapon onto a cell binds it", Pc.WeaponBar.SlotOf(k0) == bag, BookFeature.LastAction);
-        var badged = BookPages.Slots(BookTab.Bag).First(s => s.Key == bag);
+        SelfTest.Check("book: quickbar: dragging a bag weapon onto a cell binds it", Pc.WeaponBar.SlotOf(k0) == bag, ScreenFeature.LastAction);
+        var badged = ScreenPages.Slots(ScreenTab.Bag).First(s => s.Key == bag);
         SelfTest.Check("book: quickbar: the bound bag weapon shows its key", badged.Badge.enabled && badged.Badge.text == Bridge.HotkeyBridge.KeyLabel(k0), badged.Badge.text);
 
         Drag(ScreenOf(cells[0]), ScreenOf(cells[1]));
-        SelfTest.Check("book: quickbar: cell onto cell swaps keys", Pc.WeaponBar.SlotOf(k1) == bag && Pc.WeaponBar.SlotOf(k0) == null, BookFeature.LastAction);
+        SelfTest.Check("book: quickbar: cell onto cell swaps keys", Pc.WeaponBar.SlotOf(k1) == bag && Pc.WeaponBar.SlotOf(k0) == null, ScreenFeature.LastAction);
 
-        string r = BookPages.Click(BookTab.Gear, cells[1].Key, right: true);
+        string r = ScreenPages.Click(ScreenTab.Gear, cells[1].Key, right: true);
         SelfTest.Check("book: quickbar: right-click on a cell unbinds", Pc.WeaponBar.KeyOf(bag) < 0 && Pc.Inventory.Get(bag) != null, r);
 
-        BookPages.Refresh(BookTab.Gear);
-        BookFeature.Handle(BookInput.Pad(ScreenOf(BookPages.Slots(BookTab.Bag).First(s => s.Key == bag)), west: true));
-        SelfTest.Check("book: quickbar: pad West on a bag weapon binds it to the first free key", Pc.WeaponBar.KeyOf(bag) == k0, BookFeature.LastAction);
+        ScreenPages.Refresh(ScreenTab.Gear);
+        ScreenFeature.Handle(ScreenInput.Pad(ScreenOf(ScreenPages.Slots(ScreenTab.Bag).First(s => s.Key == bag)), west: true));
+        SelfTest.Check("book: quickbar: pad West on a bag weapon binds it to the first free key", Pc.WeaponBar.KeyOf(bag) == k0, ScreenFeature.LastAction);
 
         var text = ItemDescriber.Describe(weapon, Pc, bag).Body;
         SelfTest.Check("book: quickbar: the card heads the weapon's stats 'While drawn'", weapon.Stats.Count == 0 || text.Contains(UiText.T("ui.quickbar.while_drawn", "While drawn")), text);
@@ -370,32 +317,32 @@ internal static class BookSelfTest
         SelfTest.Check("book: quickbar: a picked-up weapon goes on the first free key", picked == PickupResult.Ok && where != null && Pc.WeaponBar.KeyOf(where) == k1,
             $"{picked}, in {where}, key {(where == null ? -1 : Pc.WeaponBar.KeyOf(where))}");
 
-        BookPages.Click(BookTab.Gear, "filter.0", false);
-        BookPages.Refresh(BookTab.Gear);
+        ScreenPages.Click(ScreenTab.Gear, "filter.0", false);
+        ScreenPages.Refresh(ScreenTab.Gear);
     }
 
     /// <summary>COS-46: an item dragged off the page lands in the world as a ground drop.</summary>
     private static void DragOffPage()
     {
         ShowBagFirstPage();
-        var src = BookPages.Slots(BookTab.Bag).FirstOrDefault(s => s.Shown != null);
+        var src = ScreenPages.Slots(ScreenTab.Bag).FirstOrDefault(s => s.Shown != null);
         if (src == null) { SelfTest.Check("book: drag off the page: a bag item", false); return; }
         var item = src.Shown!;
         string key = src.Key;
-        var page = BookHost.PageScreenRect();
+        var page = ScreenHost.PageScreenRect();
         var outside = new Vector2(Mathf.Min(Screen.width - 5, page.xMax + 0.6f * (Screen.width - page.xMax)), page.yMin + 10);
         Drag(ScreenOf(src), outside);
         bool gone = Pc.Inventory.Get(key) == null || !ReferenceEquals(Pc.Inventory.Get(key), item);
         bool lies = LootFeature.Ground.All.Any(d => ReferenceEquals(d.Item, item) || Equals(d.Item, item));
-        SelfTest.Check("book: dragging an item off the page drops it into the world", gone && lies, BookFeature.LastAction);
+        SelfTest.Check("book: dragging an item off the page drops it into the world", gone && lies, ScreenFeature.LastAction);
     }
 
     private static void ShowBagFirstPage()
     {
-        BookHost.ShowModPage(BookTab.Gear);
-        BookPages.Click(BookTab.Gear, "filter.0", false);
-        BookPages.Selected = null;
-        BookPages.Refresh(BookTab.Gear);
+        ScreenHost.ShowModPage(ScreenTab.Gear);
+        ScreenPages.Click(ScreenTab.Gear, "filter.0", false);
+        ScreenPages.Selected = null;
+        ScreenPages.Refresh(ScreenTab.Gear);
     }
 
     private static string? _dragEquip;
@@ -403,39 +350,39 @@ internal static class BookSelfTest
     private static void DragBagToDoll()
     {
         ShowBagFirstPage();
-        var src = BookPages.Slots(BookTab.Bag).FirstOrDefault(s => s.Shown != null && ModContent.Db.Items.TryGetValue(s.Shown.BaseId, out var d)
+        var src = ScreenPages.Slots(ScreenTab.Bag).FirstOrDefault(s => s.Shown != null && ModContent.Db.Items.TryGetValue(s.Shown.BaseId, out var d)
             && LootRoller.SlotsFor(d.Type).Any(k => Pc.Inventory.Get(k) == null && GearSlot(k) != null));
         if (src == null) { SelfTest.Check("book: drag bag to doll: a bag item with a free slot", false); return; }
         var item = src.Shown!;
         var target = LootRoller.SlotsFor(ModContent.Db.Items[item.BaseId].Type).First(k => Pc.Inventory.Get(k) == null && GearSlot(k) != null);
         Drag(ScreenOf(src), ScreenOf(GearSlot(target)!));
         _dragEquip = target;
-        SelfTest.Check("book: dragging a bag item onto its doll slot equips it", Equals(Pc.Inventory.Get(target), item), $"{src.Key} -> {target}: {BookFeature.LastAction}");
+        SelfTest.Check("book: dragging a bag item onto its doll slot equips it", Equals(Pc.Inventory.Get(target), item), $"{src.Key} -> {target}: {ScreenFeature.LastAction}");
     }
 
     private static void DragDollToBag()
     {
         if (_dragEquip == null) return;
         var item = Pc.Inventory.Get(_dragEquip);
-        var empty = BookPages.Slots(BookTab.Bag).LastOrDefault(s => s.Key.Length > 0 && s.Shown == null);
+        var empty = ScreenPages.Slots(ScreenTab.Bag).LastOrDefault(s => s.Key.Length > 0 && s.Shown == null);
         if (item == null || empty == null) { SelfTest.Check("book: drag doll to bag: an equipped item and an empty bag slot", false); return; }
         string to = empty.Key;
         Drag(ScreenOf(GearSlot(_dragEquip)!), ScreenOf(empty));
         SelfTest.Check("book: dragging an equipped item onto an empty bag slot unequips it there",
-            Pc.Inventory.Get(_dragEquip) == null && Equals(Pc.Inventory.Get(to), item), $"{_dragEquip} -> {to}: {BookFeature.LastAction}");
+            Pc.Inventory.Get(_dragEquip) == null && Equals(Pc.Inventory.Get(to), item), $"{_dragEquip} -> {to}: {ScreenFeature.LastAction}");
     }
 
     private static void DragBagToBag()
     {
-        var slots = BookPages.Slots(BookTab.Bag);
+        var slots = ScreenPages.Slots(ScreenTab.Bag);
         var full = slots.Where(s => s.Shown != null).ToList();
         var empty = slots.FirstOrDefault(s => s.Key.Length > 0 && s.Shown == null);
         if (empty == null && full.Count > 2)
         {
             // The kills can fill the whole page: free its last slot for the move.
             Pc.Inventory.Remove(full[^1].Key);
-            BookPages.Refresh(BookTab.Bag);
-            slots = BookPages.Slots(BookTab.Bag);
+            ScreenPages.Refresh(ScreenTab.Bag);
+            slots = ScreenPages.Slots(ScreenTab.Bag);
             full = slots.Where(s => s.Shown != null).ToList();
             empty = slots.FirstOrDefault(s => s.Key.Length > 0 && s.Shown == null);
         }
@@ -455,51 +402,51 @@ internal static class BookSelfTest
         SelfTest.Check("book: dragging onto another bag item swaps them", Equals(Pc.Inventory.Get(ky), itemX) && Equals(Pc.Inventory.Get(kx), itemY), $"{kx} <-> {ky}");
         // A short press without moving far is still a click (select).
         var at = ScreenOf(x);
-        BookFeature.Handle(BookInput.MouseAt(at, down: true, held: true));
-        BookFeature.Handle(BookInput.MouseAt(at + new Vector2(BookFeature.DragThreshold / 3, 0), up: true));
-        SelfTest.Check("book: a click without moving still selects", BookPages.Selected == kx && BookFeature.Dragging == null, $"selected {BookPages.Selected}");
-        BookPages.Selected = null;
+        ScreenFeature.Handle(ScreenInput.MouseAt(at, down: true, held: true));
+        ScreenFeature.Handle(ScreenInput.MouseAt(at + new Vector2(ScreenFeature.DragThreshold / 3, 0), up: true));
+        SelfTest.Check("book: a click without moving still selects", ScreenPages.Selected == kx && ScreenFeature.Dragging == null, $"selected {ScreenPages.Selected}");
+        ScreenPages.Selected = null;
     }
 
     private static void PadButtons()
     {
         ShowBagFirstPage();
-        var src = BookPages.Slots(BookTab.Bag).FirstOrDefault(s => s.Shown != null && ModContent.Db.Items.TryGetValue(s.Shown.BaseId, out var d) && LootRoller.SlotsFor(d.Type).Count > 0);
+        var src = ScreenPages.Slots(ScreenTab.Bag).FirstOrDefault(s => s.Shown != null && ModContent.Db.Items.TryGetValue(s.Shown.BaseId, out var d) && LootRoller.SlotsFor(d.Type).Count > 0);
         if (src == null) { SelfTest.Check("book: pad: an equippable bag item", false); return; }
         var item = src.Shown!;
         string key = src.Key;
         var at = ScreenOf(src);
-        BookFeature.Handle(BookInput.Pad(at, southDown: true, southHeld: true));
-        BookFeature.Handle(BookInput.Pad(at, southUp: true));
-        SelfTest.Check("book: pad South on a bag item selects it", BookPages.Selected == key, $"selected {BookPages.Selected}");
-        BookFeature.Handle(BookInput.Pad(at, west: true));
+        ScreenFeature.Handle(ScreenInput.Pad(at, southDown: true, southHeld: true));
+        ScreenFeature.Handle(ScreenInput.Pad(at, southUp: true));
+        SelfTest.Check("book: pad South on a bag item selects it", ScreenPages.Selected == key, $"selected {ScreenPages.Selected}");
+        ScreenFeature.Handle(ScreenInput.Pad(at, west: true));
         var equipped = Pc.Inventory.Equipped.FirstOrDefault(kv => Equals(kv.Value, item)).Key;
         SelfTest.Check("book: pad West on a bag item equips it", equipped != null && Pc.Inventory.Get(key) == null, $"slot {equipped}");
         if (equipped == null) return;
-        BookPages.Refresh(BookTab.Gear);
+        ScreenPages.Refresh(ScreenTab.Gear);
         var gear = GearSlot(equipped);
         if (gear == null) return;
-        BookFeature.Handle(BookInput.Pad(ScreenOf(gear), west: true));
+        ScreenFeature.Handle(ScreenInput.Pad(ScreenOf(gear), west: true));
         bool back = Pc.Inventory.Get(equipped) == null && Pc.Inventory.Slots.Any(kv => kv.Key.StartsWith("bag.", StringComparison.Ordinal) && Equals(kv.Value, item));
-        SelfTest.Check("book: pad West on an equipped item unequips it", back, BookFeature.LastAction);
+        SelfTest.Check("book: pad West on an equipped item unequips it", back, ScreenFeature.LastAction);
     }
 
     private static void PadShoulders()
     {
         ShowBagFirstPage();
-        int pages = BookPages.BagPages;
+        int pages = ScreenPages.BagPages;
         var off = new Vector2(5, 5);
-        BookFeature.Handle(BookInput.Pad(off, rb: true));
-        int afterRb = BookPages.BagPage;
-        BookFeature.Handle(BookInput.Pad(off, lb: true));
-        int afterLb = BookPages.BagPage;
+        ScreenFeature.Handle(ScreenInput.Pad(off, rb: true));
+        int afterRb = ScreenPages.BagPage;
+        ScreenFeature.Handle(ScreenInput.Pad(off, lb: true));
+        int afterLb = ScreenPages.BagPage;
         SelfTest.Check("book: pad RB pages the bag forward and LB back", pages > 1 && afterRb == 1 && afterLb == 0, $"pages {pages}, RB {afterRb}, LB {afterLb}");
-        BookHost.ShowModPage(BookTab.Character);
-        int c0 = BookPages.CharPage;
-        BookFeature.Handle(BookInput.Pad(off, rb: true));
-        SelfTest.Check("book: pad RB pages the character sheet", BookPages.CharPage == (c0 + 1) % BookPages.CharPages, $"{c0} -> {BookPages.CharPage}");
-        BookFeature.Handle(BookInput.Pad(off, lb: true));
-        BookHost.ShowModPage(BookTab.Gear);
+        ScreenHost.ShowModPage(ScreenTab.Character);
+        int c0 = ScreenPages.CharPage;
+        ScreenFeature.Handle(ScreenInput.Pad(off, rb: true));
+        SelfTest.Check("book: pad RB pages the character sheet", ScreenPages.CharPage == (c0 + 1) % ScreenPages.CharPages, $"{c0} -> {ScreenPages.CharPage}");
+        ScreenFeature.Handle(ScreenInput.Pad(off, lb: true));
+        ScreenHost.ShowModPage(ScreenTab.Gear);
     }
 
     /// <summary>Empty doll slots show their slot name; with autosize it must fit inside the slot (current language).</summary>
@@ -507,7 +454,7 @@ internal static class BookSelfTest
     {
         ShowBagFirstPage();
         var bad = new List<string>();
-        foreach (var s in BookPages.Slots(BookTab.Gear))
+        foreach (var s in ScreenPages.Slots(ScreenTab.Gear))
         {
             if (s.Shown != null || string.IsNullOrEmpty(s.Fallback.text)) continue;
             s.Fallback.ForceMeshUpdate();
@@ -520,8 +467,8 @@ internal static class BookSelfTest
     private static void Sort()
     {
         int before = InventoryActions.BagCount();
-        BookHost.ShowModPage(BookTab.Bag);
-        string r = BookPages.Click(BookTab.Bag, "sort", right: false);
+        ScreenHost.ShowModPage(ScreenTab.Bag);
+        string r = ScreenPages.Click(ScreenTab.Bag, "sort", right: false);
         bool packed = Enumerable.Range(0, before).All(i => Pc.Inventory.Get(Inventory.Bag(i)) != null);
         SelfTest.Check("book: Sort packs the bag", r == "sort" && packed && InventoryActions.BagCount() == before, $"{r}, {before} items");
     }
@@ -529,32 +476,26 @@ internal static class BookSelfTest
     private static void DropAndDestroy()
     {
         int bag = InventoryActions.BagCount(), ground = Ground.Count;
-        BookPages.Click(BookTab.Bag, Inventory.Bag(0), right: false);
-        string drop = BookCard.Act("drop", Inventory.Bag(0));
+        ScreenPages.Click(ScreenTab.Bag, Inventory.Bag(0), right: false);
+        string drop = ScreenCard.Act("drop", Inventory.Bag(0));
         SelfTest.Check("book: Drop puts the item on the ground", drop == "dropped" && Ground.Count == ground + 1 && InventoryActions.BagCount() == bag - 1, drop);
-        string first = BookCard.Act("destroy", Inventory.Bag(1));
-        string second = BookCard.Act("destroy", Inventory.Bag(1));
+        string first = ScreenCard.Act("destroy", Inventory.Bag(1));
+        string second = ScreenCard.Act("destroy", Inventory.Bag(1));
         SelfTest.Check("book: Destroy needs a second click", first == "armed" && second == "destroyed" && InventoryActions.BagCount() == bag - 2, $"{first}, {second}");
     }
 
     private static void CharacterRows()
     {
         // COS-174: the first character page holds the attributes; stat rows start on the next one.
-        if (BookPages.CharPage == 0) { BookPages.Page(BookTab.Character, 1); BookPages.Refresh(BookTab.Character); }
-        var rows = BookPages.CurrentHits.Count(h => h.Key.StartsWith("row.", StringComparison.Ordinal));
-        SelfTest.Check("book: the character page lists stat rows", BookHost.Tab == BookTab.Character && rows >= 8, $"{rows} rows");
-    }
-
-    private static void GamePage()
-    {
-        BookHost.ShowGamePage();
-        SelfTest.Check("book: a game tab hands the page back", !BookPatches.Block && BookHost.Tab == BookTab.None && BookHost.IsOpen);
+        if (ScreenPages.CharPage == 0) { ScreenPages.Page(ScreenTab.Character, 1); ScreenPages.Refresh(ScreenTab.Character); }
+        var rows = ScreenPages.CurrentHits.Count(h => h.Key.StartsWith("row.", StringComparison.Ordinal));
+        SelfTest.Check("book: the character page lists stat rows", ScreenHost.Tab == ScreenTab.Character && rows >= 8, $"{rows} rows");
     }
 
     private static void Cleanup()
     {
-        SelfTest.Check("book: closed", !BookHost.IsOpen && !BookPatches.Block);
-        BookCard.Hide();
+        SelfTest.Check("book: closed", !ScreenHost.IsOpen && !UI.CotsUi.AnyPanelOpen);
+        ScreenCard.Hide();
         WorldState.SetRulesForTest(_savedRules ?? WorldState.Rules);
         Pc.Inventory.Restore(Array.Empty<KeyValuePair<string, ItemInstance>>());
         LootFeature.ClearAll();

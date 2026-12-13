@@ -38,8 +38,14 @@ public sealed class EnemySyncFeature : IModFeature
         try
         {
             if (actor == null) return 0;
-            var entity = actor.GetComponentInParent<BoltEntity>();
-            return entity != null && entity.isAttached ? entity.networkId.PackedValue : 0;
+            // COS-226: the hierarchy walk for the entity ran per enemy per lookup; the entity of an actor does not change.
+            if (!Entities.TryGetValue(actor.Pointer, out var entity) || entity == null)
+            {
+                entity = actor.GetComponentInParent<BoltEntity>();
+                if (entity == null) return 0;
+                Entities[actor.Pointer] = entity;
+            }
+            return entity.isAttached ? entity.networkId.PackedValue : 0;
         }
         catch
         {
@@ -66,6 +72,27 @@ public sealed class EnemySyncFeature : IModFeature
         }
     }
 
+    private static readonly Dictionary<IntPtr, BoltEntity> Entities = new();
+    private static readonly Dictionary<ulong, EnemyRuntime> ByNetId = new();
+    private static float _indexedAt = -10;
+
+    /// <summary>The live enemy with this net id (host: the target of a client's hit, effect or push). A dictionary, rebuilt
+    /// from the live enemies at most four times a second when an id is not in it (COS-226: was a scan per message).</summary>
+    public static EnemyRuntime? LiveByNetId(ulong netId)
+    {
+        if (netId == 0) return null;
+        if (ByNetId.TryGetValue(netId, out var r) && r.Actor != null && NetIdOf(r.Actor) == netId) return r;
+        if (Time.realtimeSinceStartup - _indexedAt < 0.25f) return null;
+        _indexedAt = Time.realtimeSinceStartup;
+        ByNetId.Clear();
+        foreach (var e in EnemyRegistry.Live)
+        {
+            ulong id = NetIdOf(e.Actor);
+            if (id != 0) ByNetId[id] = e;
+        }
+        return ByNetId.TryGetValue(netId, out r) ? r : null;
+    }
+
     private static bool _lookupWarned;
     private static readonly HashSet<ulong> _missLogged = new();
 
@@ -77,6 +104,10 @@ public sealed class EnemySyncFeature : IModFeature
         Pending.Clear();
         Mirrors.Clear();
         ReceivedProfiles.Clear();
+        Entities.Clear();
+        ByNetId.Clear();
+        Joiners.Clear();
+        AwareSent.Clear();
     }
 
     // ---------------------------------------------------------------- host
@@ -123,10 +154,13 @@ public sealed class EnemySyncFeature : IModFeature
         var live = new HashSet<ulong>();
         foreach (var r in EnemyRegistry.Live) // only enemies in the scene have a net id (COS-132: was every tracked enemy)
         {
-            if (sent >= MaxPerTick) break;
             ulong id = NetIdOf(r.Actor);
             if (id == 0) continue;
             live.Add(id);
+            ByNetId[id] = r;
+            // COS-226: at the cap the rest wait for the next tick. Leaving the loop here dropped every enemy not reached yet
+            // from Announced below, so each was sent in full again, tick after tick.
+            if (sent >= MaxPerTick) continue;
             if (r.Profile.Tier == EnemyTier.Boss) SendAwareness(r, id);
             var health = r.Stats == null ? null : EnemyRegistry.Health(r.Stats);
             float hp = health?._currentValue ?? 0;
@@ -145,7 +179,35 @@ public sealed class EnemySyncFeature : IModFeature
                 sent++;
             }
         }
-        foreach (var gone in Announced.Keys.Where(k => !live.Contains(k)).ToList()) Announced.Remove(gone);
+        if (Announced.Count > live.Count)
+            foreach (var gone in Announced.Keys.Where(k => !live.Contains(k)).ToList()) { Announced.Remove(gone); AwareSent.Remove(gone); ByNetId.Remove(gone); }
+        SendToJoiners();
+    }
+
+    // Host: clients that joined and still miss some of the enemies the others already know, with the ids sent to each so far.
+    private static readonly List<(BoltConnection Conn, HashSet<ulong> Sent)> Joiners = new();
+
+    /// <summary>A late joiner gets the profile of every enemy already announced (COS-79), a capped batch per tick, and only
+    /// the joiner gets them (COS-226: a join made the host send every enemy to every client again).</summary>
+    private static void SendToJoiners()
+    {
+        for (int j = Joiners.Count - 1; j >= 0; j--)
+        {
+            var (conn, done) = Joiners[j];
+            if (!CoopFeature.Verified.Contains(conn)) { Joiners.RemoveAt(j); continue; }
+            int sent = 0;
+            bool more = false;
+            foreach (var (id, r) in ByNetId)
+            {
+                if (!Announced.ContainsKey(id) || done.Contains(id)) continue;
+                if (sent >= MaxPerTick) { more = true; break; }
+                done.Add(id);
+                sent++;
+                CoopSession.SendTo(Describe(r, id), conn);
+                if (r.Profile.Tier == EnemyTier.Boss && AwareSent.TryGetValue(id, out var aware)) CoopSession.SendTo(new EnemyAware(id, aware), conn);
+            }
+            if (!more) Joiners.RemoveAt(j);
+        }
     }
 
     /// <summary>A client just passed the handshake: announce every enemy again, so a late joiner gets the profiles of enemies that
@@ -154,6 +216,14 @@ public sealed class EnemySyncFeature : IModFeature
     {
         Announced.Clear();
         AwareSent.Clear();
+    }
+
+    /// <summary>Host: <paramref name="joiner"/> just passed the handshake and gets the enemies that already exist.</summary>
+    public static void ResendTo(BoltConnection joiner)
+    {
+        // Enemies announced from now on reach the joiner with everyone else (it is verified); the earlier ones are sent to it alone.
+        Joiners.RemoveAll(x => ConnectionComparer.Instance.Equals(x.Conn, joiner));
+        Joiners.Add((joiner, new HashSet<ulong>()));
     }
 
     // ---------------------------------------------------------------- client

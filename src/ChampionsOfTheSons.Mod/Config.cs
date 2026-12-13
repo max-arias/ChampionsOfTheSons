@@ -24,6 +24,8 @@ public static class Config
 
     public static KeybindConfigEntry PerksKey { get; private set; } = null!;
     public static KeybindConfigEntry SettingsKey { get; private set; } = null!;
+    /// <summary>COS-224: opens the mod screen (Character, Inventory, Spells, Perks, Help) on the page shown last.</summary>
+    public static KeybindConfigEntry CharacterKey { get; private set; } = null!;
     public static KeybindConfigEntry[] SpellKeys { get; } = new KeybindConfigEntry[SpellBook.Slots];
     public static ConfigEntry<bool> ShowNameplates { get; private set; } = null!;
     public static ConfigEntry<bool> ShowDamageNumbers { get; private set; } = null!;
@@ -48,11 +50,13 @@ public static class Config
     {
         Category = ConfigSystem.CreateFileCategory("ChampionsOfTheSons", "Champions of the Sons", "ChampionsOfTheSons.cfg");
 
-        // No inventory key: the game's own book key (B) opens the guide book, and the mod's pages are its tab. A mod key on I
-        // stopped the game's inventory from opening (2026-11-21).
+        // The mod screen has its own key (character_key, COS-224). Not I: a mod key on I stopped the game's inventory from
+        // opening (2026-11-21).
         PerksKey = Category.CreateKeybindEntry("perks_key", PerksDefault, "Perks", "Open the perk tree.");
         PerksKey.SetScope(needsPlayerControllable: true);
 
+        CharacterKey = Category.CreateKeybindEntry("character_key", "k", "Character screen", "Open the Champions screen: character, inventory, spells, perks and help.");
+        CharacterKey.SetScope(needsPlayerControllable: true);
         SettingsKey = Category.CreateKeybindEntry("settings_key", "f10", "Mod settings", "Open the Champions settings (keys, sound).");
         SettingsKey.SetScope(needsPlayerControllable: true);
 

@@ -3,7 +3,7 @@ using ChampionsOfTheSons.Core.Rules;
 using ChampionsOfTheSons.Mod.Loot;
 using ChampionsOfTheSons.Mod.UI;
 
-namespace ChampionsOfTheSons.Mod.Book;
+namespace ChampionsOfTheSons.Mod.ModScreen;
 
 /// <summary>
 /// Merge mode on the bag (COS-144, Max's layout E): the Merge button beside Sort starts it from the selected bag item. That item
@@ -11,7 +11,7 @@ namespace ChampionsOfTheSons.Mod.Book;
 /// The result takes the start item's slot with a NEW tag (memory only). If more of the kind remain, the mode stays on with the
 /// highest one as the next start item; otherwise it ends with the result selected.
 /// </summary>
-internal static class BookMerge
+internal static class ScreenMerge
 {
     private static Merger? _merger;
     private static Merger M => _merger ??= new Merger(ModContent.Db, new LootRoller(ModContent.Db));

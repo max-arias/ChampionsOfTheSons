@@ -201,6 +201,10 @@ internal static class SpellCaster
         var feet = BlinkTarget(eye, cam.forward, range, eye.y - player.position.y);
 
         TeleportPlayer(feet);
+        // A burst where the caster left and where they arrive: the caster's own cue, and what teammates see (COS-227: they
+        // got one flash a metre in front of the start, none at the destination).
+        SpellFx.Sphere(start + Vector3.up, 0.8f, SpellFx.Arcane, 0.6f, look: SpellFx.Look.Burst);
+        SpellFx.Sphere(feet + Vector3.up, 0.8f, SpellFx.Arcane, 0.6f, look: SpellFx.Look.Burst);
         BlinkItems(start, feet);
         return true;
     }

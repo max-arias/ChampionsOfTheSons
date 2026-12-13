@@ -5,19 +5,18 @@ using UnityEngine;
 using UnityEngine.UI;
 using static SUI.SUI;
 
-namespace ChampionsOfTheSons.Mod.Book;
+namespace ChampionsOfTheSons.Mod.ModScreen;
 
 /// <summary>
-/// The detail card beside the guide book (COS-59): item text from <see cref="ItemDescriber"/> or a stat row's
-/// explanation, on the free screen area right of the page. With a selected item it shows action buttons, clicked with
-/// the book cursor (screen pixels).
+/// The detail pane on the right of the mod screen (COS-59, COS-224): item text from <see cref="ItemDescriber"/> or a stat
+/// row's explanation. With a selected item it shows action buttons, clicked by screen geometry like the pages.
 /// </summary>
-internal static class BookCard
+internal static class ScreenCard
 {
-    public const string PanelId = "cots-book-card";
-    private const float W = 470;
+    private const float W = ScreenKit.DetailW - 12;
+    /// <summary>Where the card sits in the window (window pixels).</summary>
+    private const float X = ScreenKit.W - ScreenKit.DetailW, Y = ScreenKit.Header - 14 + 12;
 
-    private static SPanelOptions _root = null!;
     private static SContainerOptions _card = null!;
     private static SLabelOptions _title = null!, _sub = null!, _body = null!, _compare = null!;
     private static SContainerOptions _divider = null!, _actions = null!;
@@ -31,13 +30,12 @@ internal static class BookCard
     public static bool ActionsVisible => _built && !_hidden && _actions.Root.activeSelf;
     public static string Text => _built ? _title.TextObject.text + "\n" + _body.TextObject.text : "";
 
-    public static void Build()
+    public static void Build(SContainerOptions window)
     {
         if (_built) return;
         _built = true;
-        _root = RegisterNewPanel(PanelId, enableInput: false);
-        _card = SContainer.TopLeft(0, 0).Size(W, 10).Background(PageKit.Hex("#5A4636"), EBackground.None).Vertical(0, "EC").Padding(3).AutoSize("XP");
-        var inner = SContainer.Background(PageKit.Hex("#14120FF2"), EBackground.None).Vertical(5, "EC").Padding(16, 16, 12, 14);
+        _card = SContainer.TopLeft(X, Y).Size(W, 10).Background(ScreenKit.TitleBar, EBackground.None).Vertical(0, "EC").Padding(3).AutoSize("XP");
+        var inner = SContainer.Background(ScreenKit.Hex(UiTheme.PageCard), EBackground.None).Vertical(5, "EC").Padding(14, 14, 12, 14);
         _card.Add(inner);
         _title = Label(22).PWidth(10).FlexWidth(1);
         var header = SContainer.Horizontal(10, "CC");
@@ -45,7 +43,7 @@ internal static class BookCard
         _icon = BuildIcon(header.RectTransform);
         _sub = Label(16);
         _body = Label(17);
-        _divider = SContainer.Background(PageKit.Hex("#5A4636"), EBackground.None).PHeight(1);
+        _divider = SContainer.Background(ScreenKit.TitleBar, EBackground.None).PHeight(1);
         _compare = Label(17);
         _actions = SContainer.Horizontal(8, "CC").PHeight(44);
         _equip = Button();
@@ -58,18 +56,15 @@ internal static class BookCard
         _split = Button();
         _stackActions.Add(_dropOne).Add(_split);
         inner.Add(header).Add(_sub).Add(_body).Add(_divider).Add(_compare).Add(_actions).Add(_stackActions);
-        var layer = SContainer.Anchor(AnchorType.Fill);
-        _root.Add(layer);
-        layer.Add(_card);
-        foreach (var img in _root.Root.GetComponentsInChildren<Image>(true)) img.raycastTarget = false;
+        window.Add(_card);
+        foreach (var img in _card.Root.GetComponentsInChildren<Image>(true)) img.raycastTarget = false;
         // The card stays active and hides by moving off screen: toggling it (and its RawImage icon) before its
         // graphics ever initialised threw inside uGUI.
         _hidden = true;
         _card.RectTransform.anchoredPosition = OffScreen;
-        _root.Active(true); // panels start inactive; the card hides by moving off screen instead
     }
 
-    public static string Debug => _built ? $"root active {_root.Root.activeInHierarchy}, pos {_card.RectTransform.anchoredPosition}, size {_card.RectTransform.rect.size}" : "not built";
+    public static string Debug => _built ? $"active {_card.Root.activeInHierarchy}, pos {_card.RectTransform.anchoredPosition}, size {_card.RectTransform.rect.size}" : "not built";
 
     private static readonly Vector2 OffScreen = new(-5000, 5000);
     private static bool _hidden;
@@ -118,7 +113,7 @@ internal static class BookCard
     }
 
     private static SBgButtonOptions Button() =>
-        SBgButton.Text("").FontSize(18).FontColor("#EFE7D6").Color(PageKit.Hex("#5A4636"), PageKit.Hex("#7A5E48")).PHeight(42).FlexWidth(1);
+        SBgButton.Text("").FontSize(16).FontColor(UiTheme.PageBarText).Color(ScreenKit.TitleBar, ScreenKit.Hex("#6A4E38")).PHeight(42).FlexWidth(1);
 
     private static void On(GameObject go, bool on) { if (go.activeSelf != on) go.SetActive(on); }
 
@@ -144,7 +139,7 @@ internal static class BookCard
         }
         catch (Exception e)
         {
-            if (!_warned) RedLoader.RLog.Error($"Champions of the Sons book card: {e}");
+            if (!_warned) RedLoader.RLog.Error($"Champions of the Sons detail card: {e}");
             _warned = true;
         }
     }
@@ -153,7 +148,7 @@ internal static class BookCard
 
     private static void ShowInner(string key, bool pinned)
     {
-        Build();
+        if (!_built) return;
         if (key != _shownKey) _destroyArmed = false;
         _shownKey = key;
         var pc = PlayerState.Character;
@@ -229,19 +224,8 @@ internal static class BookCard
         Place();
     }
 
-    /// <summary>Right of the page on screen, top-aligned; flips left of the page when there is no room.</summary>
-    private static void Place()
-    {
-        var page = BookHost.PageScreenRect();
-        float scale = Mathf.Max(0.01f, SUIViewport.scaleFactor);
-        var canvas = SUIViewport.GetComponent<RectTransform>().rect;
-        float h = _card.RectTransform.rect.height;
-        float x = page.xMax / scale + 30;
-        if (x + W > canvas.width - 10) x = page.xMin / scale - 30 - W;
-        float yTop = canvas.height - page.yMax / scale;
-        yTop = Mathf.Clamp(yTop, 10, Mathf.Max(10, canvas.height - h - 10));
-        _card.RectTransform.anchoredPosition = new Vector2(Mathf.Max(10, x), -yTop);
-    }
+    /// <summary>The card's place in the window's detail pane.</summary>
+    private static void Place() => _card.RectTransform.anchoredPosition = new Vector2(X, -Y);
 
     /// <summary>Which action button is under a screen point: "equip", "drop", "destroy" or null.</summary>
     public static string? ActionAt(Vector2 screen)
@@ -271,24 +255,24 @@ internal static class BookCard
                 if (InventoryActions.IsUsable(key))
                 {
                     bool more = InventoryActions.Use(key) && PlayerState.Character.Inventory.Get(key) != null;
-                    if (!more) BookPages.Selected = null;
+                    if (!more) ScreenPages.Selected = null;
                     return "used";
                 }
-                BookPages.Selected = null;
+                ScreenPages.Selected = null;
                 return InventoryActions.ToggleEquip(key) ? "equipped" : "no-room";
             case "drop":
-                BookPages.Selected = null;
+                ScreenPages.Selected = null;
                 return InventoryActions.Drop(key) ? "dropped" : "failed";
             case "drop_one":
                 bool left = InventoryActions.DropOne(key) && PlayerState.Character.Inventory.Get(key) != null;
-                if (!left) BookPages.Selected = null;
+                if (!left) ScreenPages.Selected = null;
                 return "dropped one";
             case "split":
                 return InventoryActions.Split(key) ? "split" : "no-room";
             case "destroy":
                 if (!_destroyArmed) { _destroyArmed = true; return "armed"; }
                 _destroyArmed = false;
-                BookPages.Selected = null;
+                ScreenPages.Selected = null;
                 return InventoryActions.Destroy(key) ? "destroyed" : "failed";
         }
         return "none";

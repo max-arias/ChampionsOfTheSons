@@ -401,12 +401,12 @@ internal static class SpellFx
     }
 
     /// <summary>A lightning bolt from <paramref name="from"/> down to <paramref name="to"/>, gone in a blink, with a flash where it lands.</summary>
-    public static void Arc(Vector3 from, Vector3 to, Color color)
+    public static GameObject? Arc(Vector3 from, Vector3 to, Color color, bool shared = false)
     {
-        if (!FxKit.Available) return;
+        if (!FxKit.Available) return null;
         var d = from - to;
         float len = d.magnitude;
-        if (len < 0.3f) return;
+        if (len < 0.3f) return null;
         float width = Mathf.Clamp(len * 0.16f, 0.4f, 1.1f) * (UnityEngine.Random.value < 0.5f ? 1 : -1);   // mirrored at random
         var bolt = FxKit.Spawn(FxKit.Bolt, to, new Vector3(width, len, 1), color, essential: true);
         if (bolt != null)
@@ -419,6 +419,11 @@ internal static class SpellFx
         }
         var flash = FxKit.Spawn(FxKit.HitLightning, to, 0.6f, color);
         if (flash != null) Track(flash, 0.6f, null);
+        // COS-227: a shared arc (Tempest's forks) reaches the teammates. The decorative ones (Ball Lightning's strikes, the
+        // black hole's storm) are drawn by every machine for itself: sharing those would use up the cast's shape numbers.
+        var shown = bolt ?? flash;
+        if (shown == null || !shared) return shown;
+        return Record(shown, FxKind.Arc, Look.Auto, from, 0, 0, color, 0.6f, false, to);
     }
 
     public static void Step(float dt)

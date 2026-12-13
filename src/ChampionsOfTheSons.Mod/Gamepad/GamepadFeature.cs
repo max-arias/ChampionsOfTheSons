@@ -67,8 +67,8 @@ internal sealed class GamepadFeature : IModFeature
 
         _panels = new List<PadPanel>
         {
-            // COS-168: perks live on the guide book now; the binding opens it on the Perks page (the book has its own pad cursor).
-            new("perks", () => false, PerksFeature.TogglePerksPage, () => { }, () => null),
+            // COS-224: the mod screen. The binding opens it on Perks; it moves its own pointer with the stick, so no focus root.
+            new("perks", () => ModScreen.ScreenHost.IsOpen, PerksFeature.TogglePerksPage, ModScreen.ScreenHost.Close, () => null),
             new("host_settings", () => WorldRulesFeature.Settings.IsOpen, () => { if (WorldRulesFeature.Settings.IsOpen) WorldRulesFeature.Settings.Close(); else WorldRulesFeature.Settings.Open(); }, () => WorldRulesFeature.Settings.Close(),
                 () => WorldRulesFeature.Settings.PadRoot),
             new("settings", () => Settings.SettingsFeature.Panel.IsOpen, () => Settings.SettingsFeature.Panel.Toggle(), () => Settings.SettingsFeature.Panel.Back(),
@@ -153,10 +153,6 @@ internal sealed class GamepadFeature : IModFeature
 
     private static void Navigate(PadPanel panel)
     {
-        var root = panel.Root();
-        if (root == null) return;
-        var scope = panel.Scope?.Invoke() ?? root;
-
         // The same buttons that opened the panel close it again.
         if (PanelEntries.TryGetValue(panel.Name, out var entry))
         {
@@ -164,6 +160,9 @@ internal sealed class GamepadFeature : IModFeature
             if (b != null && PadInput.IsTriggered(b)) { Close(panel); return; }
         }
         if (PadInput.Pressed(PadButton.East) || PadInput.Pressed(PadButton.Select)) { panel.Back(); AfterBack(panel); return; }
+        var root = panel.Root();
+        if (root == null) return; // a panel that handles the pad itself (the mod screen)
+        var scope = panel.Scope?.Invoke() ?? root;
 
         bool panelChanged = _focusPanel != panel || _focusScope != scope;
         _focusPanel = panel;

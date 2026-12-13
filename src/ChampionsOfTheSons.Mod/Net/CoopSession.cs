@@ -24,7 +24,12 @@ public static class CoopSession
 
     public static List<BoltConnection> Peers => CoopFeature.Verified.ToList();
 
-    public static BoltConnection? ByPlayerId(uint id) => Peers.FirstOrDefault(c => IdOf(c) == id);
+    public static BoltConnection? ByPlayerId(uint id)
+    {
+        foreach (var c in CoopFeature.Verified)
+            if (IdOf(c) == id) return c;
+        return null;
+    }
 
     /// <summary>Host: a verified client left (before its state is forgotten).</summary>
     public static event Action<BoltConnection>? Left;
@@ -39,6 +44,7 @@ public static class CoopSession
         Positions.Remove(connection);
         Levels.Remove(connection);
         CoopFeature.Verified.Remove(connection);
+        CotsNetEvent.ResetLink(connection);
     }
 
     public static bool TryPosition(BoltConnection connection, out Vec3 position) => Positions.TryGetValue(connection, out position);
@@ -99,14 +105,23 @@ public static class CoopSession
     /// <summary>Host: sends to every verified client, optionally skipping one (the sender of a relayed message).</summary>
     public static void SendToPeers(IMessage message, BoltConnection? except = null)
     {
-        if (!IsHost) return;
-        foreach (var c in Peers)
+        if (!IsHost || CoopFeature.Verified.Count == 0) return;
+        byte[] encoded = MessageCodec.Encode(message); // once, not per client (COS-226)
+        foreach (var c in CoopFeature.Verified)
         {
             // By the native connection: interop wraps the same peer in a new object each time (see ConnectionComparer).
             if (except != null && ConnectionComparer.Instance.Equals(c, except)) continue;
-            try { CotsNetEvent.Instance.SendTo(message, c); }
+            try { CotsNetEvent.Instance.SendTo(encoded, message.Type, c); }
             catch (Exception e) { RLog.Warning($"{CoopTestJoin.Tag} send {message.Type} failed: {e.Message}"); }
         }
+    }
+
+    /// <summary>Host: sends to one client.</summary>
+    public static void SendTo(IMessage message, BoltConnection connection)
+    {
+        if (!IsHost) return;
+        try { CotsNetEvent.Instance.SendTo(message, connection); }
+        catch (Exception e) { RLog.Warning($"{CoopTestJoin.Tag} send {message.Type} failed: {e.Message}"); }
     }
 
     /// <summary>Client: sends to the host.</summary>

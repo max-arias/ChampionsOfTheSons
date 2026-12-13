@@ -296,9 +296,14 @@ public sealed class CoopExtras : IModFeature
     public static void SendSpell(string spellId, Vector3 origin, Vector3 direction, SpellCastMode mode = SpellCastMode.Cast, uint castId = 0,
         IReadOnlyList<FxShape>? shapes = null)
     {
-        var cast = new SpellCast(CoopSession.HostId, spellId, CoopSession.ToVec(origin), CoopSession.ToVec(direction), (ulong)Environment.TickCount64,
-            mode, castId, shapes ?? Array.Empty<FxShape>());
-        CoopSession.Broadcast(cast);
+        // COS-227: a cast with many visuals is cut to packet size; the first part goes with the cast, the rest follow as
+        // updates of it (both are numbered and arrive in order).
+        var parts = Delivery.Parts(shapes ?? Array.Empty<FxShape>());
+        var at = CoopSession.ToVec(origin);
+        CoopSession.Broadcast(new SpellCast(CoopSession.HostId, spellId, at, CoopSession.ToVec(direction), (ulong)Environment.TickCount64,
+            mode, castId, parts[0]));
+        for (int i = 1; i < parts.Count; i++)
+            CoopSession.Broadcast(new SpellFxEvent(CoopSession.HostId, castId, Array.Empty<byte>(), at, parts[i]));
     }
 
     // ---------------------------------------------------------------- messages

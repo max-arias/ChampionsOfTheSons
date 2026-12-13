@@ -97,15 +97,13 @@ public sealed class LanguageFeature : IModFeature
     {
         var viewport = SUI.SUI.SUIViewport;
         if (viewport != null) yield return viewport.transform;
-        var book = GameObject.Find("cots-book-rig");
-        if (book != null) yield return book.transform;
     }
 
     private static void RefreshPanels()
     {
         try
         {
-            Book.BookPages.MarkDirty();
+            ModScreen.ScreenPages.MarkDirty();
         }
         catch (Exception e)
         {

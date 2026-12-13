@@ -17,16 +17,13 @@ internal sealed class SpellBar
 {
     public const float Cell = 64, Gap = 6;
     public const float Width = SpellBook.Slots * Cell + (SpellBook.Slots - 1) * Gap;
-    public const float ChannelH = 22;
-    public const float Height = Cell + 6 + ChannelH;
+    /// <summary>COS-225: no energy channel under the slots; the game's own stamina gauge shows it.</summary>
+    public const float Height = Cell;
 
     private readonly BarSlot[] _slots = new BarSlot[SpellBook.Slots];
     private readonly string?[] _shownSpell = new string?[SpellBook.Slots];
     private readonly string[] _shownKey = new string[SpellBook.Slots];
     private readonly string[] _shownRemaining = new string[SpellBook.Slots];
-    private SContainerOptions _energyFill = null!;
-    private SLabelOptions _energyText = null!;
-    private string _energyShown = "";
     private GameObject _visibleRoot = null!;
 
     public static SpellBar Instance { get; private set; } = null!;
@@ -38,7 +35,6 @@ internal sealed class SpellBar
     public string SlotRemaining(int i) => _slots[i].Center.TextObject.text;
     public float CooldownOverlayFraction(int i) => _slots[i].CooldownFraction;
     public string SlotGlow(int i) => _slots[i].GlowHex;
-    public string EnergyText => _energyText.TextObject.text;
 
     public enum SlotState { Empty, Ready, Cooldown, Starved, Silenced }
 
@@ -57,19 +53,6 @@ internal sealed class SpellBar
             _shownRemaining[i] = "";
         }
 
-        // Energy: a bone channel whose carved groove holds the fill (groove inset matches tools/hud_art.py bar_channel at this scale).
-        const float scale = ChannelH / 40f;
-        var channel = HudArt.Piece(HudArt.BarChannel, scale, UiTheme.BoneDark).TopLeft(x, y + Cell + 6).Size(Width, ChannelH);
-        parent.Add(channel);
-        var groove = SContainer.TopLeft(22 * scale, 11 * scale).Size(Width - 44 * scale, ChannelH - 22 * scale);
-        channel.Add(groove);
-        _energyFill = HudArt.Piece(HudArt.BarFill, 0.5f, UiTheme.EnergyFill, UiTheme.EnergyFill);
-        groove.Add(_energyFill);
-        _energyText = HudKit.Label("", 11, UiTheme.Bone, TextAlignmentOptions.Center).Anchor(AnchorType.Fill);
-        _energyText.TextObject.fontStyle = FontStyles.Bold;
-        BarSlot.Outline(_energyText, 0.3f);
-        channel.Add(_energyText);
-        HudKit.NoRaycast(channel.Root);
     }
 
     public void Refresh()
@@ -123,14 +106,5 @@ internal sealed class SpellBar
             }
         }
 
-        double max = Math.Max(1, SpellCaster.MaxEnergy);
-        double cur = Math.Clamp(energy, 0, max);
-        HudKit.SetFill(_energyFill, (float)(cur / max));
-        string text = $"{cur:0} / {max:0}";
-        if (text != _energyShown)
-        {
-            _energyShown = text;
-            _energyText.Text(text);
-        }
     }
 }

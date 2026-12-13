@@ -99,6 +99,8 @@ internal sealed class PartyHud
         _lines[0].Label.Active(true);
     }
 
+    private readonly Dictionary<int, (string Name, int Level)> _tagShown = new();
+
     private void UpdateTags(bool shown)
     {
         int used = 0;
@@ -123,8 +125,15 @@ internal sealed class PartyHud
                 if ((head - cam.transform.position).sqrMagnitude > TagRange * TagRange) continue;
                 var sp = cam.WorldToScreenPoint(head);
                 if (sp.z <= 0.1f) continue;
-                var (label, rt) = _tags[used++];
-                label.Text($"{m.Name} <color={UiTheme.Gold}>[{UiText.T("ui.hud.level", "Lv")}{m.Level}]</color>");
+                var (label, rt) = _tags[used];
+                // COS-226: the text is rebuilt only when the name or level on this tag changes, not every frame.
+                var shownAs = (m.Name, m.Level);
+                if (!_tagShown.TryGetValue(used, out var was) || was != shownAs)
+                {
+                    _tagShown[used] = shownAs;
+                    label.Text($"{m.Name} <color={UiTheme.Gold}>[{UiText.T("ui.hud.level", "Lv")}{m.Level}]</color>");
+                }
+                used++;
                 HudKit.Place(rt, Vector2.zero, new Vector2(0.5f, 0), sp.x * k, sp.y * k);
                 label.Active(true);
             }
