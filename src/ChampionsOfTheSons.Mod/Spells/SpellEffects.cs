@@ -88,7 +88,8 @@ internal static class SpellEffects
 
     /// <summary>Black Hole: how far above its pull point it floats (m), its last seconds (swell, collapse to a dot, burst), and
     /// how fast the burst throws what it held (m/s).</summary>
-    private const float BlackHoleLift = 3f, BlackHoleEndSeconds = 0.9f, BlackHoleFling = 34f;
+    private const float BlackHoleLift = 3f, BlackHoleFling = 34f;
+    internal const float BlackHoleEndSeconds = 0.9f;
 
     /// <summary>The black sphere's radius, m.</summary>
     public const float BlackHoleCore = 1.25f;
@@ -98,6 +99,16 @@ internal static class SpellEffects
     private const float BlackHoleWindLow = 0.45f, BlackHoleWindHigh = 1.25f;
 
     private static bool BlackHole() => BlackHoleAt(AimGround(40));
+
+    /// <summary>The burst's sound: a deep boom with a crack on top (the mod's impacts and its lightning cast, pitched far down).
+    /// The caster plays it at the end of the zone, a teammate when the burst's shape arrives.</summary>
+    internal static void HoleBoom(Vector3 at)
+    {
+        Audio.ModAudio.PlayAt("cast_lightning", at, 110f, 1f, 0.6f);
+        Audio.ModAudio.PlayAt("impact_metal", at, 110f, 0.8f, 0.4f);
+        Audio.ModAudio.PlayAt("impact_fire", at, 110f, 1f, 0.5f);
+        Audio.ModAudio.PlayAt("hit_heavy", at, 110f, 1f, 0.55f);
+    }
 
     /// <summary>A Black Hole over a point on the ground (the cast aims it; the demo places it).</summary>
     internal static bool BlackHoleAt(Vector3 ground)
@@ -158,17 +169,13 @@ internal static class SpellEffects
             End = z =>
             {
                 // The burst: a shockwave from the dot, everything it held thrown far, and the sky clears.
-                SpellFx.Sphere(showAt, 11f, SpellFx.Arcane, 1f, look: SpellFx.Look.Burst);
-                Visuals.BlackHoleFx.Burst(showAt);
+                // One shape for the shockwave and the burst, so the teammates get both (COS-227).
+                SpellFx.Sphere(showAt, 11f, SpellFx.Arcane, 1f, look: SpellFx.Look.HoleBurst);
                 WorldDamage.Fling(showAt, BlackHoleFling);
                 Visuals.ScreenFx.EndMood();
                 _holeWind?.Stop();
                 _holeWind = null;
-                // A deep boom with a crack on top: the mod's impacts and its lightning cast, pitched far down.
-                Audio.ModAudio.PlayAt("cast_lightning", showAt, 110f, 1f, 0.6f);
-                Audio.ModAudio.PlayAt("impact_metal", showAt, 110f, 0.8f, 0.4f);
-                Audio.ModAudio.PlayAt("impact_fire", showAt, 110f, 1f, 0.5f);
-                Audio.ModAudio.PlayAt("hit_heavy", showAt, 110f, 1f, 0.55f);
+                HoleBoom(showAt);
                 if (!Stats.IsOn(UniqueFlagIds.Spark) || caught.Count < UniqueTuning.SparkEnemies) return;
                 var dir = Eye.forward;
                 dir.y = 0;

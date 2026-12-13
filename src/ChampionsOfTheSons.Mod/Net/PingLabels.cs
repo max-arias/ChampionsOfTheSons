@@ -65,10 +65,15 @@ internal static class PingLabels
         HudKit.NoRaycast(_panel.Root);
     }
 
+    private static bool _drawn;
+
     public static void Update(PingBoard board, bool show)
     {
         if (_panel == null) return;
         if (_panel.Root.activeSelf != show) _panel.Active(show);
+        // No markers and none drawn last frame: nothing to place or hide (COS-226: this runs every frame).
+        if (board.Count == 0 && !_drawn) return;
+        _drawn = show && board.Count > 0;
         foreach (var l in Labels) l.Used = false;
         Shown.Clear();
         if (!show) { HideUnused(); return; }

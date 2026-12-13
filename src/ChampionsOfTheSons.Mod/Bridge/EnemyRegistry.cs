@@ -168,6 +168,9 @@ public static class EnemyRegistry
     /// <summary>An enemy was added since the last <see cref="ResolveActors"/>: refresh <see cref="Live"/> now rather than at the next interval.</summary>
     public static bool Dirty { get; private set; }
 
+    /// <summary>When <see cref="Live"/> was last rebuilt (real time, s).</summary>
+    public static float ResolvedAt { get; private set; } = -10;
+
     /// <summary>Self-tests: a runtime whose TestActive was set to true stays in <see cref="Live"/> (the headless game keeps it dormant).</summary>
     internal static void SetTestForced(EnemyRuntime r, bool forced)
     {
@@ -184,6 +187,7 @@ public static class EnemyRegistry
     {
         using var perf = Perf.Perf.Scope(PerfResolve);
         Dirty = false;
+        ResolvedAt = UnityEngine.Time.realtimeSinceStartup;
         var next = _liveBack;
         next.Clear();
         var active = VailActorManager.GetActiveActors();

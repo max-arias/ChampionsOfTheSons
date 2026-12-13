@@ -32,6 +32,9 @@ public sealed class EnemySyncFeature : IModFeature
     /// <summary>Profiles the client has received, by net id (self-tests and nameplates read this).</summary>
     public static IReadOnlyDictionary<ulong, EnemySync> Received => ReceivedProfiles;
 
+    /// <summary>Client: enemies it holds a mirror for (co-op test).</summary>
+    public static int MirrorCount => Mirrors.Count;
+
     /// <summary>The packed Bolt network id of an enemy, or 0 when it is not a networked entity.</summary>
     public static ulong NetIdOf(VailActor? actor)
     {
@@ -149,7 +152,8 @@ public sealed class EnemySyncFeature : IModFeature
         _timer = Interval;
         // The Bridge features that normally re-resolve actors do not run on a dedicated server: without this the registry keeps
         // the actor SetMaxHealthStat saw, which is not the networked one (net id 0), and nothing is announced.
-        EnemyRegistry.ResolveActors();
+        // With a player on the host they ran a moment ago on the same quarter-second beat: not walked twice (COS-226).
+        if (EnemyRegistry.Dirty || Time.realtimeSinceStartup - EnemyRegistry.ResolvedAt > 0.3f) EnemyRegistry.ResolveActors();
         int sent = 0;
         var live = new HashSet<ulong>();
         foreach (var r in EnemyRegistry.Live) // only enemies in the scene have a net id (COS-132: was every tracked enemy)
@@ -180,7 +184,15 @@ public sealed class EnemySyncFeature : IModFeature
             }
         }
         if (Announced.Count > live.Count)
-            foreach (var gone in Announced.Keys.Where(k => !live.Contains(k)).ToList()) { Announced.Remove(gone); AwareSent.Remove(gone); ByNetId.Remove(gone); }
+            foreach (var gone in Announced.Keys.Where(k => !live.Contains(k)).ToList())
+            {
+                Announced.Remove(gone);
+                AwareSent.Remove(gone);
+                ByNetId.Remove(gone);
+                // COS-226: the clients drop what they kept for it (they looked every such enemy up twice a second for the
+                // rest of the session). One that comes back is announced again in full, as it left Announced here.
+                CoopSession.SendToPeers(new EnemyGone(gone));
+            }
         SendToJoiners();
     }
 
@@ -335,6 +347,13 @@ public sealed class EnemySyncFeature : IModFeature
                 try { applied = TryApply(s); }
                 catch (Exception e) { RLog.Error($"{CoopTestJoin.Tag} client: mirroring enemy {s.EnemyNetId} failed: {e}"); applied = false; }
                 if (!applied) Pending[s.EnemyNetId] = s;
+                break;
+            case EnemyGone g when !CoopSession.IsHost:
+                // Numbered like EnemySync, so a leave and a new announce of the same enemy arrive in the order sent.
+                Mirrors.Remove(g.EnemyNetId);
+                Pending.Remove(g.EnemyNetId);
+                ReceivedProfiles.Remove(g.EnemyNetId);
+                _missLogged.Remove(g.EnemyNetId);
                 break;
             case EnemyAware a when !CoopSession.IsHost:
                 if (ActorOf(a.EnemyNetId) is { } awareActor && EnemyRegistry.Get(awareActor) is { } awareRuntime) awareRuntime.NetAware = a.Aware;

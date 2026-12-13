@@ -22,7 +22,10 @@ internal static class SpellFx
         // COS-220 Starfall: the ground mark, the falling meteor, its impact, the burning ground left behind.
         StarMark, Starfall, StarImpact, StarBurn,
         // COS-221 Tempest: the storm's area, and a bolt from the sky onto a spot.
-        Tempest, TempestBolt }
+        Tempest, TempestBolt,
+        // COS-227: the Black Hole's end (shockwave, embers, rings), and Flicker Strike's afterimage and cut, which carry
+        // their sound to the teammates.
+        HoleBurst, FlickerGhost, FlickerCut }
 
     private sealed class Item
     {
@@ -39,6 +42,9 @@ internal static class SpellFx
         public float StrikeRadius;
         public float StrikeTimer;
         public Color Color;
+        /// <summary>A Black Hole: it swells and falls in to a dot over its last moments (COS-227: a teammate's copy runs on
+        /// its own timer; the caster's lives as long as its zone, which starts the collapse itself).</summary>
+        public bool Collapses;
     }
 
     /// <summary>
@@ -164,9 +170,13 @@ internal static class SpellFx
         switch (look)
         {
             case Look.Burst:
+            case Look.HoleBurst:
+            case Look.FlickerGhost:
+            case Look.FlickerCut:
                 go = FxKit.Spawn(FxKit.Burst, pos, radius, color);
                 if (go != null && radius >= 1.5f) FxKit.AddLight(go, color, radius + 4, 30, offset: Vector3.up);
                 seconds = Mathf.Max(seconds, 0.7f); // let the wave finish
+                if (look == Look.HoleBurst) BlackHoleFx.Burst(pos);
                 break;
             case Look.HitFire:
             case Look.HitIce:
@@ -210,7 +220,9 @@ internal static class SpellFx
                 FxKit.AddLight(go, new Color(0.55f, 0.25f, 1f), radius + 6, 80, essential: true);
                 WidenLens(go);
                 BlackHoleFx.Build(go);
-                break;
+                Track(go, seconds, follow);
+                Items[^1].Collapses = true;
+                return go;
             case Look.Snow:
                 go = FxKit.Spawn(FxKit.Ring, pos, radius, color);
                 if (go != null)
@@ -456,6 +468,7 @@ internal static class SpellFx
             }
             if (it.StrikeRadius > 0) Strikes(it, dt);
             it.Left -= dt;
+            if (it.Collapses && it.Left > 0 && it.Left <= SpellEffects.BlackHoleEndSeconds) BlackHoleFx.Collapse(it.Go, it.Left);
             if (it.Fade > 0 && it.Left < it.Fade) it.Go.transform.localScale = it.FullScale * Mathf.Max(0.01f, it.Left / it.Fade);
             if (it.Left > 0) continue;
             Spells.SpellNet.Expired(it.Go);

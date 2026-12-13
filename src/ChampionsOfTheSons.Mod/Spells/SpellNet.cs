@@ -214,11 +214,33 @@ internal static class SpellNet
             FxKind.Portal => SpellFx.Portal(pos, CoopSession.ToUnity(s.Facing), color, seconds),
             _ => SpellFx.Sphere(pos, s.Radius, color, seconds, follow, look),
         };
+        RemoteSound(look, pos);
         var v = CoopSession.ToUnity(s.Velocity);
         if (v != Vector3.zero) SpellFx.SetVelocity(go, v);
         if (s.HomingTarget != 0 && Net.EnemySyncFeature.ActorOf(s.HomingTarget) is { } target) SpellFx.SetHoming(go, target.transform);
         RemoteShapesDrawn++;
         return go;
+    }
+
+    private static int _cutSoundFrame = -1;
+
+    /// <summary>COS-227: sounds the caster plays beside a visual and that have no cast message of their own: the Black Hole's
+    /// boom, Flicker Strike's swing at each hop and its one impact for all the cuts of a payoff.</summary>
+    private static void RemoteSound(SpellFx.Look look, Vector3 at)
+    {
+        switch (look)
+        {
+            case SpellFx.Look.HoleBurst:
+                SpellEffects.HoleBoom(at);
+                break;
+            case SpellFx.Look.FlickerGhost:
+                Audio.ModAudio.PlayAt("swing_blade", at, 30f, 0.45f, 1.25f);
+                break;
+            case SpellFx.Look.FlickerCut when _cutSoundFrame != Time.frameCount:
+                _cutSoundFrame = Time.frameCount;
+                Audio.ModAudio.PlayAt("impact_metal", at, 40f);
+                break;
+        }
     }
 
     private static void OpenSharedPortal(IReadOnlyList<FxShape> shapes, List<GameObject?> drawn)

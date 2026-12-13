@@ -40,6 +40,7 @@ public enum MessageType : byte
     PlayerStateNet = 56,
     WorldHit = 57,
     PlayerSpellHit = 58,
+    EnemyGone = 59,
 }
 
 public interface IMessage
@@ -120,6 +121,13 @@ public sealed record DropRequest(ItemInstance Item, Vec3 Position, DropSource So
 }
 
 /// <summary>Host → clients: a boss noticed a player or lost track (only the host runs the AI), for the boss bar (COS-116).</summary>
+/// <summary>Host → clients: this enemy left the scene (died, despawned, went dormant); what the client kept for it can go.
+/// One that comes back is announced again in full.</summary>
+public sealed record EnemyGone(ulong EnemyNetId) : IMessage
+{
+    public MessageType Type => MessageType.EnemyGone;
+}
+
 public sealed record EnemyAware(ulong EnemyNetId, bool Aware) : IMessage
 {
     public MessageType Type => MessageType.EnemyAware;

@@ -45,7 +45,9 @@ public sealed class TitleLogoFeature : IModFeature
             if (!inWorld && _captured.Add(name))
                 RLog.Msg($"Champions of the Sons: title logo: screenshot {UI.UiCapture.SaveScreen(name) ?? "failed: " + UI.UiCapture.LastError}");
         }
-        if (inWorld || Time.realtimeSinceStartup < _nextScan) return;
+        // Only while no world is loaded. "Not in world" is also true in a cutscene and while the player holds the book, and there
+        // this scan over every Image in memory ran four times a second with the whole world loaded (COS-228).
+        if (inWorld || Time.realtimeSinceStartup < _nextScan || TheForest.Utils.LocalPlayer.Transform != null) return;
         _nextScan = Time.realtimeSinceStartup + 0.25f;
         if (Dump) { DumpAll(); return; }
         if (!LoadSprites()) return;

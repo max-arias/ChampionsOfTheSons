@@ -37,6 +37,7 @@ public class MessageCodecTests
         new PlayerSpellHit(3u, 812.5f),
         new WorldHit(WorldHitKind.Pull, new Vec3(1, 2, 3), 8f, 4f, default, 0.3f),
         new EnemyAware(42UL, true),
+        new EnemyGone(42UL),
         new EnemyState(42UL, EnemyStateFlags.ShieldUp | EnemyStateFlags.Revived),
         new FlatXpGranted(30L, new Vec3(5, 6, 7)),
         new PlayerStateNet(2u, PlayerStateFlags.GoldenSkin | PlayerStateFlags.BlackFlame, new Vec3(1, 2, 3)),

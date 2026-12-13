@@ -76,7 +76,12 @@ public sealed class AuraBoard
 
     public void Prune(double now)
     {
-        foreach (var k in _expires.Where(e => e.Value <= now).Select(e => e.Key).ToList()) _expires.Remove(k);
+        // Nothing is allocated on a frame where nothing ends (COS-226: this runs every frame).
+        if (_expires.Count == 0) return;
+        List<(uint, string)>? ended = null;
+        foreach (var e in _expires)
+            if (e.Value <= now) (ended ??= new()).Add(e.Key);
+        if (ended != null) foreach (var k in ended) _expires.Remove(k);
     }
 
     public void Clear() => _expires.Clear();
@@ -99,6 +104,8 @@ public sealed class PingBoard
     public event Action<Ping>? Expired;
 
     public IEnumerable<Ping> Active => _byPlayer.Values.Select(v => v.Ping);
+
+    public int Count => _byPlayer.Count;
 
     public void Add(Ping ping, double now)
     {
@@ -144,10 +151,15 @@ public sealed class PingBoard
 
     public void Tick(double now)
     {
-        foreach (var (player, v) in _byPlayer.Where(e => e.Value.Expires <= now).ToList())
+        if (_byPlayer.Count == 0) return;
+        List<(uint Player, Ping Ping)>? ended = null;
+        foreach (var e in _byPlayer)
+            if (e.Value.Expires <= now) (ended ??= new()).Add((e.Key, e.Value.Ping));
+        if (ended == null) return;
+        foreach (var (player, ping) in ended)
         {
             _byPlayer.Remove(player);
-            Expired?.Invoke(v.Ping);
+            Expired?.Invoke(ping);
         }
     }
 

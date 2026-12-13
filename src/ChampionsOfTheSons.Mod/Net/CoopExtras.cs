@@ -56,10 +56,13 @@ public sealed class CoopExtras : IModFeature
         double now = Time.realtimeSinceStartup;
         Pings.Tick(now);
         PingLabels.Update(Pings, inWorld && Config.ShowHud.Value);
-        foreach (var ping in Pings.Active)
-            if (ping.Kind == PingKind.Enemy && PingMarkers.TryGetValue(ping.PlayerId, out var pillar) && pillar != null
-                && PingLabels.Shown.ContainsKey(ping.PlayerId))
-                FollowPillar(ping, pillar);
+        if (Pings.Count > 0)
+        {
+            foreach (var ping in Pings.Active)
+                if (ping.Kind == PingKind.Enemy && PingMarkers.TryGetValue(ping.PlayerId, out var pillar) && pillar != null
+                    && PingLabels.Shown.ContainsKey(ping.PlayerId))
+                    FollowPillar(ping, pillar);
+        }
         Auras.Prune(now);
         TickPreview(inWorld);
         if (!CoopSession.Active || !inWorld) return;

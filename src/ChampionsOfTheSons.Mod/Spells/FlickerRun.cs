@@ -131,7 +131,7 @@ internal static class FlickerRun
         away.y = 0;
         if (away.sqrMagnitude < 0.01f) away = -LocalPlayer.Transform.forward;
         var spot = Ground(center + away.normalized * 1.3f);
-        SpellFx.Sphere(from + Vector3.up * 1f, 0.45f, SpellFx.Steel, 0.6f); // the afterimage left behind
+        SpellFx.Sphere(from + Vector3.up * 1f, 0.45f, SpellFx.Steel, 0.6f, look: SpellFx.Look.FlickerGhost); // the afterimage left behind
         SpellFx.Column((from + spot) / 2, 0.06f, 0.1f, SpellFx.Steel, 0.25f); // the streak between hops
         SpellCaster.TeleportPlayer(spot);
         var look = center - spot;
@@ -161,7 +161,7 @@ internal static class FlickerRun
             var hit = SpellWorld.Hit(FlickerStrikeRules.BaseDamage, FlickerStrikeRules.Scaling, canCrit: true);
             Strike(e, hit with { Amount = hit.Amount * combo });
             var c = Center(e);
-            SpellFx.Disc(c, hit.Crit ? 1.8f : 1.1f, hit.Crit ? Color.white : SpellFx.Steel, 0.7f, look: SpellFx.Look.Burst); // tracked: it expires (COS-178)
+            SpellFx.Disc(c, hit.Crit ? 1.8f : 1.1f, hit.Crit ? Color.white : SpellFx.Steel, 0.7f, look: SpellFx.Look.FlickerCut); // tracked: it expires (COS-178)
             SpellFx.Column(c, hit.Crit ? 0.09f : 0.05f, hit.Crit ? 2.4f : 1.6f, hit.Crit ? Color.white : SpellFx.Steel, 0.35f); // the slash
             alive++;
         }

@@ -19,7 +19,7 @@ public static class MessageCodec
     /// new <see cref="DropRequest"/>: a client's thrown items reach everyone (COS-14); <see cref="AuraPulse"/> carries two amounts (COS-23);
     /// <see cref="FxShape"/> carries a homing target and <see cref="PlayerInfo"/> the explosion stat (COS-114);
     /// new <see cref="EnemyAware"/> (COS-116).</remarks>
-    public const int ProtocolVersion = 12; // 12: packets carry a ReliableLink marker; casts are cut to Delivery.ShapesPerMessage; new spell looks (COS-220, COS-221, COS-227). Earlier: 9: Wave 8 (ping Clear, enemy state, player state, flat XP). 10: WorldHit, PlayerSpellHit, WorldSettings carries the game's PvP mode (COS-213). 11: PlayerInfo carries fire tick rate and duration (COS-216)
+    public const int ProtocolVersion = 13; // 13: EnemyGone; Black Hole burst and Flicker Strike looks (COS-226, COS-227). 12: packets carry a ReliableLink marker; casts are cut to Delivery.ShapesPerMessage; new spell looks (COS-220, COS-221, COS-227). Earlier: 9: Wave 8 (ping Clear, enemy state, player state, flat XP). 10: WorldHit, PlayerSpellHit, WorldSettings carries the game's PvP mode (COS-213). 11: PlayerInfo carries fire tick rate and duration (COS-216)
 
     public static byte[] Encode(IMessage message)
     {
@@ -46,6 +46,7 @@ public static class MessageCodec
             case PlayerSpellHit m: w.VarUInt(m.CasterId).Float(m.Amount); break;
             case WorldHit m: w.Byte((byte)m.Kind); WriteVec(w, m.Center); w.Float(m.Radius).Float(m.Amount); WriteVec(w, m.Target); w.Float(m.Seconds); break;
             case EnemyAware m: w.UInt64(m.EnemyNetId).Bool(m.Aware); break;
+            case EnemyGone m: w.UInt64(m.EnemyNetId); break;
             case EnemyState m: w.UInt64(m.EnemyNetId).Byte((byte)m.Flags); break;
             case FlatXpGranted m: WriteLong(w, m.Amount); WriteVec(w, m.Source); break;
             case PlayerStateNet m: w.VarUInt(m.PlayerId).Byte((byte)m.Flags); WriteVec(w, m.Position); break;
@@ -102,6 +103,7 @@ public static class MessageCodec
             MessageType.PlayerSpellHit => new PlayerSpellHit(r.VarUInt(), r.Float()),
             MessageType.WorldHit =>new WorldHit((WorldHitKind)r.Byte(), ReadVec(r), r.Float(), r.Float(), ReadVec(r), r.Float()),
             MessageType.EnemyAware => new EnemyAware(r.UInt64(), r.Bool()),
+            MessageType.EnemyGone => new EnemyGone(r.UInt64()),
             MessageType.EnemyState => new EnemyState(r.UInt64(), (EnemyStateFlags)r.Byte()),
             MessageType.FlatXpGranted => new FlatXpGranted(ReadLong(r), ReadVec(r)),
             MessageType.PlayerStateNet => new PlayerStateNet(r.VarUInt(), (PlayerStateFlags)r.Byte(), ReadVec(r)),
