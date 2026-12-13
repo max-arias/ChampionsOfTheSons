@@ -68,6 +68,8 @@ public static class AdminState
                 return Heal();
             case AdminAction.GiveArrows:
                 return GiveArrows(Math.Max(1, (int)g.Amount));
+            case AdminAction.GiveGuns:
+                return GiveGuns(Math.Max(1, (int)g.Amount));
             case AdminAction.God:
                 God = g.Amount > 0;
                 return $"god mode {(God ? "on" : "off")}";
@@ -149,6 +151,33 @@ public static class AdminState
         int have = inv.AmountOf(id, true, false);
         if (have < count) inv.AddItem(id, count - have, true, false, null);
         return $"arrows: {inv.AmountOf(id, true, false)}";
+    }
+
+    /// <summary>Every game firearm (named like a gun and taking ammo) once, and every ammo item topped up to <paramref name="rounds"/>.</summary>
+    private static string GiveGuns(int rounds)
+    {
+        var inv = LocalPlayer.Inventory;
+        if (inv == null) return "no guns given: no local player";
+        var list = Sons.Items.Core.ItemDatabaseManager.Items;
+        var guns = new List<string>();
+        int ammo = 0;
+        for (int i = 0; i < list.Count; i++)
+        {
+            var d = list[i];
+            if (d == null) continue;
+            string name = d.Name ?? "";
+            if (name.Contains("ammo", StringComparison.OrdinalIgnoreCase))
+            {
+                int have = inv.AmountOf(d.Id, true, false);
+                if (have < rounds) try { inv.AddItem(d.Id, rounds - have, true, false, null); } catch { continue; /* not addable */ }
+                ammo++;
+                continue;
+            }
+            if (RangedRules.KindOf(name) != RangedKind.Bullet || d.CompatibleAmmo == null || d.CompatibleAmmo.Count == 0) continue;
+            if (inv.AmountOf(d.Id, true, false) == 0) inv.AddItem(d.Id, 1, true, false, null);
+            guns.Add($"{d.Id}:{name}");
+        }
+        return guns.Count == 0 ? "the game has no firearm items" : $"guns: {string.Join(", ", guns)}; {ammo} ammo types topped up to {rounds}";
     }
 
     private static string Heal()

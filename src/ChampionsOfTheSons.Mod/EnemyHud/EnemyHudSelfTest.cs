@@ -122,6 +122,9 @@ internal static class EnemyHudSelfTest
         _elite = TestKit.Spawn(VailActorTypeId.Carl, 7, 0, elites, inView: true);
         _plain = TestKit.Spawn(VailActorTypeId.Carl, 9, 4, WorldState.Rules with { AllowElites = false }, inView: true);
         _boss = SpawnBoss(14, -5);
+        // Held where they stand while the camera aims at them: enemies walk and run again since COS-219.
+        foreach (var held in new[] { _elite, _plain })
+            if (EnemyRegistry.Get(held) is { } r) r.Combat.ApplyStun(8);
         SelfTest.Check("enemyhud: spawned elite, plain and boss", _elite != null && _plain != null && _boss != null);
         SelfTest.Check("enemyhud: spawned boss is Boss tier", TestKit.Profile(_boss)?.Profile.Tier == EnemyTier.Boss);
     }

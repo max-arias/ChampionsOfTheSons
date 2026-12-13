@@ -48,6 +48,9 @@ internal static class AdminSelfTest
             int arrow = AdminState.ArrowItemId();
             int arrows = arrow >= 0 ? TheForest.Utils.LocalPlayer.Inventory.AmountOf(arrow, true, false) : 0;
             SelfTest.Check("admin: playtest gives arrows for the bows", arrows > 0, $"arrow item {arrow} ({(arrow >= 0 ? Bridge.HotkeyBridge.Name(arrow) : "none")}), {arrows} owned");
+            var gameInv = TheForest.Utils.LocalPlayer.Inventory;
+            SelfTest.Check("admin: guns gives the shotgun and its buckshot",
+                Run("guns 30") && gameInv.AmountOf(358, true, false) > 0 && gameInv.AmountOf(364, true, false) >= 30, AdminFeature.LastReply);
             // COS-173: the dearest spell costs more than max energy; infinite energy casts it anyway, twice.
             var dearest = ModContent.Db.Spells.Values.Where(sp => SpellCaster.IsImplemented(sp.Id) && !sp.Channeled && !sp.Toggle)
                 .OrderByDescending(sp => Pc.Spells.CostOf(sp.Id, Pc.Stats).Total).First();

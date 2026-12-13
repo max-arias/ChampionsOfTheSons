@@ -108,5 +108,39 @@ internal static class ActionBarSelfTest
             SelfTest.Check("actionbar: '1,2,0' is indices 0,1,9", ActionBarConfig.Parse("1, 2,0", 4).SequenceEqual(new[] { 0, 1, 9 }));
             SelfTest.Check("actionbar: at most 4 keys, junk skipped", ActionBarConfig.Parse("5,x,6,7,8,9", 4).SequenceEqual(new[] { 4, 5, 6, 7 }));
         });
+        // The game's own number key, not our trigger: what the bar shows on cell "1" is what key 1 draws (the bar once showed
+        // the game's key-1 item on cell "2").
+        SelfTest.Add(t += 0.5f, "actionbar: put the machete on key 1", () =>
+        {
+            TestKit.FreeHands();
+            for (int i = 0; i < HotkeyBridge.Count; i++) HotkeyBridge.SetForTest(i, -1);
+            HotkeyBridge.SetForTest(0, _machete);
+            Bar.Dirty();
+        });
+        SelfTest.Add(t += 1f, "actionbar: press key 1", () =>
+        {
+            SelfTest.Check("actionbar: cell 1 shows the key-1 machete", Bar.Weapons.Shown(0).ItemId == _machete && Bar.Weapons.Slot(0).Key.TextObject.text == "1",
+                $"shown {Bar.Weapons.Shown(0).ItemId}; {HotkeyBridge.Describe()}");
+            Key(UnityEngine.InputSystem.Key.Digit1, true);
+        });
+        SelfTest.Add(t += 0.2f, "actionbar: release key 1", () => Key(UnityEngine.InputSystem.Key.Digit1, false));
+        SelfTest.Add(t += 3f, "actionbar: key 1 drew the machete", () =>
+            SelfTest.Check("actionbar: the game's key 1 draws what cell 1 shows", LocalPlayer.Inventory.RightHandItem?._itemID == _machete,
+                $"right hand {LocalPlayer.Inventory.RightHandItem?._itemID}; {HotkeyBridge.Describe()}"));
+    }
+
+    private static void Key(UnityEngine.InputSystem.Key key, bool down)
+    {
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb == null)
+        {
+            try { kb = UnityEngine.InputSystem.InputSystem.AddDevice("Keyboard").TryCast<UnityEngine.InputSystem.Keyboard>(); kb?.MakeCurrent(); }
+            catch (Exception e) { SelfTest.Log("actionbar: no keyboard " + e.Message); }
+        }
+        if (kb == null) return;
+        var buffer = UnityEngine.InputSystem.LowLevel.StateEvent.From(kb, out var ev, Unity.Collections.Allocator.Temp);
+        UnityEngine.InputSystem.InputControlExtensions.WriteValueIntoEvent(kb[key], down ? 1f : 0f, ev);
+        UnityEngine.InputSystem.InputSystem.QueueEvent(ev);
+        buffer.Dispose();
     }
 }

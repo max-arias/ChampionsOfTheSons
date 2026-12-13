@@ -235,7 +235,7 @@ public sealed class EnemySyncFeature : IModFeature
         };
         var runtime = EnemyRegistry.Mirror(stats, kind, profile, actor);
         runtime.ActorLive = true;
-        if (System.Math.Abs(profile.Scale - 1) > 0.001) actor.SetScaleMult((float)profile.Scale);
+        // Scale is applied by the mirror loop once the actor is active: scaling an actor mid-setup zeroes its CharacterController (COS-219).
         Mirrors[sync.EnemyNetId] = runtime;
         ApplyHealth(runtime, sync.MaxHealth, sync.Health);
         return true;
