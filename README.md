@@ -30,10 +30,22 @@ In co-op, every player and the dedicated server need the same mod version. Keys,
 ./build.ps1                                          # build and test the core (.NET 10 SDK)
 dotnet build src/ChampionsOfTheSons.Mod -p:DeployToGame=false
 dotnet run --project tools/ContentCheck -- content    # validate all content JSON
-./tools/package-release.ps1                          # release zip in dist/
+just package                                         # release zip in dist/ (no release)
 ```
 
 The mod build needs RedLoader 0.8.6 installed in the game folder and the game launched once, so `_RedLoader\Game` holds the interop assemblies. Point at a different install with `-p:GameDir=...`.
+
+### Releasing
+
+Releases are cut locally with [just](https://github.com/casey/just) and the GitHub CLI (`gh`, logged in); there is no CI, because the build needs the game's interop assemblies.
+
+```powershell
+just release-dry     # next version and release notes, nothing changed
+just release         # bump, package (all checks), commit, tag vX.Y.Z, push main, GitHub release with the zip
+just release minor   # force patch | minor | major
+```
+
+Run it from a clean `main` that is up to date with GitHub. The version comes from [conventional commit](https://www.conventionalcommits.org/) subjects since the last `v*` tag: `feat:` bumps the minor, `fix:`/`perf:` the patch, a breaking change (`feat!:` or a `BREAKING CHANGE:` footer) the major, but only the minor while the version is 0.x. `docs`, `test`, `build`, `chore`, `refactor` commits alone release nothing. Details in [docs/release.md](docs/release.md).
 
 ## Languages
 

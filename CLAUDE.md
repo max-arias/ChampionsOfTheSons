@@ -9,7 +9,7 @@ RPG overhaul mod for Sons of the Forest (RedLoader 0.8.6, .NET 6, IL2CPP, HDRP, 
 - `tests/ChampionsOfTheSons.Core.Tests` — xUnit tests for the rules core, save model and net protocol only.
 - `docs/mechanics.md` — the rules and formulas we implement (taken from the original mod's behavior).
 - `unity/CotsBundles` — Unity 2022.2.16f1 HDRP project for the mod's asset bundle (`tools/build-bundles.ps1`, docs/asset-bundles.md).
-- `docs/release.md` — packaging for sotf-mods.com (`tools/package-release.ps1` writes `dist/`).
+- `docs/release.md` — releases (`just release`: version from conventional commits, tag, GitHub release with the zip; `tools/release.ps1`) and packaging for sotf-mods.com (`tools/package-release.ps1` writes `dist/`).
 
 ## Build
 - `./build.ps1` builds and tests the core. Needs a .NET 10 SDK (PATH, or the local one at `D:\dev\deps\dotnet`; set `DOTNET_ROOT` to it).
@@ -37,7 +37,7 @@ RPG overhaul mod for Sons of the Forest (RedLoader 0.8.6, .NET 6, IL2CPP, HDRP, 
 
 ## Commits and releases
 - Conventional commit subjects: `type(scope): summary (COS-123)`. `feat` = new player-facing behavior, `fix` = bug fix, `perf`; `refactor`, `test`, `docs`, `build`, `chore` release nothing. `!` after the type or a `BREAKING CHANGE:` footer for save or co-op protocol breaks.
-- Releases: `just release` on a clean main (docs/release.md). It picks the version from those subjects, so the type matters. Don't bump `manifest.json` by hand.
+- Releases: `just release` on a clean main in the main checkout (`D:\dev\champions-of-the-sons`), `just release-dry` to preview (docs/release.md). It picks the version from those subjects since the last `v*` tag, so the type matters. Don't bump `manifest.json` by hand, and release only when Max asks (it pushes main and publishes).
 
 ## Task tracking
 Tasks live in the Obsidian vault, project folder `champions-of-the-sons`, prefix `COS` (`C:\Users\max\Documents\Obsidian Vault\champions-of-the-sons`). See `Ticket System.md` in the vault root for everything else. GitHub Issues and TODO files are not used.
