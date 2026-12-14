@@ -77,6 +77,45 @@ internal static class AbilityTargets
     }
 
     public static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
+
+    /// <summary>
+    /// Line of sight (Max 2026-12-13: enemies cast at players on another floor or behind walls): nothing solid between
+    /// <paramref name="from"/> and <paramref name="to"/> but characters (enemies, the local player, teammates' bodies), which
+    /// never block. Self-tests that place a virtual player (<see cref="TestPosition"/>) always see.
+    /// </summary>
+    public static bool Sees(Vector3 from, Vector3 to)
+    {
+        if (TestPosition != null) return true;
+        var dir = to - from;
+        float len = dir.magnitude;
+        if (len < 0.5f) return true;
+        try
+        {
+            foreach (var h in Physics.RaycastAll(from, dir / len, len, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (h.distance > len - 0.8f || h.collider == null) continue; // the target's own collider
+                if (IsCharacter(h.collider.transform)) continue;
+                return false;
+            }
+        }
+        catch
+        {
+            // a collider torn down mid-query: count the line as clear this time
+        }
+        return true;
+    }
+
+    /// <summary>Whether a player standing at <paramref name="playerFeet"/> is in sight of <paramref name="origin"/> (aimed at the chest).</summary>
+    public static bool SeesPlayer(Vector3 origin, Vector3 playerFeet) => Sees(origin, playerFeet + Vector3.up * 1.3f);
+
+    private static bool IsCharacter(Transform t)
+    {
+        var root = t.root;
+        if (LocalPlayer.Transform != null && root == LocalPlayer.Transform.root) return true;
+        foreach (var b in Net.CoopBodies.All)
+            if (b.Root != null && root == b.Root.root) return true;
+        return t.GetComponentInParent<Sons.Ai.Vail.VailActor>() != null;
+    }
 }
 
 /// <summary>Damage and crowd control from abilities onto the player, plus per-enemy counters the self-tests read (only kept while self-testing).</summary>

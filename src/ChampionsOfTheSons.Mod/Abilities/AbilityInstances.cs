@@ -34,6 +34,20 @@ internal abstract class AbilityInstance : IDisposable
     protected Vector3 EnemyPos => Enemy.Actor!.transform.position;
     protected Vector3 Chest => EnemyPos + Vector3.up * 1.4f;
 
+    private float _sightAt = -10;
+    private bool _sight;
+
+    /// <summary>Line of sight from the enemy's chest to the local player, looked up at most four times a second (auras and
+    /// lasting casts check every frame).</summary>
+    protected bool SeesCached(Vector3 player)
+    {
+        float now = Time.time;
+        if (now - _sightAt < 0.25f) return _sight;
+        _sightAt = now;
+        _sight = AbilityTargets.SeesPlayer(Chest, player);
+        return _sight;
+    }
+
     /// <summary>A debuff on the local player (COS-89), one source per enemy ability, so separate enemies stack as separate sources.</summary>
     protected void Debuff(string buffId, double seconds, double amount) => PlayerDebuffs.Buffs.Apply(buffId, Key, seconds, amount);
 
@@ -129,6 +143,7 @@ internal abstract class AuraInstance : AbilityInstance
         foreach (var p in AbilityTargets.Positions())
         {
             if (AbilityTargets.Flat(p, EnemyPos) > Spec.Radius || Mathf.Abs(p.y - EnemyPos.y) > 6) continue;
+            if (!SeesCached(p)) continue; // not through a floor or a wall
             inside = true;
             InsideEachFrame(p);
         }
@@ -251,6 +266,8 @@ internal abstract class CastInstance : AbilityInstance
             if (!Enemy.Combat.Gate.CanStart) return; // another ability of this enemy is casting, or the shared lockout runs (COS-90)
             if (AbilityTargets.NearestTarget(EnemyPos) is not { } target) return;
             if (!ActiveAbilityRules.InRange(Spec, Vector3.Distance(target.Position, EnemyPos))) return;
+            // An enemy only casts at a player it can see: not through walls, floors or the ground (Max 2026-12-13).
+            if (!AbilityTargets.SeesPlayer(Chest, target.Position)) return;
             if (!Enemy.Combat.Gate.TryBegin()) return;
             TargetId = target.Id;
             TargetIsLocal = target.Id == AbilityTargets.LocalId && AbilityTargets.PlayerAlive;
@@ -313,7 +330,7 @@ internal sealed class MeteorInstance : CastInstance
         if (T < Spec.Windup) return false;
         Flash(new Color(1f, 0.55f, 0.1f), _spot + Vector3.up, (float)Spec.Radius, 0.5f);
         foreach (var p in AbilityTargets.Positions())
-            if (AbilityTargets.Flat(p, _spot) <= Spec.Radius && Mathf.Abs(p.y - _spot.y) < 5)
+            if (AbilityTargets.Flat(p, _spot) <= Spec.Radius && Mathf.Abs(p.y - _spot.y) < 5 && AbilityTargets.SeesPlayer(_spot + Vector3.up, p))
             {
                 AbilityDamage.HitPlayer(Enemy, EnemyAbility.Meteor, ActiveAbilityRules.Damage(Enemy.Combat.Difficulty, EnemyAbility.Meteor, Rng));
                 // COS-90: the blast corrodes armor (accumulates per enemy).
@@ -384,7 +401,7 @@ internal sealed class LaserInstance : CastInstance
         {
             _tick = (float)Spec.TickSeconds;
             foreach (var p in AbilityTargets.Positions())
-                if (ActiveAbilityRules.BeamHits(Num(p + Vector3.up), Num(Chest), Num(_to), Spec.Radius))
+                if (ActiveAbilityRules.BeamHits(Num(p + Vector3.up), Num(Chest), Num(_to), Spec.Radius) && AbilityTargets.SeesPlayer(Chest, p))
                 {
                     AbilityDamage.HitPlayer(Enemy, EnemyAbility.Laser, ActiveAbilityRules.Damage(Enemy.Combat.Difficulty, EnemyAbility.Laser, Rng));
                     // COS-90: the beam leaves the player sluggish and weakened.
@@ -431,7 +448,7 @@ internal sealed class BlackHoleInstance : CastInstance
         foreach (var p in AbilityTargets.Positions())
         {
             float dist = Vector3.Distance(p + Vector3.up, _center);
-            if (dist >= Spec.Radius) continue;
+            if (dist >= Spec.Radius || !AbilityTargets.SeesPlayer(_center, p)) continue;
             // Only the local player can be pulled (co-op: the owner applies the pull to their own character).
             var dir = (_center - (p + Vector3.up)).normalized;
             // Dense Matter (perk, COS-87): the local player is not pulled.
@@ -493,7 +510,7 @@ internal sealed class FlareInstance : CastInstance
             _orb.transform.localScale = Vector3.one * 2.5f;
             AbilityVisuals.AddLight(_orb, new Color(1f, 0.95f, 0.75f), 45, 400);
             foreach (var p in AbilityTargets.Positions())
-                if (AbilityTargets.Flat(p, _burst) <= Spec.Radius)
+                if (AbilityTargets.Flat(p, _burst) <= Spec.Radius && AbilityTargets.SeesPlayer(_burst, p))
                     AbilityDamage.HitPlayer(Enemy, EnemyAbility.Flare, ActiveAbilityRules.Damage(Enemy.Combat.Difficulty, EnemyAbility.Flare, Rng));
         }
         return T >= Spec.Windup + Spec.Duration;
@@ -541,6 +558,7 @@ internal sealed class CataclysmInstance : CastInstance
         foreach (var p in AbilityTargets.Positions())
         {
             if (AbilityTargets.Flat(p, EnemyPos) > Spec.Radius || Mathf.Abs(p.y - EnemyPos.y) > 8) continue;
+            if (!SeesCached(p)) continue; // not through a floor or a wall
             if (_arcane) AbilityForces.AddSlow(Key, ActiveAbilityRules.ArcaneSlow, 0.4f);
             if (damage) AbilityDamage.HitPlayer(Enemy, Spec.Ability, ActiveAbilityRules.Damage(Enemy.Combat.Difficulty, Spec.Ability, Rng));
         }

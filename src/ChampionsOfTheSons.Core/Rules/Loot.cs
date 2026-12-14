@@ -177,7 +177,8 @@ public sealed class LootRoller
         return (Math.Min(a, b), Math.Max(a, b));
     }
 
-    /// <summary>v = U(min,max) × level^pow, capped, × multiplier (the slot's, else the stat's) × rarity multiplier, capped again.</summary>
+    /// <summary>v = U(min,max) × level^pow, capped, × multiplier (the slot's, else the stat's) × rarity multiplier, capped again;
+    /// a whole-number stat is at least 1.</summary>
     public static double RollValue(ItemStatDef stat, int level, int rarity, Rng rng, double? multiplier = null) =>
         Scale(stat, rng.Range((float)stat.Min, (float)stat.Max), level, rarity, multiplier);
 
@@ -188,8 +189,14 @@ public sealed class LootRoller
         v *= multiplier ?? stat.Multiplier;
         v *= RarityMultiplier[Rarities.Clamp(rarity)];
         if (stat.Cap is double cap2) v = Math.Min(v, cap2);
+        // A whole-number stat never rolls a dead 0 (a low-level Common "+0 Strength"): at least 1 (Max 2026-12-13, COS-242).
+        if (v != 0 && Math.Abs(v) < 1 && RoundsToWhole(stat)) v = Math.Sign(v);
         return v;
     }
+
+    /// <summary>Every effect of the stat rounds the rolled amount to a whole number (attributes, armor, armor piercing).</summary>
+    public static bool RoundsToWhole(ItemStatDef stat) =>
+        stat.Effects.Count > 0 && stat.Effects.All(e => e.Value == null && e.Transform == EffectTransform.Round && e.Scale == 1);
 
     /// <summary>
     /// Gives every pool stat without a known slot (old saves, slot -1) the first free slot that offers it. Sockets keep -1.

@@ -25,6 +25,21 @@ public class LootTests
         }
     }
 
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(-1.0)]
+    public void A_whole_number_stat_never_rolls_zero(double multiplier)
+    {
+        var whole = new ItemStatDef { Id = "t.whole", Min = 0.1, Max = 0.2, LevelPow = 0,
+            Effects = { new StatEffect { Stat = "strength", Op = EffectOp.Add, Transform = EffectTransform.Round } } };
+        var frac = new ItemStatDef { Id = "t.frac", Min = 0.1, Max = 0.2, LevelPow = 0,
+            Effects = { new StatEffect { Stat = "crit_chance", Op = EffectOp.Add, Transform = EffectTransform.X } } };
+        var rng = new Rng(3);
+        Assert.Equal(multiplier, LootRoller.RollValue(whole, 1, 0, rng, multiplier));
+        Assert.Equal((multiplier, multiplier), LootRoller.ValueRange(whole, 1, 0, multiplier));
+        Assert.InRange(Math.Abs(LootRoller.RollValue(frac, 1, 0, rng, multiplier)), 0.05, 0.13); // fractional stats keep their value
+    }
+
     [Fact]
     public void Higher_rarity_rolls_stronger_on_average()
     {
