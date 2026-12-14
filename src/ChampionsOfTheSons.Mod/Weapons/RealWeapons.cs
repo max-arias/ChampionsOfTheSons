@@ -113,6 +113,10 @@ internal static class RealWeapons
                 data._pickupCanBeBundled = false;
                 data._dropsOnDeath = false;
                 data._alwaysDropOnUnequip = false;
+                // No first-look inspection: the game never counted ours as seen, so the machete-based weapons played it on
+                // every draw, and a weapon key pressed meanwhile waited ~2 s for it to end (one press looked like none).
+                data._hasFirstLook = false;
+                data._playFirstLookAtBeforeEveryEquip = false;
                 data._uiData._itemId = w.Id;
                 data._uiData._title = w.TypeId;
                 data._uiData._translationKey = null;
@@ -361,4 +365,6 @@ public sealed class RealWeaponsFeature : IModFeature
         WeaponSlotSync.Reset();
         PolearmThrow.Reset();
     }
+
+    public void RegisterSelfTests() => WeaponBarKeysSelfTest.Register();
 }

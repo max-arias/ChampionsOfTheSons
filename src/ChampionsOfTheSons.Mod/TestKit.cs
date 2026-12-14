@@ -302,9 +302,53 @@ public static class TestKit
         _releaseAtTime = Time.realtimeSinceStartup + seconds;
     }
 
+    private static UnityEngine.InputSystem.Key _keyDown = UnityEngine.InputSystem.Key.None;
+    private static int _keyReleaseAtFrame = -1;
+
+    /// <summary>A tap of a keyboard key through the game's own input: down now, up a few frames later.</summary>
+    public static void TapKey(UnityEngine.InputSystem.Key key)
+    {
+        var kb = EnsureKeyboard();
+        if (kb == null) { SelfTest.Log("tap key: no keyboard"); return; }
+        KeyEvent(kb, key, true);
+        _keyDown = key;
+        _keyReleaseAtFrame = Time.frameCount + 3;
+    }
+
+    /// <summary>The keyboard; headless runs have none, so one is added the way a plugged-in keyboard appears.</summary>
+    public static UnityEngine.InputSystem.Keyboard? EnsureKeyboard()
+    {
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb != null) return kb;
+        try { UnityEngine.InputSystem.InputSystem.AddDevice("Keyboard", null, null); }
+        catch (Exception e) { SelfTest.Log("keyboard: add failed " + e.Message); }
+        return UnityEngine.InputSystem.Keyboard.current;
+    }
+
+    private static void KeyEvent(UnityEngine.InputSystem.Keyboard kb, UnityEngine.InputSystem.Key key, bool down)
+    {
+        try
+        {
+            var buffer = UnityEngine.InputSystem.LowLevel.StateEvent.From(kb, out var ev, Unity.Collections.Allocator.Temp);
+            UnityEngine.InputSystem.InputControlExtensions.WriteValueIntoEvent(kb[key], down ? 1f : 0f, ev);
+            UnityEngine.InputSystem.InputSystem.QueueEvent(ev);
+            buffer.Dispose();
+        }
+        catch (Exception e)
+        {
+            SelfTest.Log("tap key: keyboard event failed " + e.Message);
+        }
+    }
+
     /// <summary>Per frame while self-tests run: releases a tapped button.</summary>
     public static void Tick()
     {
+        if (_keyReleaseAtFrame >= 0 && Time.frameCount >= _keyReleaseAtFrame)
+        {
+            _keyReleaseAtFrame = -1;
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null) KeyEvent(kb, _keyDown, false);
+        }
         bool due = (_releaseAtFrame >= 0 && Time.frameCount >= _releaseAtFrame) || (_releaseAtTime >= 0 && Time.realtimeSinceStartup >= _releaseAtTime);
         var mouse = UnityEngine.InputSystem.Mouse.current;
         if (_aimReleaseAt >= 0 && Time.realtimeSinceStartup >= _aimReleaseAt)

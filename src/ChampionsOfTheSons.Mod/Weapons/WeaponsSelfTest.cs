@@ -257,7 +257,7 @@ internal static class WeaponsSelfTest
     }
 
     /// <summary>One typed item per weapon type, from items.json.</summary>
-    private static readonly (string Item, string Type)[] Typed =
+    internal static readonly (string Item, string Type)[] Typed =
     {
         ("item.rage", "great_sword"), ("item.relic_hammer", "hammer"), ("item.axe_of_swiftness", "axe"),
         ("item.rusty_polearm", "polearm"), ("item.soulstring", "greatbow"),
@@ -275,7 +275,7 @@ internal static class WeaponsSelfTest
     private static int _barKey;
 
     /// <summary>COS-189: bows use the player's own arrows; the test gives some so the greatbow can draw.</summary>
-    private static void GiveArrows()
+    internal static void GiveArrows()
     {
         int id = ArrowId();
         if (id > 0 && LocalPlayer.Inventory.AmountOf(id, true, false) < 5) LocalPlayer.Inventory.AddItem(id, 10, true, false, null);
