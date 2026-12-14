@@ -35,5 +35,9 @@ RPG overhaul mod for Sons of the Forest (RedLoader 0.8.6, .NET 6, IL2CPP, HDRP, 
 - Do not copy code or lore/description text from the original Champions of the Forest repo (it has no license). Mechanics and numbers are fine.
 - Tests: rules, save migrations and codec round-trips. No tests that restate content values.
 
+## Commits and releases
+- Conventional commit subjects: `type(scope): summary (COS-123)`. `feat` = new player-facing behavior, `fix` = bug fix, `perf`; `refactor`, `test`, `docs`, `build`, `chore` release nothing. `!` after the type or a `BREAKING CHANGE:` footer for save or co-op protocol breaks.
+- Releases: `just release` on a clean main (docs/release.md). It picks the version from those subjects, so the type matters. Don't bump `manifest.json` by hand.
+
 ## Task tracking
 Tasks live in the Obsidian vault, project folder `champions-of-the-sons`, prefix `COS` (`C:\Users\max\Documents\Obsidian Vault\champions-of-the-sons`). See `Ticket System.md` in the vault root for everything else. GitHub Issues and TODO files are not used.

@@ -2,6 +2,18 @@
 
 Packaging only; publishing is Max's call (COS-29).
 
+## Cut a release (GitHub)
+
+```powershell
+just release-dry      # the next version and the release notes, nothing changed
+just release          # bump, package, commit, tag, push main, GitHub release with the zip
+just release minor    # force patch | minor | major
+```
+
+`tools/release.ps1` runs locally (no CI: the build needs the game's interop assemblies). From a clean `main` in step with `origin`, it reads the commits since the last `v*` tag as conventional commits, bumps `manifest.json`, runs `package-release.ps1` (all checks), commits `chore(release): vX.Y.Z`, tags `vX.Y.Z`, pushes main and the tag together and creates the GitHub release with the zip, grouped notes and the SHA-256. Needs `gh` logged in.
+
+Bump: `feat:` minor, `fix:`/`perf:` patch, `!` or a `BREAKING CHANGE:` footer major (minor while the version is 0.x). Commits of other types alone release nothing (force a bump to release anyway).
+
 ## Build the zip
 
 ```powershell
@@ -32,7 +44,7 @@ RedLoader's schema (https://raw.githubusercontent.com/ToniMacaroni/RedLoader/mai
 - Targeted headless self-tests of the features changed since the last release (`tools/run-selftest.ps1 -Headless -Only ...`; the full suite is disabled), one co-op run (`tools/run-coop-test.ps1 -Windowed`).
 - Strict translations pass. The 12 translations ship as machine translations, said so on the page and in README.txt (Max, Wave 7); the native review (COS-39) follows after release.
 - `CREDITS.md` lists every third-party asset in the build.
-- Bump `version` in the manifest.
+- Bump `version` in the manifest (`just release` does it).
 
 ## Page text (fill in on the upload form)
 
