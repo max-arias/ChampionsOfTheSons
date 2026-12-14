@@ -10,7 +10,7 @@ just release          # bump, package, commit, tag, push main, GitHub release wi
 just release minor    # force patch | minor | major
 ```
 
-`tools/release.ps1` runs locally (no CI: the build needs the game's interop assemblies). From a clean `main` in step with `origin`, it reads the commits since the last `v*` tag as conventional commits, bumps `manifest.json`, runs `package-release.ps1` (all checks), commits `chore(release): vX.Y.Z`, tags `vX.Y.Z`, pushes main and the tag together and creates the GitHub release with the zip, grouped notes and the SHA-256. Needs `gh` logged in.
+`tools/release.ps1` runs locally (no CI: the build needs the game's interop assemblies). From a clean `main` in step with `origin`, it reads the commits since the last `v*` tag as conventional commits, bumps `manifest.json`, runs `package-release.ps1` (all checks), commits `chore(release): vX.Y.Z`, tags `vX.Y.Z`, pushes main and the tag together and creates the GitHub release with the zip and the grouped change notes (no install steps: those live in the README). Needs `gh` logged in.
 
 Bump: `feat:` minor, `fix:`/`perf:` patch, `!` or a `BREAKING CHANGE:` footer major (minor while the version is 0.x). Commits of other types alone release nothing (force a bump to release anyway).
 

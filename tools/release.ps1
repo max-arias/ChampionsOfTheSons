@@ -95,8 +95,6 @@ foreach ($name in $sections.Keys) {
     foreach ($c in $sections[$name]) { [void]$notes.AppendLine((Format-Line $c)) }
     [void]$notes.AppendLine()
 }
-[void]$notes.AppendLine('## Install').AppendLine()
-[void]$notes.AppendLine('Needs RedLoader 0.8.6. Extract the zip into the Sons of the Forest folder. Every player (and a dedicated server) needs the same version.')
 
 Write-Host "release: $current -> $next ($level, from $($commits.Count) commit(s) since $baseLabel)"
 Write-Host ''
@@ -117,7 +115,6 @@ try {
 $zip = Join-Path $root "dist/ChampionsOfTheSons-$next.zip"
 if (-not (Test-Path $zip)) { throw "no zip at $zip" }
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-[void]$notes.AppendLine().AppendLine("SHA-256 of ChampionsOfTheSons-$next.zip: ``$hash``")
 
 Invoke-Git add -- $manifestPath | Out-Null
 Invoke-Git commit -q -m "chore(release): $tag" | Out-Null
