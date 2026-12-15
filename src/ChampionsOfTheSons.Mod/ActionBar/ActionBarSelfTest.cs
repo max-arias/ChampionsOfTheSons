@@ -146,7 +146,10 @@ internal static class ActionBarSelfTest
             string text = ActionBar.Instance?.AmmoText ?? "";
             SelfTest.Log($"actionbar: ammo held {held}, in bag {inv}, readout '{text}', loaded type {type}, shotgun fires [{string.Join(",", AmmoInfo.AmmoOf(shotgun))}]");
             SelfTest.Check("actionbar: the shotgun fires buckshot (game item data)", AmmoInfo.AmmoOf(shotgun).Contains(buckshot));
-            SelfTest.Check("actionbar: the readout shows loaded / reserve from the game", held is { } h && h.Reserve == inv && text == $"{h.Loaded} / {h.Reserve}", text);
+            SelfTest.Check("actionbar: a melee weapon shows no ammo count", AmmoInfo.Reserve(RealWeapons.MacheteId) < 0 && AmmoInfo.Reserve(RealWeapons.ByType("long_sword")?.Id ?? 0) < 0
+                && AmmoInfo.Reserve(474) < 0 && AmmoInfo.Reserve(RealWeapons.ByType("polearm")?.Id ?? 0) < 0, // spears: thrown, still melee
+                $"machete [{string.Join(",", AmmoInfo.AmmoOf(RealWeapons.MacheteId))}], game list {Sons.Items.Core.ItemDatabaseManager.ItemById(RealWeapons.MacheteId)?.CompatibleAmmo?.Count}");
+            SelfTest.Check("actionbar: the readout shows loaded / reserve from the game", held is { } h && h.Reserve == inv && text == ActionBar.AmmoLine(h.Loaded, h.Reserve, h.Total) && text.Contains($"{h.Loaded} / {inv}"), text);
             TestKit.Screenshot("actionbar-ammo");
         });
         SelfTest.Add(t += 0.5f, "actionbar: put the shotgun away", () =>

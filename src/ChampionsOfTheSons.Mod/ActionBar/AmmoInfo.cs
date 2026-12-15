@@ -28,6 +28,14 @@ internal static class AmmoInfo
         {
             var data = ItemDatabaseManager.ItemById(itemId);
             if (data == null) return Array.Empty<int>(); // not registered yet (mod items): ask again later
+            // Melee weapons can list compatible ammo too (Max: a melee cell showed a count): only items whose held model fires
+            // (a RangedWeapon: guns, bows, crossbows) count.
+            var held = data._heldPrefab;
+            if (held == null) return Array.Empty<int>(); // not loaded yet: ask again later
+            if (held.GetComponentInChildren<RangedWeapon>(true) == null) return AmmoIds[itemId] = Array.Empty<int>();
+            // Max (2026-12-15): spears can be thrown (a RangedWeapon too) but are melee weapons: no ammo count on them.
+            if (held.GetComponentInChildren<MeleeWeaponController>(true) != null || held.GetComponentInChildren<SpearWeaponController>(true) != null)
+                return AmmoIds[itemId] = Array.Empty<int>();
             var compatible = data.CompatibleAmmo;
             if (compatible != null)
                 for (int i = 0; i < compatible.Count; i++)
@@ -51,9 +59,9 @@ internal static class AmmoInfo
         return n;
     }
 
-    /// <summary>The drawn ranged weapon's ammo: rounds loaded (-1 for a weapon without a magazine, like a bow) and rounds of
-    /// the loaded ammo type in the inventory. Null when no ranged weapon is drawn.</summary>
-    public static (int Loaded, int Reserve, int Capacity)? Held()
+    /// <summary>The drawn ranged weapon's ammo: rounds loaded (-1 for a weapon without a magazine, like a bow), rounds of the
+    /// loaded ammo type in the inventory, and of every ammo type it fires. Null when no ranged weapon is drawn.</summary>
+    public static (int Loaded, int Reserve, int Total, int Capacity)? Held()
     {
         var inv = LocalPlayer.Inventory;
         var player = LocalPlayer.Transform;
@@ -70,11 +78,14 @@ internal static class AmmoInfo
             _searchedAt = now;
             _ranged = player.GetComponentInChildren<RangedWeapon>(false);
         }
+        if (AmmoOf(held).Length == 0) return null; // melee (spears) and items with no ammo: no readout
         var ammo = _ranged?.GetAmmo();
         if (ammo == null) return null;
         int type = ammo._type;
-        int reserve = type > 0 ? Math.Max(0, inv.AmountOf(type, true, false)) : Math.Max(0, Reserve(held));
-        return ammo.UsesInternalAmmoStorage() ? (ammo.GetRemainingAmmo(), reserve, ammo.GetCapacity()) : (-1, reserve, 0);
+        int total = Math.Max(0, Reserve(held));
+        int reserve = type > 0 ? Math.Max(0, inv.AmountOf(type, true, false)) : total;
+        total = Math.Max(total, reserve);
+        return ammo.UsesInternalAmmoStorage() ? (ammo.GetRemainingAmmo(), reserve, total, ammo.GetCapacity()) : (-1, reserve, total, 0);
     }
 
     public static void Reset()

@@ -1245,6 +1245,7 @@
  "stat.stunonhit.name": "Étourdissement par coup",
  "stat.thorns.name": "Épines",
  "stat.vitality.name": "Vitalité",
+ "ui.actionbar.ammo": "Munitions : {0}",
  "ui.book.attr.agility": "Agilité",
  "ui.book.attr.agility.per": "Par point : dégâts à distance +{0}%, vitesse d'attaque +{1}%, énergie max +{2}",
  "ui.book.attr.card": "{0} dépensé(s) ; {1} au total avec les atouts. Cliquez sur + pour en ajouter un (clic droit : 10), sur - pour en retirer un. Gratuit.",

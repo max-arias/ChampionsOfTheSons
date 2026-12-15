@@ -1245,6 +1245,7 @@
  "stat.stunonhit.name": "Vuruşta sersemletme",
  "stat.thorns.name": "Diken",
  "stat.vitality.name": "Canlılık",
+ "ui.actionbar.ammo": "Cephane: {0}",
  "ui.book.attr.agility": "Çeviklik",
  "ui.book.attr.agility.per": "Her puan: menzilli hasar +{0}%, saldırı hızı +{1}%, maks. enerji +{2}",
  "ui.book.attr.card": "{0} harcandı; perklerle toplam {1}. Puan eklemek için + tuşuna tıkla (sağ tık: 10), geri almak için -. Ücretsiz.",

@@ -14,7 +14,7 @@ namespace ChampionsOfTheSons.Mod.Hud;
 /// </summary>
 internal sealed class VitalsNumbers
 {
-    private SLabelOptions _health = null!, _energy = null!;
+    private HudCard _health = null!, _energy = null!;
     private VitalsGui? _gui;
     private float _search, _timer;
     private string _lastHealth = "", _lastEnergy = "";
@@ -30,19 +30,18 @@ internal sealed class VitalsNumbers
 
     public void Build(SContainerOptions layer)
     {
-        _health = Make(layer, "#FF8A80", TextAlignmentOptions.Right);
-        _energy = Make(layer, "#7FE3DA", TextAlignmentOptions.Left);
+        _health = Make(layer, "#FF8A80");
+        _energy = Make(layer, "#7FE3DA");
     }
 
-    private static SLabelOptions Make(SContainerOptions layer, string hex, TextAlignmentOptions align)
+    // Max (2026-12-15): a see-through grey card behind each number, so it reads over grass and sky.
+    private static HudCard Make(SContainerOptions layer, string hex)
     {
-        var l = HudKit.Label("", 17, hex, align).TopLeft(0, 0).Size(160, 24);
-        layer.Add(l);
-        l.TextObject.fontStyle = FontStyles.Bold;
-        l.TextObject.outlineWidth = 0.2f;
-        l.TextObject.outlineColor = new Color32(0, 0, 0, 200);
-        l.Active(false);
-        return l;
+        var card = new HudCard(13, hex, "#202020A8", 9, 4);
+        layer.Add(card.Root);
+        card.Label.TextObject.outlineWidth = 0.15f;
+        card.Label.TextObject.outlineColor = new Color32(0, 0, 0, 200);
+        return card;
     }
 
     public void Clear()
@@ -50,8 +49,8 @@ internal sealed class VitalsNumbers
         _gui = null;
         _search = 0;
         Placed = false;
-        _health?.Active(false);
-        _energy?.Active(false);
+        _health?.Hide();
+        _energy?.Hide();
     }
 
     public void Update(float dt, bool show)
@@ -71,15 +70,17 @@ internal sealed class VitalsNumbers
             // half and the teal stamina arc on its right half: health goes left of the ring, energy right of it. (Projecting the arcs through the vitals
             // camera does not work: the health disc is inactive and the energy disc sits behind that camera.)
             float H = UnityEngine.Screen.height, W = UnityEngine.Screen.width;
-            float cx = W - RingRight * H, cy = RingUp * H, gap = RingRadius * H + 0.008f * H;
-            var hp = new Vector2(cx - gap, cy);
-            var en = new Vector2(cx + gap, cy);
+            // Max (2026-12-15): small, at the bottom of the ring on each side: just outside it, 55° below the horizontal.
+            float cx = W - RingRight * H, cy = RingUp * H, r = RingRadius * H + 0.006f * H;
+            float dx = r * 0.574f, dy = r * 0.819f; // cos / sin 55°
+            var hp = new Vector2(cx - dx, cy - dy);
+            var en = new Vector2(cx + dx, cy - dy);
             Why = "placed";
             var health = vitals.Health;
             string h = health != null ? $"{HudKit.Grouped(health._currentValue)} / {HudKit.Grouped(health.GetMax())}" : "";
             string e = $"{HudKit.Grouped(Spells.SpellCaster.Energy)} / {HudKit.Grouped(Spells.SpellCaster.MaxEnergy)}";
-            if (h != _lastHealth) { _health.TextObject.text = h; _lastHealth = h; }
-            if (e != _lastEnergy) { _energy.TextObject.text = e; _lastEnergy = e; }
+            if (h != _lastHealth) { _health.Set(h); _lastHealth = h; }
+            if (e != _lastEnergy) { _energy.Set(e); _lastEnergy = e; }
             Put(_health, hp, 1);
             Put(_energy, en, 0);
             HealthScreen = hp;
@@ -97,8 +98,9 @@ internal sealed class VitalsNumbers
     private void Hide()
     {
         if (!Placed) return;
-        _health.Active(false);
-        _energy.Active(false);
+        _health.Hide();
+        _energy.Hide();
+        _lastHealth = _lastEnergy = "";
         Placed = false;
     }
 
@@ -115,10 +117,9 @@ internal sealed class VitalsNumbers
     private const float RingRight = 0.154f, RingUp = 0.142f, RingRadius = 0.077f;
 
     /// <summary>Puts a label's left (pivot 0) or right (pivot 1) edge at a screen point (pixels, origin bottom-left), vertically centred.</summary>
-    private static void Put(SLabelOptions label, Vector2 at, float pivotX)
+    private static void Put(HudCard card, Vector2 at, float pivotX)
     {
         float k = HudKit.CanvasPerPixel;
-        HudKit.Place(label.RectTransform, Vector2.zero, new Vector2(pivotX, 0.5f), at.x * k, at.y * k);
-        if (!label.Root.activeSelf) label.Active(true);
+        HudKit.Place(card.Root.RectTransform, Vector2.zero, new Vector2(pivotX, 0.5f), at.x * k, at.y * k);
     }
 }

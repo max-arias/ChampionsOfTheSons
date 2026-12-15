@@ -1245,6 +1245,7 @@
  "stat.stunonhit.name": "Betäubung bei Treffer",
  "stat.thorns.name": "Dornen",
  "stat.vitality.name": "Vitalität",
+ "ui.actionbar.ammo": "Munition: {0}",
  "ui.book.attr.agility": "Geschicklichkeit",
  "ui.book.attr.agility.per": "Pro Punkt: Fernkampfschaden +{0}%, Angriffstempo +{1}%, maximale Energie +{2}",
  "ui.book.attr.card": "{0} ausgegeben; {1} insgesamt mit Perks. Klicke auf +, um einen hinzuzufügen (Rechtsklick: 10), auf -, um einen zurückzunehmen. Kostenlos.",

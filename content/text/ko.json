@@ -1245,6 +1245,7 @@
  "stat.stunonhit.name": "적중 시 기절",
  "stat.thorns.name": "가시",
  "stat.vitality.name": "활력",
+ "ui.actionbar.ammo": "탄약: {0}",
  "ui.book.attr.agility": "민첩성",
  "ui.book.attr.agility.per": "포인트당: 원거리 피해 +{0}%, 공격 속도 +{1}%, 최대 에너지 +{2}",
  "ui.book.attr.card": "{0} 사용, 특전 포함 총 {1}. +를 클릭하면 하나 추가(우클릭: 10), -를 클릭하면 하나 회수. 무료.",

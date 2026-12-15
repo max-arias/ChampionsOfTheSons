@@ -1245,6 +1245,7 @@
  "stat.stunonhit.name": "命中暈眩",
  "stat.thorns.name": "荊棘",
  "stat.vitality.name": "體質",
+ "ui.actionbar.ammo": "彈藥：{0}",
  "ui.book.attr.agility": "敏捷",
  "ui.book.attr.agility.per": "每點：遠程傷害 +{0}%，攻擊速度 +{1}%，最大能量 +{2}",
  "ui.book.attr.card": "已分配 {0}；含專長共 {1}。點擊 + 增加一點（右鍵：10 點），點擊 - 收回一點。免費。",

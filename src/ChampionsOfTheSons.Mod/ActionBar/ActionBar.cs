@@ -35,11 +35,10 @@ internal sealed class ActionBar
     private readonly SpellBar _spells = new();
     public readonly ItemGroup Weapons = new(weapons: true), Consumables = new(weapons: false);
     private float _itemTimer;
-    private SLabelOptions _ammo = null!;
+    private HudCard _ammo = null!;
     private string _ammoShown = "";
-    private float _ammoX = float.NaN;
 
-    /// <summary>The drawn weapon's ammo readout ("loaded / reserve", or the reserve for a bow); empty when none (self-test).</summary>
+    /// <summary>The drawn weapon's ammo line (<see cref="AmmoLine"/>); empty when none (self-test).</summary>
     public string AmmoText => _ammoShown;
 
     public bool Visible => _root.Root.activeSelf;
@@ -62,12 +61,11 @@ internal sealed class ActionBar
         bar.Add(HudArt.Piece(HudArt.Clasp, 1, UiTheme.BoneDark).TopLeft(x + 4, 4).Size(ClaspW - 8, Height - 8));
         x += ClaspW;
         Consumables.Build(bar, x, itemY);
-        // COS-250: the drawn weapon's ammo, just above its cell (or above the weapon group when it is not on the bar).
-        _ammo = HudKit.Label("", 17, UiTheme.Bone, TMPro.TextAlignmentOptions.Bottom).Size(ItemCell + 40, 22);
-        _ammo.TextObject.fontStyle = TMPro.FontStyles.Bold;
-        BarSlot.Outline(_ammo, 0.3f);
-        bar.Add(_ammo);
-        _ammo.Active(false);
+        // COS-250: the drawn weapon's ammo just right of the bar, top aligned (Max: "Ammo: 10 / 80 (200)"), on a dark card.
+        _ammo = new HudCard(19, UiTheme.Bone, "#000000A6", 12, 6);
+        BarSlot.Outline(_ammo.Label, 0.2f);
+        bar.Add(_ammo.Root);
+        HudKit.Place(_ammo.Root.RectTransform, new Vector2(0, 1), new Vector2(0, 1), Width + 18, -8);
         HudKit.NoRaycast(_root.Root);
         _root.Active(false);
     }
@@ -89,27 +87,21 @@ internal sealed class ActionBar
     private void RefreshAmmo()
     {
         var held = AmmoInfo.Held();
-        string text = held is { } a ? (a.Loaded >= 0 ? $"{a.Loaded} / {a.Reserve}" : a.Reserve.ToString()) : "";
-        if (text != _ammoShown)
-        {
-            _ammoShown = text;
-            _ammo.Text(text);
-            _ammo.Active(text.Length > 0);
-            if (held is { } h)
-            {
-                bool empty = h.Loaded <= 0 && h.Reserve == 0;
-                bool low = h.Loaded == 0 || h.Reserve <= Math.Max(3, h.Capacity);
-                _ammo.TextObject.color = HudKit.C(empty ? UiTheme.Bad : low ? UiTheme.Gold : UiTheme.Bone);
-            }
-        }
-        if (text.Length == 0) return;
-        int pos = Weapons.HeldPosition();
-        float cx = Pad + (pos >= 0 ? pos * (ItemCell + ItemGap) + ItemCell / 2 : WeaponGroupW / 2);
-        if (!Mathf.Approximately(cx, _ammoX))
-        {
-            _ammoX = cx;
-            _ammo.TopLeft(cx - (ItemCell + 40) / 2, (Height - ItemCell) / 2 - 24);
-        }
+        string text = held is { } a ? AmmoLine(a.Loaded, a.Reserve, a.Total) : "";
+        _ammoShown = text;
+        if (held is not { } h) { _ammo.Hide(); return; }
+        bool empty = h.Loaded <= 0 && h.Reserve == 0;
+        bool low = h.Loaded == 0 || h.Reserve <= Math.Max(3, h.Capacity);
+        _ammo.Set(text, empty ? UiTheme.Bad : low ? UiTheme.Gold : UiTheme.Bone);
+    }
+
+    /// <summary>"Ammo: 10 / 80 (200)": loaded / rounds of the loaded type (rounds of every type it fires, when more). A bow
+    /// has nothing loaded: "Ammo: 80 (200)".</summary>
+    public static string AmmoLine(int loaded, int reserve, int total)
+    {
+        string n = loaded >= 0 ? $"{loaded} / {reserve}" : reserve.ToString();
+        if (total > reserve) n += $" ({total})";
+        return string.Format(UiText.T("ui.actionbar.ammo", "Ammo: {0}"), n);
     }
 
     /// <summary>Forces the item groups to re-read the game's hotkeys on the next update (tests, pad actions).</summary>

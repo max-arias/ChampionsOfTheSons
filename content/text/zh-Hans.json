@@ -1245,6 +1245,7 @@
  "stat.stunonhit.name": "命中击晕",
  "stat.thorns.name": "荆棘",
  "stat.vitality.name": "体质",
+ "ui.actionbar.ammo": "弹药：{0}",
  "ui.book.attr.agility": "敏捷",
  "ui.book.attr.agility.per": "每点：远程伤害 +{0}%，攻击速度 +{1}%，最大能量 +{2}",
  "ui.book.attr.card": "已分配 {0}；含天赋共 {1}。点击 + 增加一点（右键：10 点），点击 - 收回一点。免费。",

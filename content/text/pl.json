@@ -1245,6 +1245,7 @@
  "stat.stunonhit.name": "Ogłuszenie przy trafieniu",
  "stat.thorns.name": "Ciernie",
  "stat.vitality.name": "Witalność",
+ "ui.actionbar.ammo": "Amunicja: {0}",
  "ui.book.attr.agility": "Zręczność",
  "ui.book.attr.agility.per": "Każdy punkt: obrażenia dystansowe +{0}%, szybkość ataku +{1}%, maks. energia +{2}",
  "ui.book.attr.card": "Wydano {0}; razem z atutami {1}. Kliknij +, by dodać punkt (prawy przycisk: 10), -, by cofnąć. Za darmo.",
