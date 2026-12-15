@@ -20,6 +20,7 @@ public sealed class HudFeature : IModFeature
     internal ProgressHud Progress { get; } = new();
     internal PartyHud Party { get; } = new();
     internal BuffHud Buffs { get; } = new();
+    internal VitalsNumbers Vitals { get; } = new();
 
     /// <summary>Whether the HUD layer (nameplates, XP bar, banners) is drawn this frame.</summary>
     internal bool Shown => _built && _root.Root.activeSelf;
@@ -37,6 +38,7 @@ public sealed class HudFeature : IModFeature
         Progress.Build(layer);
         Party.Build(layer);
         Buffs.Build(layer);
+        Vitals.Build(layer);
         HudKit.NoRaycast(_root.Root);
         _built = true;
 
@@ -66,12 +68,14 @@ public sealed class HudFeature : IModFeature
         using (Perf.Perf.Scope(PerfProgress)) Progress.Update(dt, true);
         using (Perf.Perf.Scope(PerfParty)) Party.Update(dt, true);
         Buffs.Update(dt);
+        Vitals.Update(dt, true);
     }
 
     public void OnGameStart()
     {
         Plates.Clear();
         Numbers.Clear();
+        Vitals.Clear();
     }
 
     private void OnEnemyHit(VailActor actor, EnemyRuntime runtime, double damage, bool crit)

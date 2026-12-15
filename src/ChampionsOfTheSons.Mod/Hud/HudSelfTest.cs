@@ -40,6 +40,17 @@ internal static class HudSelfTest
         });
         SelfTest.Add(T0 + 11.3f, "hud: vitals, slot states, merged numbers", HudGaps);
         SelfTest.Add(T0 + 11.6f, "hud: shot slot states", () => TestKit.Screenshot("hud-06-slots"));
+        // COS-251: current / max health and energy beside the game's vitals arcs.
+        SelfTest.Add(T0 + 11.7f, "hud: vitals numbers", () =>
+        {
+            var v = Hud.Vitals;
+            var health = TheForest.Utils.LocalPlayer.Vitals?.Health;
+            string want = health != null ? $"{HudKit.Grouped(health._currentValue)} / {HudKit.Grouped(health.GetMax())}" : "?";
+            SelfTest.Log($"hud: vitals numbers '{v.HealthText}' at {v.HealthScreen}, '{v.EnergyText}' at {v.EnergyScreen}, screen {UnityEngine.Screen.width}x{UnityEngine.Screen.height}; {v.Why}");
+            SelfTest.Check("hud: health shows current / max beside the game's arcs", v.Placed && v.HealthText == want, $"'{v.HealthText}', wanted '{want}', placed {v.Placed}");
+            SelfTest.Check("hud: energy shows current / max", v.EnergyText.Contains(" / "), v.EnergyText);
+            TestKit.Screenshot("hud-07-vitals");
+        });
         SelfTest.Add(T0 + 11.8f, "hud: hide the whole HUD", () => Config.ShowHud.Value = false);
         SelfTest.Add(T0 + 12.3f, "hud: hidden", HudHidden);
         SelfTest.Add(T0 + 13f, "hud: character sheet rows and tips", SheetTips);

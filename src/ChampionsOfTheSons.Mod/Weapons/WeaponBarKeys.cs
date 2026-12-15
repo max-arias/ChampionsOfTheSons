@@ -75,8 +75,18 @@ internal static class WeaponBarKeys
     }
 
     /// <summary>Every frame in the world: a bound key pressed while the player plays.</summary>
+    /// <summary>COS-249: how much faster the player's animator runs while a bar swap waits for the next weapon.</summary>
+    public const float SwapAnimSpeed = 3f;
+    private const float SwapBoostMax = 0.6f;
+    private static float _boostUntil = -1;
+    private static int _boostFor;
+
+    /// <summary>Whether a swap is running the animator fast right now (self-test).</summary>
+    public static bool Boosting => _boostUntil >= 0;
+
     public static void Tick()
     {
+        EndBoost(false);
         if (ScreenHost.IsOpen) return;
         bool controllable;
         try { controllable = GameState.IsPlayerControllable; } catch { return; }
@@ -103,6 +113,20 @@ internal static class WeaponBarKeys
                     LastAction = $"key {index}: {item.BaseId} is not a weapon";
                     return true;
                 }
+                // COS-249: the game waits for the held item's put-away animation before it draws the next one (polearm,
+                // greatbow: ~0.5 s with empty hands). A bar swap puts the old weapon away at once instead.
+                // Bows sit in the left hand: a mod bow there goes away at once too (a torch or lighter stays).
+                var inv = LocalPlayer.Inventory;
+                if (inv.RightHandItem != null) inv.StashRightHandItem(false, false, true);
+                if (inv.LeftHandItem is { } left && RealWeapons.IsReal(left._itemID)) inv.StashLeftHandItem(false, true);
+                // Even with empty hands, the player's animator takes ~0.5 s to leave a polearm or bow pose before the game
+                // draws the next weapon; running it fast until the weapon is in hand cuts that wait.
+                if (inv.RightHandItem == null && LocalPlayer.Animator is { } anim && RealWeapons.ByType(WeaponTypes.TypeOf(item, ModContent.Db)?.Id) is { } next)
+                {
+                    anim.speed = SwapAnimSpeed;
+                    _boostFor = next.Id;
+                    _boostUntil = UnityEngine.Time.unscaledTime + SwapBoostMax;
+                }
                 LastAction = $"key {index}: {item.BaseId} selected, drawn: {WeaponSlotSync.Draw()}";
             }
             else if (held)
@@ -119,5 +143,17 @@ internal static class WeaponBarKeys
         }
         ActionBarFeature.Bar.Dirty();
         return true;
+    }
+
+    /// <summary>Puts the animator back to normal speed once the swapped-to weapon is in hand, the boost ran out, or always
+    /// (<paramref name="now"/>: game start).</summary>
+    public static void EndBoost(bool now)
+    {
+        if (_boostUntil < 0) return;
+        var inv = LocalPlayer.Inventory;
+        bool arrived = inv != null && inv.RightHandItem?._itemID == _boostFor;
+        if (!now && !arrived && UnityEngine.Time.unscaledTime < _boostUntil) return;
+        _boostUntil = -1;
+        if (LocalPlayer.Animator is { } anim) anim.speed = 1f;
     }
 }

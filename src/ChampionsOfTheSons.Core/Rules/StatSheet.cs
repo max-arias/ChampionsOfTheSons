@@ -48,6 +48,36 @@ public sealed class StatSheet
 
     public bool IsOn(string statId) => Get(statId) != 0;
 
+    /// <summary>One group of sources' share of a stat (COS-254): flat adds summed, multipliers multiplied.</summary>
+    public readonly record struct StatPart(StatGroup Group, double Add, double Mult);
+
+    /// <summary>Where a stat's value comes from (COS-254), grouped as the character sheet shows it: the default, then each group's
+    /// adds and multipliers, in <see cref="StatGroup"/> order. Rebuilt the same way as <see cref="Get"/>:
+    /// (default + every add) × default multiplier × every multiplier.</summary>
+    public (double Default, double DefaultMult, List<StatPart> Parts) Breakdown(string statId)
+    {
+        double def = 0, defMult = 1;
+        if (_content.PlayerStats.TryGetValue(statId, out var d)) { def = d.Default; defMult = d.DefaultMult; }
+        var adds = new Dictionary<StatGroup, double>();
+        var mults = new Dictionary<StatGroup, double>();
+        foreach (var (source, list) in _sources)
+        {
+            var g = StatGroups.Of(source);
+            foreach (var m in list)
+            {
+                if (m.Stat != statId) continue;
+                if (m.Op == EffectOp.Add) adds[g] = adds.GetValueOrDefault(g) + m.Value;
+                else if (m.Op == EffectOp.Mult) mults[g] = mults.GetValueOrDefault(g, 1) * m.Value;
+                else if (m.Op == EffectOp.Div && m.Value != 0) mults[g] = mults.GetValueOrDefault(g, 1) / m.Value;
+            }
+        }
+        var parts = new List<StatPart>();
+        foreach (StatGroup g in Enum.GetValues(typeof(StatGroup)))
+            if (adds.ContainsKey(g) || mults.ContainsKey(g))
+                parts.Add(new StatPart(g, adds.GetValueOrDefault(g), mults.GetValueOrDefault(g, 1)));
+        return (def, defMult, parts);
+    }
+
     /// <summary>Value before any sources were added (the stat's default).</summary>
     public double GetDefault(string statId)
     {
@@ -107,4 +137,19 @@ public sealed class StatSheet
         }
         return _cache = result;
     }
+}
+
+/// <summary>The groups the character sheet splits a stat's sources into (COS-254).</summary>
+public enum StatGroup { Attributes, Gear, Sets, Perks, Effects }
+
+public static class StatGroups
+{
+    /// <summary>The group of a stat source id: equip.* slots (and the drawn weapon) are gear, "perks" and spell levels perks,
+    /// "attributes", "sets"; buffs, spell buffs and everything else are effects.</summary>
+    public static StatGroup Of(string sourceId) =>
+        sourceId.StartsWith("equip.", StringComparison.Ordinal) ? StatGroup.Gear
+        : sourceId == "attributes" ? StatGroup.Attributes
+        : sourceId == "sets" ? StatGroup.Sets
+        : sourceId is "perks" or "spell_level" ? StatGroup.Perks
+        : StatGroup.Effects;
 }

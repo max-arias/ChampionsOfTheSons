@@ -895,7 +895,7 @@
     {
       "id": "stat.block",
       "legacyId": 50,
-      "name": "Block",
+      "name": "Damage Block",
       "min": 0.95,
       "max": 1.65,
       "levelPow": 1.0,

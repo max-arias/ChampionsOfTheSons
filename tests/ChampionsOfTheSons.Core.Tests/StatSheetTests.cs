@@ -67,4 +67,19 @@ public class StatSheetTests
         _sheet.RemoveSource("missing");
         Assert.Equal(2, count);
     }
+
+    [Fact]
+    public void Breakdown_groups_sources_and_recombines_to_the_value()
+    {
+        _sheet.SetSource("equip.helmet", new[] { new StatModifier("max_health", EffectOp.Add, 10), new StatModifier("max_health_mult", EffectOp.Mult, 1.5) });
+        _sheet.SetSource("equip.ring1", new[] { new StatModifier("max_health", EffectOp.Add, 5) });
+        _sheet.SetSource("perks", new[] { new StatModifier("max_health", EffectOp.Add, 20) });
+        _sheet.SetSource("buff.rage", new[] { new StatModifier("max_health", EffectOp.Add, -3) });
+        var (def, defMult, parts) = _sheet.Breakdown("max_health");
+        Assert.Equal(new[] { StatGroup.Gear, StatGroup.Perks, StatGroup.Effects }, parts.Select(p => p.Group));
+        Assert.Equal(15, parts[0].Add, 6);
+        double rebuilt = (def + parts.Sum(p => p.Add)) * defMult * parts.Aggregate(1.0, (m, p) => m * p.Mult);
+        Assert.Equal(_sheet.Get("max_health"), rebuilt, 6);
+        Assert.Equal(1.5, _sheet.Breakdown("max_health_mult").Parts.Single().Mult, 6);
+    }
 }

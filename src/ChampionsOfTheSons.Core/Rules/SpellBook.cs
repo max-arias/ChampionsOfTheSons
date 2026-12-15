@@ -51,12 +51,20 @@ public sealed class SpellBook
     /// <summary>Factor on one spell's cooldown rate (the Healing Dome bracer).</summary>
     public Func<string, StatSheet, double>? CooldownRateScale { get; set; }
 
-    /// <summary>What casting or one second of upkeep of a spell costs, after <see cref="CostAdd"/> and <see cref="CostScale"/>.</summary>
+    /// <summary>The most a spell's base cost (with <see cref="CostAdd"/>) can be, as a share of max energy, before the cost
+    /// multipliers (COS-252: max energy is about 100 for most characters while big spells cost 350-600, so they could never be
+    /// cast and mid ones needed a full bar).</summary>
+    public const double CostCapOfMaxEnergy = 0.5;
+
+    /// <summary>What casting or one second of upkeep of a spell costs: base cost plus <see cref="CostAdd"/>, capped at
+    /// <see cref="CostCapOfMaxEnergy"/> of max energy, then the cost multipliers and <see cref="CostScale"/>.</summary>
     public SpellCost CostOf(string spellId, StatSheet stats)
     {
         var def = _content.Spells[spellId];
         double add = CostAdd?.Invoke(spellId, stats) ?? 0;
-        var c = Cost(add == 0 ? def : new SpellDef { Id = def.Id, EnergyCost = Math.Max(0, def.EnergyCost + add) }, stats);
+        double baseCost = Math.Max(0, def.EnergyCost + add), maxEnergy = Derived.MaxEnergy(stats);
+        if (maxEnergy > 0) baseCost = Math.Min(baseCost, CostCapOfMaxEnergy * maxEnergy); // no energy stats (test content): no cap
+        var c = Cost(baseCost == def.EnergyCost ? def : new SpellDef { Id = def.Id, EnergyCost = baseCost }, stats);
         double k = CostScale?.Invoke(spellId, stats) ?? 1;
         return new SpellCost(c.Energy * k, c.Stamina * k);
     }

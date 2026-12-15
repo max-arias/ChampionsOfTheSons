@@ -95,6 +95,13 @@ internal static class SpellsSelfTest
         SelfTest.Check("spells: no energy refuses the cast", SpellCaster.Cast(0) == SpellCastOutcome.NotEnoughEnergy && Pc.Spells.IsReady(0));
         SelfTest.Check("spells: empty slot", SpellCaster.Cast(4) == SpellCastOutcome.EmptySlot);
         SelfTest.Check("spells: every spell has an effect", ModContent.Db.Spells.Keys.All(SpellCaster.IsImplemented));
+        // COS-252: a spell casts on a partly empty bar when the energy covers its cost; no spell costs more than half the pool.
+        stamina.SetCurrentValue(stamina.GetMax() * 0.4f);
+        var partial = SpellCaster.Cast(0);
+        SelfTest.Check("spells: casts at 40% stamina when that covers the cost", partial == SpellCastOutcome.Cast, $"{partial}, energy {SpellCaster.Energy:0}");
+        double dearest = ModContent.Db.Spells.Keys.Max(id => Pc.Spells.CostOf(id, Pc.Stats).Total);
+        SelfTest.Check("spells: no spell costs more than half of max energy", dearest <= SpellCaster.MaxEnergy * 0.5 + 1e-6, $"{dearest:0} of {SpellCaster.MaxEnergy:0}");
+        Pc.Spells.Tick(1000, Pc.Stats);
         stamina.SetCurrentValue(stamina.GetMax());
     }
 

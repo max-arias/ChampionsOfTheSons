@@ -127,6 +127,35 @@ internal static class ActionBarSelfTest
         SelfTest.Add(t += 3f, "actionbar: key 1 drew the machete", () =>
             SelfTest.Check("actionbar: the game's key 1 draws what cell 1 shows", LocalPlayer.Inventory.RightHandItem?._itemID == _machete,
                 $"right hand {LocalPlayer.Inventory.RightHandItem?._itemID}; {HotkeyBridge.Describe()}"));
+
+        // COS-250: the drawn gun's "loaded / reserve" readout and the ammo it can still fire, both read from the game.
+        const int shotgun = 358, buckshot = 364;
+        SelfTest.Add(t += 0.5f, "actionbar: draw the shotgun", () =>
+        {
+            LocalPlayer.Inventory?.AddItem(buckshot, 12, true, false, null);
+            SelfTest.Check("actionbar: the shotgun is in hand", TestKit.EquipGameItem(shotgun), $"right hand {LocalPlayer.Inventory?.RightHandItem?._itemID}");
+            ActionBar.Instance?.Dirty();
+        });
+        SelfTest.Add(t += 2f, "actionbar: ammo readout", () =>
+        {
+            var held = AmmoInfo.Held();
+            // The reserve is the loaded ammo type's count (slugs or buckshot, whichever the gun has in it).
+            var ranged = LocalPlayer.Transform != null ? LocalPlayer.Transform.GetComponentInChildren<Sons.Weapon.RangedWeapon>(false) : null;
+            int type = ranged?.GetAmmo()?._type ?? buckshot;
+            int inv = LocalPlayer.Inventory?.AmountOf(type, true, false) ?? -1;
+            string text = ActionBar.Instance?.AmmoText ?? "";
+            SelfTest.Log($"actionbar: ammo held {held}, in bag {inv}, readout '{text}', loaded type {type}, shotgun fires [{string.Join(",", AmmoInfo.AmmoOf(shotgun))}]");
+            SelfTest.Check("actionbar: the shotgun fires buckshot (game item data)", AmmoInfo.AmmoOf(shotgun).Contains(buckshot));
+            SelfTest.Check("actionbar: the readout shows loaded / reserve from the game", held is { } h && h.Reserve == inv && text == $"{h.Loaded} / {h.Reserve}", text);
+            TestKit.Screenshot("actionbar-ammo");
+        });
+        SelfTest.Add(t += 0.5f, "actionbar: put the shotgun away", () =>
+        {
+            LocalPlayer.Inventory?.StashHeldItems(false, false);
+            ActionBar.Instance?.Dirty();
+        });
+        SelfTest.Add(t += 1f, "actionbar: no readout without a ranged weapon", () =>
+            SelfTest.Check("actionbar: the ammo readout hides when no ranged weapon is drawn", ActionBar.Instance?.AmmoText == "", ActionBar.Instance?.AmmoText));
     }
 
     private static void Key(UnityEngine.InputSystem.Key key, bool down)

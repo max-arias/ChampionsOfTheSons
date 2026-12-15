@@ -55,7 +55,12 @@ internal static class WeaponBarKeysSelfTest
 
         SelfTest.Add(t += 2f, "barkeys: key 1 holsters", () => TestKit.TapKey(Key.Digit1));
         SelfTest.Add(t += 1.5f, "barkeys: holstered", () =>
-            SelfTest.Check("barkeys: one press of the held weapon's key holsters it", Right() <= 0, State()));
+        {
+            SelfTest.Check("barkeys: one press of the held weapon's key holsters it", Right() <= 0, State());
+            // COS-249: swaps run the animator fast only until the weapon is in hand.
+            SelfTest.Check("barkeys: the animator is back to normal speed after the swaps", !WeaponBarKeys.Boosting && LocalPlayer.Animator?.speed == 1f,
+                $"boosting {WeaponBarKeys.Boosting}, speed {LocalPlayer.Animator?.speed}");
+        });
     }
 
     /// <summary>A real tap of <paramref name="key"/>, then the wanted weapon in hand within a second. COS-249: the hand is also
@@ -63,7 +68,15 @@ internal static class WeaponBarKeysSelfTest
     private static void Press(float at, Key key, string name, Func<int> want)
     {
         float pressed = 0, arrived = -1;
-        SelfTest.Add(at, "barkeys: " + name, () => { TestKit.TapKey(key); pressed = Time.realtimeSinceStartup; arrived = -1; });
+        string before = "";
+        SelfTest.Add(at, "barkeys: " + name, () =>
+        {
+            var inv = TheForest.Utils.LocalPlayer.Inventory;
+            before = $"right {inv?.RightHandItem?._itemID.ToString() ?? "-"}, left {inv?.LeftHandItem?._itemID.ToString() ?? "-"}, state {inv?._currentEquipState}";
+            TestKit.TapKey(key);
+            pressed = Time.realtimeSinceStartup;
+            arrived = -1;
+        });
         for (int i = 1; i < 10; i++)
             SelfTest.Add(at + i * 0.1f, "barkeys: " + name + " sample", () =>
             {
@@ -72,7 +85,7 @@ internal static class WeaponBarKeysSelfTest
         SelfTest.Add(at + 1f, "barkeys: " + name + " in hand", () =>
         {
             if (arrived < 0 && Right() == want()) arrived = Time.realtimeSinceStartup;
-            SelfTest.Log($"barkeys: {name}: in hand after {(arrived < 0 ? "more than 1" : (arrived - pressed).ToString("0.00"))} s");
+            SelfTest.Log($"barkeys: {name}: in hand after {(arrived < 0 ? "more than 1" : (arrived - pressed).ToString("0.00"))} s (before: {before}; {WeaponBarKeys.LastAction})");
             SelfTest.Check($"barkeys: {name}: one press, in hand within a second", Right() == want(), State());
         });
     }

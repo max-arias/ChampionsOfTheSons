@@ -17,6 +17,7 @@ public class PerkRulesTests
         Stat("projectile_speed", "mult", 1), Stat("projectile_size", "mult", 1), Stat("attack_speed", "mult", 1), Stat("spell_flat_dmg", "add", 0),
         Stat("fire_damage", "add", 0), Stat("thorns", "add", 0), Stat("thorns_dmg_mult", "mult", 1), Stat("max_health", "add", 0),
         Stat("cooldown", "mult", 1), Stat("cooldown_rate", "mult", 1), Stat("spell_cost", "mult", 1), Stat("spell_cost_energy_cost", "mult", 1),
+        Stat("max_energy", "add", 0), Stat("max_energy_mult", "mult", 1),
         Stat("perk_bow_damage_mult", "mult", 1), Stat("perk_crossbow_damage_mult", "mult", 1), Stat("perk_bullet_damage_mult", "mult", 1),
         Stat("perk_thrown_spear_damage_mult", "mult", 1), Stat("perk_bullet_crit_chance", "add", 0.1), Stat("perk_thrown_spear_crit_chance", "add", 0.05),
         Stat("projectile_damage_per_distance", "add", 0), Stat("perk_projectile_damage_increased_by_size", "bool", 0),
@@ -212,6 +213,23 @@ public class PerkRulesTests
     }
 
     [Fact]
+    public void Spell_cost_is_capped_at_half_of_max_energy_before_cost_multipliers()
+    {
+        var db = Db;
+        var pc = new PlayerCharacter(db);
+        string big = db.Spells.Values.OrderByDescending(x => x.EnergyCost).First().Id;
+        double max = Derived.MaxEnergy(pc.Stats);
+        Assert.True(db.Spells[big].EnergyCost > max * SpellBook.CostCapOfMaxEnergy);
+        Assert.Equal(max * SpellBook.CostCapOfMaxEnergy, pc.Spells.CostOf(big, pc.Stats).Total, 6);
+        pc.Stats.SetSource("cheaper", new[] { new StatModifier(StatIds.SpellCost, EffectOp.Mult, 0.5) });
+        Assert.Equal(max * SpellBook.CostCapOfMaxEnergy * 0.5, pc.Spells.CostOf(big, pc.Stats).Total, 6);
+        string cheap = db.Spells.Values.Where(x => x.EnergyCost > 0).OrderBy(x => x.EnergyCost).First().Id;
+        Assert.True(db.Spells[cheap].EnergyCost < max * SpellBook.CostCapOfMaxEnergy);
+        pc.Stats.RemoveSource("cheaper");
+        Assert.Equal(db.Spells[cheap].EnergyCost, pc.Spells.CostOf(cheap, pc.Stats).Total, 6);
+    }
+
+    [Fact]
     public void Spell_items_change_one_spell_cost_and_cooldown_rate()
     {
         var pc = new PlayerCharacter(Db);
@@ -220,6 +238,7 @@ public class PerkRulesTests
             new StatModifier("spell_firebolt_energy_cost", EffectOp.Add, 5),
             new StatModifier("spell_healing_dome_spell_cost_reduction", EffectOp.Add, -0.4),
             new StatModifier("spell_healing_dome_cooldown_rate", EffectOp.Add, 1),
+            new StatModifier(StatIds.MaxEnergy, EffectOp.Add, 1000), // above the cost cap (COS-252)
         });
         Assert.Equal(50, pc.Spells.CostOf("spell.firebolt", pc.Stats).Energy, 6);
         Assert.Equal(48, pc.Spells.CostOf("spell.healing_dome", pc.Stats).Energy, 6);
