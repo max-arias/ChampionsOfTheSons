@@ -40,5 +40,24 @@ internal static class BoatSpeedSelfTest
                 && Mathf.Approximately(d._VelocityClampXZ_k__BackingField, clamp),
                 $"forward {d._ForwardForce_k__BackingField}, cap {d._VelocityClampXZ_k__BackingField}");
         });
+
+        // COS-148: the "Boat and Swim Speed" stat scales swimming and gives the game's values back when it goes.
+        SelfTest.Add(5, "boat and swim speed: the stat scales swimming and restores it", () =>
+        {
+            var fp = TheForest.Utils.LocalPlayer.FpCharacter;
+            if (fp == null) { SelfTest.Check("swim: player character found", false); return; }
+            float mult = fp._swimSpeedMultiplier, max = fp._maxSwimVelocity;
+            var stats = PlayerState.Character.Stats;
+            stats.SetSource("test.swim", new[] { new Core.Rules.StatModifier("perk_raft_speed_multipier", Core.Content.EffectOp.Add, 0.5) });
+            BoatSpeedFeature.ApplySwim(BoatSpeedFeature.PlayerBonus);
+            SelfTest.Check("+50% raises swim speed and the swim cap by half",
+                Mathf.Approximately(fp._swimSpeedMultiplier, mult * 1.5f) && Mathf.Approximately(fp._maxSwimVelocity, max * 1.5f),
+                $"mult {mult} -> {fp._swimSpeedMultiplier}, cap {max} -> {fp._maxSwimVelocity}");
+            stats.RemoveSource("test.swim");
+            BoatSpeedFeature.ApplySwim(BoatSpeedFeature.PlayerBonus);
+            SelfTest.Check("without the stat the game's swim values are back",
+                Mathf.Approximately(fp._swimSpeedMultiplier, mult) && Mathf.Approximately(fp._maxSwimVelocity, max),
+                $"mult {fp._swimSpeedMultiplier}, cap {fp._maxSwimVelocity}");
+        });
     }
 }

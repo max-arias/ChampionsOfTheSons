@@ -126,9 +126,9 @@ public static class PlayerBridge
     private static void OnEnemyHitPlayer(PlayerCharacter character, double damageTaken, DamageKind kind)
     {
         var enemy = PlayerEffects.LastAttacker is { } last && Time.time - last.Time <= 0.75f ? last.Enemy : null;
-        // Co-op client: the host ran the enemy's swing, so no hook here saw it; the nearest host enemy in reach is the attacker,
-        // and its Basher stun and Poisonous apply to this player (COS-79).
-        if (enemy == null && kind == DamageKind.Physical && Net.CoopSession.IsClient) enemy = NearestEnemy(MeleeReach);
+        // No impact hook saw the swing (a co-op client, where the host ran it, COS-79; or an enemy attack that isn't a melee-weapon
+        // impact, COS-248): the nearest enemy in reach is the attacker, for Basher, Poisonous and thorns.
+        if (enemy == null && kind == DamageKind.Physical) enemy = NearestEnemy(MeleeReach);
         if (enemy == null) return;
         PlayerEffects.LastAttacker = null;
         PlayerEffects.Stun(EnemyHitEffects.StunSeconds(enemy.Profile));

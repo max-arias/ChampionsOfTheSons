@@ -118,6 +118,12 @@ internal static class StatSelfTest
             SelfTest.Log($"thorns diag: thorns {PlayerHitEffects.Thorns(Pc.Stats):0.0}, incoming {PlayerBridge.LastIncoming}, enemy active {r.IsActive}, attacker left {PlayerEffects.LastAttacker == null}, hit {EnemyPatches.LastHit}");
             SelfTest.Check("thorns damaged the enemy that hit us", E[3]!.GetHealth() < _a - 1f, $"{_a:0.0} -> {E[3]!.GetHealth():0.0}");
             LocalPlayer.Vitals.SetFullHealth();
+            // COS-248: thorns from Strength alone (the perk) shows on the character sheet.
+            Unequip();
+            Pc.Stats.SetSource("test.thorns", new[] { new StatModifier(CombatStatIds.ThornsPerStrength, EffectOp.Add, 2) });
+            var row = UI.SheetData.Build(Pc).First(x => x.Id == "thorns");
+            SelfTest.Check("sheet shows thorns from Strength", row.Value != "0" && row.Value != "0.0", row.Value);
+            Pc.Stats.RemoveSource("test.thorns");
         });
 
         SelfTest.Add(T0 + 7, "stats: headshot", () =>

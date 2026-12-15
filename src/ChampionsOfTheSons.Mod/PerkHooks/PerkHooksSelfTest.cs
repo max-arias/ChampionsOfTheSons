@@ -44,6 +44,10 @@ internal static class PerkHooksSelfTest
         SelfTest.Add(10f, "perk hooks: black hole pull immunity", PullImmunity);
         SelfTest.Add(22f, "perk hooks: warmth", Warmth);
         SelfTest.Add(28f, "perk hooks: wide reach", WideReach);
+        // COS-247: game pickups are collected a few per frame; by now the queue is empty.
+        SelfTest.Add(29f, "perk hooks: wide reach queue", () =>
+            SelfTest.Check("perk hooks: Wide Reach collects its queued game pickups within a second", WideReachPickup.PendingCount == 0,
+                $"{WideReachPickup.PendingCount} left of {WideReachPickup.LastGamePickups}"));
         SelfTest.Add(30f, "perk hooks: perk panel tabs", PanelShots);
         SelfTest.Add(31f, "perk hooks: defense shot", () => TestKit.Screenshot("perkhooks-defense"));
         SelfTest.Add(31.5f, "perk hooks: magic tab", () => { ModScreen.ScreenPerksPage.ShowTree(PerkCategory.MagicOffense); ModScreen.ScreenPages.MarkDirty(); });
@@ -275,11 +279,15 @@ internal static class PerkHooksSelfTest
         var t = LocalPlayer.Transform;
         var item = new LootRoller(ModContent.Db).RollItem(ModContent.Db.Items.Values.First(d => d.Rarity == 1 && LootRoller.SlotsFor(d.Type).Count > 0), 10, new Core.Rng(7));
         var near = Loot.LootFeature.SpawnAt(item, t.position + t.forward * 4f);
-        var far = Loot.LootFeature.SpawnAt(item with { }, t.position + t.forward * 20f);
+        var far = Loot.LootFeature.SpawnAt(item with { }, t.position + t.forward * (WideReachPickup.Radius + 5f));
         WideReachPickup.Cast();
         bool inBag = Pc.Inventory.Slots.Values.Any(i => i.BaseId == item.BaseId);
-        SelfTest.Check("perk hooks: Wide Reach puts a drop 4 m away in the bag and leaves one 20 m away", inBag && Loot.LootFeature.Ground.Get(near.Id) == null && Loot.LootFeature.Ground.Get(far.Id) != null,
-            $"drops {WideReachPickup.LastDrops}, game pickups {WideReachPickup.LastGamePickups}");
+        SelfTest.Check("perk hooks: Wide Reach puts a drop 4 m away in the bag and leaves one out of range", inBag && Loot.LootFeature.Ground.Get(near.Id) == null && Loot.LootFeature.Ground.Get(far.Id) != null,
+            $"drops {WideReachPickup.LastDrops}, game pickups {WideReachPickup.LastGamePickups} ({WideReachPickup.LastSkips})");
+        // COS-247: the cast's cost (colliders looked at, ms) and a second cast served from the collider cache.
+        double first = WideReachPickup.LastMs;
+        WideReachPickup.Cast();
+        SelfTest.Log($"perk hooks: Wide Reach cast cost: {WideReachPickup.LastColliders} colliders, first {first:0.00} ms, cached {WideReachPickup.LastMs:0.00} ms, {WideReachPickup.PendingCount} pickups queued");
 
         Loot.LootFeature.ClearAll();
         Pc.Inventory.Restore(bag.Concat(equipped));

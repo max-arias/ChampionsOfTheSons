@@ -3534,13 +3534,7 @@
           "multiplier": -2.0
         }
       ],
-      "weaponModel": "greatbow",
-      "uniqueEffects": [
-        {
-          "stat": "i_archangel_bow",
-          "op": "enable"
-        }
-      ]
+      "weaponModel": "greatbow"
     },
     {
       "id": "item.moon_cuirass",

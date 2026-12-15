@@ -134,7 +134,8 @@ internal static class SheetData
             "Chance that an incoming hit misses you completely.");
         Row("block", "Block", Num(s.Get(StatIds.Block), 1),
             "Flat damage removed from every hit you take (after armor).");
-        Row("thorns", "Thorns", Num(s.Get(StatIds.Thorns), 1),
+        // COS-248: the damage actually reflected (flat + per Strength/Vitality, times the multipliers), not the flat stat alone.
+        Row("thorns", "Thorns", Num(PlayerHitEffects.Thorns(s), 1),
             "Damage reflected to the enemy that hits you in melee.");
         Row("fire_resist", "Fire resistance", Pct(1 - s.Get(StatIds.FireDamageTaken), 0, signed: true),
             "Less damage from burning and fire.");

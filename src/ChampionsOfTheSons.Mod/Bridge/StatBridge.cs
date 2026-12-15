@@ -231,14 +231,13 @@ public static class StatCoverage
         "fire_duration", "fire_tick_rate", "i_great_bow_ignites", "heavy_attack_dmg", "smash_damage", "weapon_range",
         // COS-221: Tempest's bolts read it (the Whiteout items raise it).
         "spell_tempest_damage_mult",
+        // COS-148: boat and swim speed (BoatSpeedFeature), the Smokey quiver's crossbow reload (PerkHooksFeature).
+        "perk_raft_speed_multipier", "i_smokey_crossbow_quiver",
     };
 
     /// <summary>Kept in the data but deliberately without an in-game effect, with the reason.</summary>
     public static readonly Dictionary<string, string> Dropped = new()
     {
-        ["i_archangel_bow"] = "needs a second player (co-op, COS-13)",
-        ["i_smokey_crossbow_quiver"] = "\"crossbows fire 2.5 times as fast\": needs a crossbow reload-speed hook (COS-148); its damage part is perk_crossbow_damage_mult",
-        ["perk_raft_speed_multipier"] = "rafts are a vanilla survival feature we leave alone",
     };
 
     /// <summary>Spell numbers item stats change; read by <c>Spells/SpellEffects.cs</c> when the spell is cast.</summary>

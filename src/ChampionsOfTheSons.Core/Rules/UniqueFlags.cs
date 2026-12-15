@@ -45,6 +45,10 @@ public static class UniqueTuning
     public const double SoraCostScale = 0.8;
     public const int SoraExtraProjectiles = 4;
 
+    /// <summary>Smokey's Sacred Quiver: the player's animation runs this much faster while a crossbow reloads (COS-148: the game has
+    /// no per-weapon reload speed).</summary>
+    public const float SmokeyReloadSpeed = 2.5f;
+
     /// <summary>Greed: Wide Reach casts itself once per this many seconds.</summary>
     public const double GreedInterval = 1;
 

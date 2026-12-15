@@ -1,3 +1,4 @@
+using UnityEngine;
 using ChampionsOfTheSons.Core;
 using ChampionsOfTheSons.Core.Rules;
 using ChampionsOfTheSons.Mod.Bridge;
@@ -57,12 +58,23 @@ internal static class WeaponBarKeysSelfTest
             SelfTest.Check("barkeys: one press of the held weapon's key holsters it", Right() <= 0, State()));
     }
 
-    /// <summary>A real tap of <paramref name="key"/>, then the wanted weapon in hand within a second.</summary>
+    /// <summary>A real tap of <paramref name="key"/>, then the wanted weapon in hand within a second. COS-249: the hand is also
+    /// sampled every 0.1 s, and the time it took is logged, to find which swaps still feel slow.</summary>
     private static void Press(float at, Key key, string name, Func<int> want)
     {
-        SelfTest.Add(at, "barkeys: " + name, () => TestKit.TapKey(key));
+        float pressed = 0, arrived = -1;
+        SelfTest.Add(at, "barkeys: " + name, () => { TestKit.TapKey(key); pressed = Time.realtimeSinceStartup; arrived = -1; });
+        for (int i = 1; i < 10; i++)
+            SelfTest.Add(at + i * 0.1f, "barkeys: " + name + " sample", () =>
+            {
+                if (arrived < 0 && Right() == want()) arrived = Time.realtimeSinceStartup;
+            });
         SelfTest.Add(at + 1f, "barkeys: " + name + " in hand", () =>
-            SelfTest.Check($"barkeys: {name}: one press, in hand within a second", Right() == want(), State()));
+        {
+            if (arrived < 0 && Right() == want()) arrived = Time.realtimeSinceStartup;
+            SelfTest.Log($"barkeys: {name}: in hand after {(arrived < 0 ? "more than 1" : (arrived - pressed).ToString("0.00"))} s");
+            SelfTest.Check($"barkeys: {name}: one press, in hand within a second", Right() == want(), State());
+        });
     }
 
     private static bool Bind(string baseId, int key)

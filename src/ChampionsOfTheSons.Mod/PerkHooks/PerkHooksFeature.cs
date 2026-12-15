@@ -35,6 +35,11 @@ public sealed class PerkHooksFeature : IModFeature
         OwnLights.Clear();
         _lightSearch = 0;
         ShotTracker.Reset();
+        WideReachPickup.Reset();
+        _crossbow = null;
+        _crossbowItem = -2;
+        if (CrossbowFast && LocalPlayer.Animator != null) LocalPlayer.Animator.speed = 1f;
+        CrossbowFast = false;
         _wasGrounded = true;
         _airTime = 0;
     }
@@ -45,6 +50,8 @@ public sealed class PerkHooksFeature : IModFeature
         try
         {
             Landing(dt);
+            WideReachPickup.Tick(dt);
+            CrossbowReload(dt);
             _scan -= dt;
             if (_scan <= 0)
             {
@@ -56,6 +63,42 @@ public sealed class PerkHooksFeature : IModFeature
         {
             RLog.Error($"Champions of the Sons: perk hooks failed: {e}");
         }
+    }
+
+    // ---------------------------------------------------------------- Smokey's Sacred Quiver (COS-148)
+
+    private static CrossbowWeaponController? _crossbow;
+    private static int _crossbowItem = -2;
+    private static float _crossbowSearch;
+    private static int _crossbowTries;
+
+    /// <summary>Whether the player's animator runs fast for a crossbow reload right now (self-test).</summary>
+    public static bool CrossbowFast { get; private set; }
+
+    /// <summary>With the quiver on, the player's animator runs x<see cref="UniqueTuning.SmokeyReloadSpeed"/> while the held crossbow reloads.</summary>
+    private static void CrossbowReload(float dt)
+    {
+        bool fast = false;
+        if (Pc.Stats.IsOn("i_smokey_crossbow_quiver"))
+        {
+            int id = LocalPlayer.Inventory?.RightHandItem?._itemID ?? -1;
+            _crossbowSearch -= dt;
+            // Look again on a new item in hand, and a few times after (the held model comes up a moment later).
+            if (id != _crossbowItem) _crossbowTries = 4;
+            if (id != _crossbowItem || (_crossbow == null && id >= 0 && _crossbowSearch <= 0 && _crossbowTries > 0))
+            {
+                _crossbowItem = id;
+                _crossbowTries--;
+                _crossbowSearch = 0.5f;
+                _crossbow = id < 0 ? null : LocalPlayer.Transform.GetComponentInChildren<CrossbowWeaponController>(false);
+            }
+            fast = _crossbow != null && _crossbow.gameObject.activeInHierarchy && _crossbow.IsReloading();
+        }
+        if (fast == CrossbowFast) return;
+        var anim = LocalPlayer.Animator;
+        if (anim == null) return;
+        anim.speed = fast ? UniqueTuning.SmokeyReloadSpeed : 1f;
+        CrossbowFast = fast;
     }
 
     /// <summary>Whether a channeled or toggle spell is running in any slot.</summary>
