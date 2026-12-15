@@ -3,6 +3,7 @@ using ChampionsOfTheSons.Core.Rules;
 using ChampionsOfTheSons.Core.Saving;
 using ChampionsOfTheSons.Mod.Bridge;
 using Sons.Ai.Vail;
+using UnityEngine;
 
 namespace ChampionsOfTheSons.Mod.HostRules;
 
@@ -102,6 +103,26 @@ internal static class WorldRulesSelfTest
             var r = WorldState.Rules;
             SelfTest.Check("reset brings every host setting back to its default and keeps the game's difficulty",
                 r.Xp == 1 && r.LootLevel == LootLevelPolicy.Highest && r.AllowElites && r.GameDifficulty == game);
+        });
+
+        // COS-255: the host brings Kelvin beside them; he stays there (the AI does not snap him back) and is alive.
+        SelfTest.Add(T0 + 10, "companions: bring Kelvin", () =>
+        {
+            var before = VailActorManager.FindActiveActor(VailActorTypeId.Robby);
+            var far = VailWorldSimulation._instance?.FindRobbyActor();
+            SelfTest.Log($"companions: Kelvin active {before != null}, world actor {far != null}, at {(before != null ? before.Position() : far?.Position())}");
+            string result = CompanionRecall.Bring(VailActorTypeId.Robby);
+            SelfTest.Log($"companions: {result}");
+            SelfTest.Check("companions: Kelvin was found in the world", far != null || before != null, result);
+        });
+        SelfTest.Add(T0 + 14, "companions: Kelvin is beside the host", () =>
+        {
+            var kelvin = VailActorManager.FindActiveActor(VailActorTypeId.Robby);
+            var player = TheForest.Utils.LocalPlayer.Transform;
+            float d = kelvin != null && player != null ? Vector3.Distance(kelvin.Position(), player.position) : -1;
+            SelfTest.Check("companions: Kelvin is next to the host a few seconds later, alive", kelvin != null && !kelvin.IsDead() && d >= 0 && d < 8,
+                $"active {kelvin != null}, distance {d:0.0} m, spot {CompanionRecall.LastSpot}");
+            TestKit.Screenshot("companions-kelvin");
         });
     }
 }

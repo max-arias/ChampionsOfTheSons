@@ -34,6 +34,7 @@ internal sealed class HostSettingsPanel : ModalPanel
     private SBgButtonOptions _elites = null!, _lootLevel = null!, _minRarity = null!, _personalLoot = null!;
     private SLabelOptions _pvp = null!;
     private SLabelOptions _difficulty = null!;
+    private SLabelOptions _companionStatus = null!;
 
     public void Build()
     {
@@ -89,7 +90,21 @@ internal sealed class HostSettingsPanel : ModalPanel
             Window.Add(btn);
             _abilityButtons[ability] = btn;
         }
+
+        // COS-255: bring a companion to the host.
+        float cy = 124 + (all.Length + 2) / 3 * (ch + gy) + 24;
+        Window.Add(Label(UiText.T("ui.companions.title", "Companions"), 20, UiTheme.Gold, TextAlignmentOptions.MidlineLeft)
+            .TopLeft(640, cy).Size(W - 668, 36));
+        float bw = (W - 668 - gx) / 2;
+        Window.Add(Button(string.Format(UiText.T("ui.companions.bring", "Bring {0} to me"), CompanionRecall.Name(Sons.Ai.Vail.VailActorTypeId.Robby)), 17,
+            () => Bring(Sons.Ai.Vail.VailActorTypeId.Robby)).TopLeft(640, cy + 44).Size(bw, 40));
+        Window.Add(Button(string.Format(UiText.T("ui.companions.bring", "Bring {0} to me"), CompanionRecall.Name(Sons.Ai.Vail.VailActorTypeId.Virginia)), 17,
+            () => Bring(Sons.Ai.Vail.VailActorTypeId.Virginia)).TopLeft(640 + bw + gx, cy + 44).Size(bw, 40));
+        _companionStatus = Label("", 17, UiTheme.TextDim, TextAlignmentOptions.TopLeft);
+        Window.Add(_companionStatus.TopLeft(640, cy + 94).Size(W - 668, 60));
     }
+
+    private void Bring(Sons.Ai.Vail.VailActorTypeId type) => _companionStatus.Text(CompanionRecall.Bring(type));
 
     /// <summary>"Hard: +5 levels, 15% elites".</summary>
     public static string GameDifficultyText(GameDifficulty game)
