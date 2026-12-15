@@ -34,7 +34,7 @@ internal sealed class PageSlot
 internal static class ScreenPages
 {
     public const int BagCols = 7, BagRows = 6, BagPerPage = BagCols * BagRows;
-    /// <summary>Bag pages for the current filter (All shows every slot, empty ones too; a filter only the matching items).</summary>
+    /// <summary>Bag pages for the current filter (All shows every slot; a filter the matching items, then the empty slots).</summary>
     public static int BagPages => Math.Max(1, (BagKeys().Count + BagPerPage - 1) / BagPerPage);
     private const float Header = ScreenKit.Header, Left = ScreenKit.Left, Right = ScreenKit.Right, Bottom = ScreenKit.Bottom;
     private const float PagerY = ScreenKit.H - Bottom - 50, PagerH = 44;
@@ -114,18 +114,28 @@ internal static class ScreenPages
         };
     }
 
-    /// <summary>The bag slot keys the grid shows, in order: every slot in its real place. A filter dims the items that do not
-    /// match instead of hiding them, so items can still be dragged anywhere, empty slots included (COS-233).</summary>
+    /// <summary>The bag slot keys the grid shows, in order. All: every slot in its real place. A filter: the matching items in
+    /// slot order, then every empty slot, so items not in the filter are hidden while items can still be dropped on an empty
+    /// cell or swapped with each other (COS-233, COS-246).</summary>
     private static List<string> BagKeys()
     {
         var keys = new List<string>(LootRoller.BagSlots);
-        for (int i = 0; i < LootRoller.BagSlots; i++) keys.Add(Inventory.Bag(i));
+        if (Filter == 0)
+        {
+            for (int i = 0; i < LootRoller.BagSlots; i++) keys.Add(Inventory.Bag(i));
+            return keys;
+        }
+        var empty = new List<string>();
+        for (int i = 0; i < LootRoller.BagSlots; i++)
+        {
+            var key = Inventory.Bag(i);
+            var item = Pc.Inventory.Get(key);
+            if (item == null) empty.Add(key);
+            else if (Matches(item, Filter)) keys.Add(key);
+        }
+        keys.AddRange(empty);
         return keys;
     }
-
-    /// <summary>A bag item the current filter dims (COS-233).</summary>
-    internal static bool FilteredOut(string key, ItemInstance? item) =>
-        Filter != 0 && item != null && key.StartsWith("bag.", StringComparison.Ordinal) && !Matches(item, Filter);
 
     private static RectTransform _gear = null!, _char = null!, _help = null!, _spells = null!, _perksPage = null!;
     private static TextMeshProUGUI _helpTitle = null!, _helpBody = null!, _helpPager = null!;
@@ -706,7 +716,7 @@ internal static class ScreenPages
             s.WasSelected = selected;
         }
         bool merging = ScreenMerge.Active && item != null;
-        bool dim = merging ? !ScreenMerge.Matches(s.Key) : !ScreenMerge.Active && FilteredOut(s.Key, item);
+        bool dim = merging && !ScreenMerge.Matches(s.Key);
         bool picked = merging && ScreenMerge.Picks.Contains(s.Key);
         bool isNew = ScreenMerge.IsNew(item);
         s.Dim.enabled = dim;

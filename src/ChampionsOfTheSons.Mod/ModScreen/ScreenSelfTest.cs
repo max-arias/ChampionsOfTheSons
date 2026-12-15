@@ -181,8 +181,9 @@ internal static class ScreenSelfTest
         {
             ScreenPages.Click(ScreenTab.Gear, "filter." + f, right: false);
             ScreenPages.Refresh(ScreenTab.Gear);
-            // COS-233: every slot stays in place; the items the filter leaves out are dimmed, not hidden.
-            var shown = ScreenPages.Slots(ScreenTab.Bag).Where(s => s.Shown != null && !s.Dim.enabled).Select(s => ModContent.Db.Items[s.Shown!.BaseId].Type).ToList();
+            // COS-246: a filter shows only its kind (the rest is hidden, not dimmed), followed by the empty slots.
+            var cells = ScreenPages.Slots(ScreenTab.Bag).Where(s => s.Key.Length > 0).ToList();
+            var shown = cells.Where(s => s.Shown != null).Select(s => ModContent.Db.Items[s.Shown!.BaseId].Type).ToList();
             bool ok = f switch
             {
                 1 => shown.All(t => t is "weapon" or "shield" or "quiver" or "spell_scroll"),
@@ -190,9 +191,47 @@ internal static class ScreenSelfTest
                 _ => shown.All(t => t is "ring" or "amulet"),
             };
             SelfTest.Check($"book: filter {f} shows only its kind", ok, string.Join(",", shown));
+            int firstEmpty = cells.FindIndex(s => s.Shown == null);
+            SelfTest.Check($"book: filter {f} packs its items before the empty cells",
+                firstEmpty < 0 || cells.Skip(firstEmpty).All(s => s.Shown == null), $"first empty at {firstEmpty}");
         }
+        FilteredDrag();
         ScreenPages.Click(ScreenTab.Gear, "filter.0", right: false);
         ScreenPages.Refresh(ScreenTab.Gear);
+    }
+
+    /// <summary>COS-246: under a filter an item can be dropped on an empty cell (moving it to that real slot) and swapped with
+    /// another shown item.</summary>
+    private static void FilteredDrag()
+    {
+        for (int f = 1; f <= 3; f++)
+        {
+            ScreenPages.Click(ScreenTab.Gear, "filter." + f, right: false);
+            ScreenPages.Refresh(ScreenTab.Gear);
+            var cells = ScreenPages.Slots(ScreenTab.Bag).Where(s => s.Key.Length > 0).ToList();
+            var items = cells.Where(s => s.Shown != null).ToList();
+            var empty = cells.FirstOrDefault(s => s.Shown == null);
+            if (items.Count == 0 || empty == null) continue;
+            string from = items[0].Key, to = empty.Key;
+            var item = Pc.Inventory.Get(from);
+            string r = ScreenPages.Drop(from, to);
+            ScreenPages.Refresh(ScreenTab.Gear);
+            bool moved = r == "moved" && Equals(Pc.Inventory.Get(to), item) && Pc.Inventory.Get(from) == null
+                && ScreenPages.Slots(ScreenTab.Bag).Any(s => s.Key == to && Equals(s.Shown, item));
+            SelfTest.Check($"book: filter {f} drag to an empty cell moves the item", moved, $"{r}: {from} -> {to}");
+            if (items.Count >= 2)
+            {
+                string a = to, b = items[1].Key;
+                var ia = Pc.Inventory.Get(a);
+                var ib = Pc.Inventory.Get(b);
+                r = ScreenPages.Drop(a, b);
+                ScreenPages.Refresh(ScreenTab.Gear);
+                SelfTest.Check($"book: filter {f} drag onto another item swaps them",
+                    Equals(Pc.Inventory.Get(a), ib) && Equals(Pc.Inventory.Get(b), ia), $"{r}: {a} <-> {b}");
+            }
+            return;
+        }
+        SelfTest.Log("book: filtered drag skipped, no filter had both an item and an empty cell");
     }
 
     private static void CursorMapping()
