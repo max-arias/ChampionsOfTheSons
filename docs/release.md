@@ -12,6 +12,8 @@ just release minor    # force patch | minor | major
 
 `tools/release.ps1` runs locally (no CI: the build needs the game's interop assemblies). From a clean `main` in step with `origin`, it reads the commits since the last `v*` tag as conventional commits, bumps `manifest.json`, runs `package-release.ps1` (all checks), commits `chore(release): vX.Y.Z`, tags `vX.Y.Z`, pushes main and the tag together and creates the GitHub release with the zip and the grouped change notes (no install steps: those live in the README). Needs `gh` logged in.
 
+Release notes: write `docs/release-notes/next.md` before `just release`, for players, grouped by area (HUD, Spells, Character sheet, Weapons and items, Inventory, Host settings...), one bullet per change saying what the player sees, no commit hashes or ticket ids. `docs/release-notes/v0.5.0.md` is the model. The release uses it as the GitHub notes and renames it to `docs/release-notes/vX.Y.Z.md` in the release commit. Without it, the notes are built from the commits (grouped by scope, one entry per body bullet), which reads more technical; `just release-dry` says which source it used, and `./tools/release.ps1 -DryRun -Since v0.4.0` previews the commit-built notes for a past range.
+
 Bump: `feat:` minor, `fix:`/`perf:` patch, `!` or a `BREAKING CHANGE:` footer major (minor while the version is 0.x). Commits of other types alone release nothing (force a bump to release anyway).
 
 ## Build the zip
