@@ -256,7 +256,8 @@ public sealed class EnemySyncFeature : IModFeature
     }
 
     /// <summary>The game resets an actor's scale when it activates it, so the host's scale is put back on every mirror (COS-79).
-    /// An enemy whose live actor now has another stats object than its mirror is mirrored again (the old entry is dropped).</summary>
+    /// An enemy whose live actor now has another stats object than its mirror is mirrored again (the old entry is dropped), and so
+    /// is one the registry lost while the host still has it (the client's world simulation removed and re-added it, COS-258).</summary>
     private static void KeepScale()
     {
         foreach (var (id, mirror) in Mirrors.ToList())
@@ -264,6 +265,13 @@ public sealed class EnemySyncFeature : IModFeature
             try
             {
                 var live = ActorOf(id);
+                if (mirror.Stats != null && EnemyRegistry.Get(mirror.Stats) != mirror && ReceivedProfiles.TryGetValue(id, out var lost))
+                {
+                    if (live != null && live.IsDead()) continue; // a corpse: the host's EnemyGone clears it
+                    Mirrors.Remove(id);
+                    Pending[id] = lost;
+                    continue;
+                }
                 var liveStats = live?.GetStatsManager()?.GetStatsManager();
                 if (liveStats != null && mirror.Stats != null && liveStats.Pointer != mirror.Stats.Pointer && ReceivedProfiles.TryGetValue(id, out var again))
                 {
@@ -280,7 +288,10 @@ public sealed class EnemySyncFeature : IModFeature
             }
             catch
             {
+                // Dropped whole and tried again: without the profile back in Pending the enemy stayed without a plate (COS-258).
+                EnemyRegistry.Remove(mirror.Stats);
                 Mirrors.Remove(id);
+                if (ReceivedProfiles.TryGetValue(id, out var retry)) Pending[id] = retry;
             }
         }
     }

@@ -64,7 +64,7 @@ public sealed class WorldRulesFeature : IModFeature
         if (Settings.IsOpen && Input.GetKeyDown(KeyCode.Escape)) Settings.Close();
         else if (Settings.IsOpen && Mod.Settings.ModKeys.PressedThisFrame(HostSettingsKey)) Settings.Close();
 
-        // The host re-reads the game's difficulty and repeats its settings now and then, so players who join later get them too.
+        // The host re-reads the game's difficulty and repeats its settings now and then (a joiner gets them with the handshake).
         if (!inWorld || !EnemyRegistry.IsAuthority) return;
         _syncTimer -= dt;
         if (_syncTimer > 0) return;
@@ -97,13 +97,14 @@ public sealed class WorldRulesFeature : IModFeature
         Settings.Open();
     }
 
-    /// <summary>Sends the host's settings to every client at once (after a change in host settings).</summary>
+    /// <summary>Sends the host's settings to every client that passed the handshake. Not to the others (COS-258): a client
+    /// takes settings as the host's answer to its Hello.</summary>
     public static void Broadcast()
     {
         try
         {
             if (!BoltNetwork.isRunning || !BoltNetwork.isServer) return;
-            CotsNetEvent.Instance.Send(CurrentSettings(), GlobalTargets.Others);
+            CoopSession.SendToPeers(CurrentSettings());
         }
         catch (Exception e)
         {

@@ -27,7 +27,8 @@ public sealed class CoopFeature : IModFeature
     /// <summary>Host side: connections that passed the version check.</summary>
     public static readonly HashSet<BoltConnection> Verified = new(ConnectionComparer.Instance);
 
-    private bool _sentHello;
+    private static bool _sentHello;
+    private static WorldSettings? _lastSettings;
     private float _resend;
 
     public void Init()
@@ -38,6 +39,7 @@ public sealed class CoopFeature : IModFeature
     public void OnGameStart()
     {
         _sentHello = false;
+        _lastSettings = null;
         Accepted = false;
         RejectReason = null;
         Verified.Clear();
@@ -99,9 +101,14 @@ public sealed class CoopFeature : IModFeature
                 RLog.Msg($"{Tag} host: accepted {from.RemoteEndPoint}, sent WorldSettings ({settings.Mode} +{settings.LevelOffset}, extra {settings.ExtraEnemyLevels})");
                 break;
             case WorldSettings ws when !IsHost:
+                // COS-258: settings that arrive before our Hello (or after a refusal) are not an acceptance. Taking them as one
+                // kept the Hello from ever being sent, so the host never verified us: no enemies, hits, drops or XP from the mod.
+                if (!_sentHello || RejectReason != null) break;
                 if (!Accepted) CoopTest.Check("handshake: host accepted the client", true, $"game difficulty {ws.Mode} +{ws.LevelOffset}");
+                bool news = !Accepted || ws != _lastSettings;
                 Accepted = true;
-                RLog.Msg($"{Tag} client: host accepted us; WorldSettings mode={ws.Mode} offset={ws.LevelOffset} extraLevels={ws.ExtraEnemyLevels} pvp={ws.Pvp} personalLoot={ws.PersonalLoot}");
+                _lastSettings = ws;
+                if (news) RLog.Msg($"{Tag} client: host accepted us; WorldSettings mode={ws.Mode} offset={ws.LevelOffset} extraLevels={ws.ExtraEnemyLevels} pvp={ws.Pvp} personalLoot={ws.PersonalLoot}");
                 break;
             case HelloReject rej when !IsHost:
                 RejectReason = rej.Reason;
