@@ -147,11 +147,15 @@ public sealed class CoopLoot : IModFeature
         }
     }
 
+    private static readonly float MaxPickupDistance = (float)WideReachRules.Radius + 8f;
+
     private static void OnPickupRequest(PickupReq req, BoltConnection from)
     {
         var drop = LootFeature.Ground.Get((int)req.DropId);
         if (drop == null) return; // already taken: the requester was told by DropRemoved
-        if (CoopSession.TryPosition(from, out var pos) && Vector3.Distance(CoopSession.ToUnity(pos), new Vector3(drop.X, drop.Y, drop.Z)) > 8f)
+        // Wide Reach picks up from 25 m, so the limit is its radius plus slack for a stale position (was 8 m, which refused
+        // every Wide Reach pickup a client made of a drop further away: COS-256).
+        if (CoopSession.TryPosition(from, out var pos) && Vector3.Distance(CoopSession.ToUnity(pos), new Vector3(drop.X, drop.Y, drop.Z)) > MaxPickupDistance)
             return; // too far away: a stale request or a cheater
         if (!PersonalLoot.MayPickUp(drop.Owner, CoopSession.IdOf(from))) return; // someone else's personal drop (COS-234)
         var item = PickupArbiter.Claim(LootFeature.Ground, req.DropId, CoopSession.IdOf(from)); // removes the drop; DropRemoved goes to everyone (or its owner)

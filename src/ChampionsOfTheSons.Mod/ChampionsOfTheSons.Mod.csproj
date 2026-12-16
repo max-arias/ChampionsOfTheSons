@@ -9,6 +9,9 @@
     <!-- Interop assemblies trigger many nullable/obsolete warnings that are not ours. -->
     <NoWarn>$(NoWarn);CS8618;CS0618</NoWarn>
     <RedLoaderDir>$(GameDir)\_RedLoader</RedLoaderDir>
+    <!-- The DLL's version follows manifest.json (the release script bumps only the manifest); it was 1.0.0.0 before. -->
+    <ManifestText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)manifest.json'))</ManifestText>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($(ManifestText), '"version"\s*:\s*"(\d+\.\d+\.\d+)"').Groups[1].Value)</Version>
   </PropertyGroup>
 
   <!-- Core sources are compiled into the mod so the mod ships as one DLL. -->

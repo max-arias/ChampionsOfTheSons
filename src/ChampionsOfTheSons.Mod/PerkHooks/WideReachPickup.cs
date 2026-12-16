@@ -41,7 +41,9 @@ internal static class WideReachPickup
     private const int MaxColliders = 8192, CollectPerFrame = 4;
     // A native array: a managed Collider[] is copied on the way in and the results never come back.
     private static readonly Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Collider> Buffer = new(MaxColliders);
-    private static readonly Dictionary<IntPtr, PickUp?> PickupOf = new();
+    // Keyed by instance id, not native pointer: a freed collider's address is reused by new objects, and a cached "no pickup"
+    // hid fresh drops (COS-256).
+    private static readonly Dictionary<int, PickUp?> PickupOf = new();
     private static readonly Dictionary<int, bool> Listed = new();
     private static readonly Queue<PickUp> Pending = new();
     private static readonly HashSet<IntPtr> Queued = new();
@@ -68,7 +70,7 @@ internal static class WideReachPickup
             try
             {
                 if (col == null) continue;
-                var key = col.Pointer;
+                var key = col.GetInstanceID();
                 if (!PickupOf.TryGetValue(key, out var pickup))
                     PickupOf[key] = pickup = col.GetComponentInParent<PickUp>();
                 if (pickup == null) continue;
