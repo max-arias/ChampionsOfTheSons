@@ -7,10 +7,15 @@ param([ValidateSet('test', 'mod', 'all')][string]$Target = 'test')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-# Use a dotnet that has an SDK: PATH first, then the local install in D:\dev\deps\dotnet.
+# Use a dotnet whose SDK fits global.json: PATH first, then the local install in D:\dev\deps\dotnet.
+# "dotnet --version" fails when none fits; --list-sdks also lists SDKs global.json refuses (a system-wide .NET 11).
 function Find-Dotnet {
+    $ErrorActionPreference = 'Continue' # Windows PowerShell turns a native command's error output into an exception otherwise
     $cmd = Get-Command dotnet -ErrorAction SilentlyContinue
-    if ($cmd -and (& $cmd.Source --list-sdks 2>$null)) { return $cmd.Source }
+    if ($cmd) {
+        & $cmd.Source --version 2>$null | Out-Null
+        if ($LASTEXITCODE -eq 0) { return $cmd.Source }
+    }
     $local = 'D:\dev\deps\dotnet\dotnet.exe'
     if (Test-Path $local) { $env:DOTNET_ROOT = Split-Path $local; return $local }
     throw 'No .NET SDK found. Install the .NET 10 SDK (winget install Microsoft.DotNet.SDK.10).'

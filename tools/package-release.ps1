@@ -10,7 +10,9 @@ $root = Split-Path $PSScriptRoot
 Set-Location $root
 
 $dotnet = (Get-Command dotnet -ErrorAction SilentlyContinue)?.Source
-if (-not $dotnet -or -not (& $dotnet --list-sdks 2>$null)) { $dotnet = 'D:\dev\deps\dotnet\dotnet.exe'; $env:DOTNET_ROOT = Split-Path $dotnet }
+# "dotnet --version" fails when no installed SDK fits global.json (--list-sdks also lists the ones it refuses).
+if ($dotnet) { & $dotnet --version 2>$null | Out-Null; if ($LASTEXITCODE) { $dotnet = $null } }
+if (-not $dotnet) { $dotnet = 'D:\dev\deps\dotnet\dotnet.exe'; $env:DOTNET_ROOT = Split-Path $dotnet }
 
 $manifest = Get-Content src/ChampionsOfTheSons.Mod/manifest.json -Raw | ConvertFrom-Json
 $version = $manifest.version
