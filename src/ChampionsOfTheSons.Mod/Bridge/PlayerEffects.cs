@@ -52,6 +52,13 @@ public static class PlayerEffects
     /// <summary>Ends every debuff a cleanse can (stun, root, silence, poisons, slows, corruption: dispel level 2).</summary>
     public static void ClearDebuffs() => Buffs.Dispel(2);
 
+    /// <summary>The Vampire Ring's heal for a kill of the local player's.</summary>
+    public static void HealOnKill()
+    {
+        double fraction = UniqueItems.KillHealFraction(PlayerState.Character.Inventory);
+        if (fraction > 0 && LocalPlayer.Vitals?.Health is { } health) Heal(fraction * health.GetMax());
+    }
+
     public static void Heal(double amount)
     {
         var vitals = LocalPlayer.Vitals;

@@ -19,7 +19,7 @@ public static class MessageCodec
     /// new <see cref="DropRequest"/>: a client's thrown items reach everyone (COS-14); <see cref="AuraPulse"/> carries two amounts (COS-23);
     /// <see cref="FxShape"/> carries a homing target and <see cref="PlayerInfo"/> the explosion stat (COS-114);
     /// new <see cref="EnemyAware"/> (COS-116).</remarks>
-    public const int ProtocolVersion = 14; // 14: WorldSettings carries personal loot (COS-234). 13: EnemyGone; Black Hole burst and Flicker Strike looks (COS-226, COS-227). 12: packets carry a ReliableLink marker; casts are cut to Delivery.ShapesPerMessage; new spell looks (COS-220, COS-221, COS-227). Earlier: 9: Wave 8 (ping Clear, enemy state, player state, flat XP). 10: WorldHit, PlayerSpellHit, WorldSettings carries the game's PvP mode (COS-213). 11: PlayerInfo carries fire tick rate and duration (COS-216)
+    public const int ProtocolVersion = 15; // 15: EnemyState carries the damage multiplier, XpGranted whose kill it was, DropRequest is numbered and answered by DropAnswer (COS-262, COS-263, COS-264). 14: WorldSettings carries personal loot (COS-234). 13: EnemyGone; Black Hole burst and Flicker Strike looks (COS-226, COS-227). 12: packets carry a ReliableLink marker; casts are cut to Delivery.ShapesPerMessage; new spell looks (COS-220, COS-221, COS-227). Earlier: 9: Wave 8 (ping Clear, enemy state, player state, flat XP). 10: WorldHit, PlayerSpellHit, WorldSettings carries the game's PvP mode (COS-213). 11: PlayerInfo carries fire tick rate and duration (COS-216)
 
     public static byte[] Encode(IMessage message)
     {
@@ -40,14 +40,14 @@ public static class MessageCodec
                 break;
             case EnemyHealth m: w.UInt64(m.EnemyNetId).Float(m.Health).Float(m.Armor); break;
             case Hit m: w.UInt64(m.EnemyNetId).Float(m.Amount).Byte((byte)m.Flags).Float(m.ArmorPierce); break;
-            case XpGranted m: WriteLong(w, m.Amount); break;
+            case XpGranted m: WriteLong(w, m.Amount); w.Bool(m.YourKill); break;
             case EnemyEffectNet m: w.UInt64(m.EnemyNetId).Byte((byte)m.Kind).String(m.Source).Float(m.Amount).Float(m.Seconds).Byte((byte)m.Dot); break;
             case EnemyPush m: w.UInt64(m.EnemyNetId); WriteVec(w, m.Delta); break;
             case PlayerSpellHit m: w.VarUInt(m.CasterId).Float(m.Amount); break;
             case WorldHit m: w.Byte((byte)m.Kind); WriteVec(w, m.Center); w.Float(m.Radius).Float(m.Amount); WriteVec(w, m.Target); w.Float(m.Seconds); break;
             case EnemyAware m: w.UInt64(m.EnemyNetId).Bool(m.Aware); break;
             case EnemyGone m: w.UInt64(m.EnemyNetId); break;
-            case EnemyState m: w.UInt64(m.EnemyNetId).Byte((byte)m.Flags); break;
+            case EnemyState m: w.UInt64(m.EnemyNetId).Byte((byte)m.Flags).Float(m.DamageDealt); break;
             case FlatXpGranted m: WriteLong(w, m.Amount); WriteVec(w, m.Source); break;
             case PlayerStateNet m: w.VarUInt(m.PlayerId).Byte((byte)m.Flags); WriteVec(w, m.Position); break;
             case PlayerPos m: WriteVec(w, m.Position); w.VarInt(m.Level); break;
@@ -57,7 +57,8 @@ public static class MessageCodec
             case PickupRequest m: w.VarUInt(m.DropId); break;
             case PickupGranted m: w.VarUInt(m.DropId); WriteItem(w, m.Item); break;
             case DropRemoved m: w.VarUInt(m.DropId); break;
-            case DropRequest m: WriteItem(w, m.Item); WriteVec(w, m.Position); w.Byte((byte)m.Source); break;
+            case DropAnswer m: w.VarUInt(m.RequestId).VarUInt(m.DropId).Bool(m.Made); break;
+            case DropRequest m: w.VarUInt(m.RequestId); WriteItem(w, m.Item); WriteVec(w, m.Position); w.Byte((byte)m.Source); break;
             case SpellCast m:
                 w.VarUInt(m.PlayerId).String(m.SpellId);
                 WriteVec(w, m.Origin);
@@ -97,14 +98,14 @@ public static class MessageCodec
             MessageType.EnemySync => ReadEnemySync(r),
             MessageType.EnemyHealth => new EnemyHealth(r.UInt64(), r.Float(), r.Float()),
             MessageType.Hit => new Hit(r.UInt64(), r.Float(), (HitFlags)r.Byte(), r.Float()),
-            MessageType.XpGranted => new XpGranted(ReadLong(r)),
+            MessageType.XpGranted => new XpGranted(ReadLong(r), r.Bool()),
             MessageType.EnemyEffectNet => new EnemyEffectNet(r.UInt64(), (EnemyEffectKind)r.Byte(), r.String() ?? "", r.Float(), r.Float(), (DotKind)r.Byte()),
             MessageType.EnemyPush => new EnemyPush(r.UInt64(), ReadVec(r)),
             MessageType.PlayerSpellHit => new PlayerSpellHit(r.VarUInt(), r.Float()),
             MessageType.WorldHit =>new WorldHit((WorldHitKind)r.Byte(), ReadVec(r), r.Float(), r.Float(), ReadVec(r), r.Float()),
             MessageType.EnemyAware => new EnemyAware(r.UInt64(), r.Bool()),
             MessageType.EnemyGone => new EnemyGone(r.UInt64()),
-            MessageType.EnemyState => new EnemyState(r.UInt64(), (EnemyStateFlags)r.Byte()),
+            MessageType.EnemyState => new EnemyState(r.UInt64(), (EnemyStateFlags)r.Byte(), r.Float()),
             MessageType.FlatXpGranted => new FlatXpGranted(ReadLong(r), ReadVec(r)),
             MessageType.PlayerStateNet => new PlayerStateNet(r.VarUInt(), (PlayerStateFlags)r.Byte(), ReadVec(r)),
             MessageType.PlayerPos => new PlayerPos(ReadVec(r), r.VarInt()),
@@ -113,7 +114,8 @@ public static class MessageCodec
             MessageType.DropSpawned => new DropSpawned(r.VarUInt(), ReadItem(r), ReadVec(r), r.Float()),
             MessageType.PickupRequest => new PickupRequest(r.VarUInt()),
             MessageType.PickupGranted => new PickupGranted(r.VarUInt(), ReadItem(r)),
-            MessageType.DropRequest => new DropRequest(ReadItem(r), ReadVec(r), (DropSource)r.Byte()),
+            MessageType.DropAnswer => new DropAnswer(r.VarUInt(), r.VarUInt(), r.Bool()),
+            MessageType.DropRequest => new DropRequest(r.VarUInt(), ReadItem(r), ReadVec(r), (DropSource)r.Byte()),
             MessageType.DropRemoved => new DropRemoved(r.VarUInt()),
             MessageType.SpellCast => new SpellCast(r.VarUInt(), r.String() ?? "", ReadVec(r), ReadVec(r), r.UInt64(), (SpellCastMode)r.Byte(), r.VarUInt(), ReadShapes(r)),
             MessageType.SpellFxEvent => ReadSpellFxEvent(r),

@@ -68,8 +68,9 @@ public static class EnemyPatches
     }
 
     /// <summary>Applies damage the bridge itself deals to an enemy (bleed, fire, thorns) straight to its health, through the same
-    /// shield, armor, cap and Undead rules as a player hit. <paramref name="creditPlayer"/>: a kill counts for the local player.</summary>
-    public static void DealForced(EnemyRuntime runtime, OutgoingHit hit, bool creditPlayer)
+    /// shield, armor, cap and Undead rules as a player hit. <paramref name="creditPlayer"/>: a kill counts for the local player.
+    /// <paramref name="by"/>: the player it comes from when that is not plainly the local one (a client's hit, anyone's bleed or burn).</summary>
+    public static void DealForced(EnemyRuntime runtime, OutgoingHit hit, bool creditPlayer, uint? by = null)
     {
         var health = runtime.Stats == null ? null : EnemyRegistry.Health(runtime.Stats);
         if (health == null || health._currentValue <= 0) return;
@@ -81,7 +82,7 @@ public static class EnemyPatches
             Net.CoopHits.Forward(runtime, hit, Core.Networking.HitFlags.None);
             return;
         }
-        double damage = Mitigate(runtime, health, hit, hit.Amount, creditPlayer, forced: true);
+        double damage = Mitigate(runtime, health, hit, hit.Amount, creditPlayer, forced: true, by);
         if (damage <= 0) return;
         float left = health._currentValue - (float)damage;
         health.SetCurrentValue(Mathf.Max(0, left));
@@ -90,7 +91,7 @@ public static class EnemyPatches
     }
 
     /// <summary>Shield, armor, damage-taken, steadfast cap and Undead for one hit; returns the damage that lands.</summary>
-    private static double Mitigate(EnemyRuntime runtime, HealthStat? health, OutgoingHit hit, double rawAmount, bool local, bool forced)
+    private static double Mitigate(EnemyRuntime runtime, HealthStat? health, OutgoingHit hit, double rawAmount, bool local, bool forced, uint? by = null)
     {
         var combat = runtime.Combat;
         if (combat.AbsorbsHit())
@@ -104,7 +105,9 @@ public static class EnemyPatches
         if (local)
         {
             runtime.LastHitByLocalPlayer = true;
+            by ??= Net.CoopSession.HostId;
         }
+        if (by != null && damage > 0) runtime.LastHitBy = by;
 
         // Undead: the first lethal hit leaves it at half health instead.
         if (health != null && damage >= health._currentValue && health._currentValue > 0 && combat.TryUndeadRevive())
@@ -203,7 +206,7 @@ public static class EnemyPatches
             else
             {
                 // A remote player's hit arrives as a Hit message with their own stats (COS-13): the vanilla one is dropped.
-                if (fromPlayer && Net.CoopHits.ReplacesVanillaRemoteHits) { amount = 0; return; }
+                if (fromPlayer && Net.CoopHits.ReplacesVanillaHitOf(sourceStimuli)) { amount = 0; return; }
                 local = false;
                 // COS-92: a trap hits for its fixed amount and an explosion for COTF's 40..850 instead of killing outright.
                 double world = GameRules.GameRulesFeature.TrapHitOn(__instance) is { } trap ? trap
@@ -314,8 +317,8 @@ public static class EnemyPatches
 
             double xp = Net.CoopHits.DistributeKillXp(runtime); // co-op: players in range share it (COS-13)
             if (xp > 0 || !(Net.CoopSession.IsHost && Net.CoopFeature.Verified.Count > 0)) PlayerState.Character.OnKill(xp);
-            double killHeal = UniqueItems.KillHealFraction(PlayerState.Character.Inventory);
-            if (killHeal > 0 && LocalPlayer.Vitals?.Health != null) PlayerEffects.Heal(killHeal * LocalPlayer.Vitals.Health.GetMax());
+            // COS-264: with clients connected only for the host player's own kills (a client hears of its own with the XP).
+            if (!Net.CoopHits.ReplacesVanillaRemoteHits || runtime.LastHitBy == Net.CoopSession.HostId) PlayerEffects.HealOnKill();
             EnemyKilled?.Invoke(runtime, xp);
         }
         catch (Exception e)

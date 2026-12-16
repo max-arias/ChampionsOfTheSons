@@ -129,7 +129,12 @@ public sealed class EnemyAbilityFeature : IModFeature
             _resolveTimer = 0.25f;
             EnemyRegistry.ResolveActors();
         }
-        if (!EnemyRegistry.IsAuthority) return;
+        if (!EnemyRegistry.IsAuthority)
+        {
+            // COS-262: a client's mirrors count their shield, marks, slows and weakens down too. The damage ticks are the host's.
+            foreach (var mirror in EnemyRegistry.Live) mirror.Combat.Tick(dt, mirror.IsActive);
+            return;
+        }
 
         _weatherTimer -= dt;
         if (_weatherTimer <= 0)
@@ -159,7 +164,8 @@ public sealed class EnemyAbilityFeature : IModFeature
             {
                 // Damage over time is pure damage (armor does not help) but the steadfast caps and shields still apply.
                 var hit = new OutgoingHit(tick.Damage, DamageKind.Pure, false, 0);
-                EnemyPatches.DealForced(enemy, hit, creditPlayer: tick.Source.StartsWith("player.", StringComparison.Ordinal));
+                EnemyPatches.DealForced(enemy, hit, creditPlayer: tick.Source.StartsWith("player.", StringComparison.Ordinal),
+                    by: Core.Networking.KillCredit.EffectOwner(tick.Source, Net.CoopSession.HostId));
                 // Burning melts armor: each fire tick adds its damage to the enemy's armor reduction (COS-90).
                 if (tick.Kind == DotKind.Fire) enemy.ArmorReduction = EnemyHitEffects.MeltArmor(enemy.Profile, enemy.ArmorReduction, tick.Damage);
                 if (!enemy.IsActive) break;

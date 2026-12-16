@@ -55,6 +55,63 @@ public sealed class CoopLoot : IModFeature
     {
         Asked.Clear();
         PendingThrows.Clear();
+        Unanswered.Clear();
+        Waiting.Clear();
+        Unwanted.Clear();
+        LootFeature.Ground.NumberFrom(CoopSession.IsClient ? GroundLoot.ClientIds : 1); // LootFeature emptied the ground just before
+    }
+
+    // ---------------------------------------------------------------- client: items on their way to the ground (COS-263)
+
+    /// <summary>The host's answer is overdue after this: a request and its answer are each sent for 3 s at most and may wait 4 s
+    /// for an earlier message (<see cref="ReliableLink"/>).</summary>
+    private const float AnswerSeconds = 12f;
+
+    private static uint _requests;
+    /// <summary>Client: items that left the bag and that the host has not said it put down.</summary>
+    private static readonly Dictionary<uint, (ItemInstance Item, float At)> Unanswered = new();
+    /// <summary>Client: items that came back and did not fit the bag; tried again every two seconds.</summary>
+    private static readonly List<ItemInstance> Waiting = new();
+    private static float _waitTimer;
+    /// <summary>Client: host drops made for a request we had given up on, so the item is back in the bag already. They are picked up
+    /// and thrown away. The value is when to stop asking.</summary>
+    private static readonly Dictionary<uint, float> Unwanted = new();
+
+    public void Update(float dt, bool inWorld)
+    {
+        if (!CoopSession.IsClient || (Unanswered.Count == 0 && Waiting.Count == 0 && Unwanted.Count == 0)) return;
+        _waitTimer -= dt;
+        if (_waitTimer > 0) return;
+        _waitTimer = 2f;
+        float now = Time.realtimeSinceStartup;
+        foreach (var (id, sent) in Unanswered.ToList())
+            if (now - sent.At > AnswerSeconds) TakeBack(id, "the host did not answer");
+        foreach (var (drop, until) in Unwanted.ToList())
+        {
+            if (now > until) Unwanted.Remove(drop);
+            else CoopSession.SendToHost(new PickupReq(drop));
+        }
+        if (Waiting.Count == 0 || !TheForest.Utils.LocalPlayer.IsInWorld) return;
+        var items = Waiting.ToList();
+        Waiting.Clear();
+        foreach (var item in items) LootFeature.GiveOrDrop(item, StackOf(item));
+    }
+
+    private static int StackOf(ItemInstance item) => ModContent.Db.Items.TryGetValue(item.BaseId, out var def) ? def.StackSize : 1;
+
+    /// <summary>The host did not put this item down: it goes back into the bag, or waits for a place.</summary>
+    private static void TakeBack(uint request, string why)
+    {
+        if (!Unanswered.Remove(request, out var sent)) return;
+        RLog.Msg($"{CoopTestJoin.Tag} client: {sent.Item.BaseId} not dropped ({why}): back to the bag");
+        if (PlayerState.Character.Inventory.AddToBag(sent.Item, StackOf(sent.Item), out var rest)) LootFeature.AutoBind(sent.Item);
+        else if (rest != null) Waiting.Add(rest);
+    }
+
+    private static void OnAnswer(DropAnswer answer)
+    {
+        if (!answer.Made) TakeBack(answer.RequestId, "the host refused");
+        else if (!Unanswered.Remove(answer.RequestId)) Unwanted[answer.DropId] = Time.realtimeSinceStartup + 60f;
     }
 
     /// <summary>Where this client recently asked the host for a drop: the mirror that lands there is not walked over at once.</summary>
@@ -66,7 +123,9 @@ public sealed class CoopLoot : IModFeature
         if (!CoopSession.IsClient || !CoopFeature.Accepted) return false;
         pos = LootFeature.SnapToGround(pos);
         PendingThrows.Add((pos, Time.realtimeSinceStartup));
-        CoopSession.SendToHost(new DropRequest(item, CoopSession.ToVec(pos), source));
+        uint request = ++_requests;
+        Unanswered[request] = (item, Time.realtimeSinceStartup);
+        CoopSession.SendToHost(new DropRequest(request, item, CoopSession.ToVec(pos), source));
         return true;
     }
 
@@ -97,6 +156,7 @@ public sealed class CoopLoot : IModFeature
     private static bool BeforePickup(int id, ref PickupResult __result)
     {
         if (!CoopSession.IsClient || !CoopFeature.Accepted) return true;
+        if (LootFeature.Ground.Get(id) is { Mirrored: false }) return true; // our own, made before the host accepted us
         float now = Time.realtimeSinceStartup;
         if (!Asked.TryGetValue(id, out var last) || now - last > 1.5f)
         {
@@ -126,12 +186,23 @@ public sealed class CoopLoot : IModFeature
                     break;
                 case DropRequest dq when CoopSession.IsHost && CoopFeature.Verified.Contains(from):
                     var at = CoopSession.ToUnity(dq.Position);
-                    // A throw lands next to the thrower: refuse drops far from where the client last said it was.
-                    if (CoopSession.TryPosition(from, out var p) && Vector3.Distance(CoopSession.ToUnity(p), at) > 12f) break;
+                    // A throw lands next to the thrower: refuse drops far from where the client last said it was. A thrown weapon
+                    // lies where it landed, which can be a long way off (COS-263: it was refused, and the weapon was gone).
+                    float reach = dq.Source == DropSource.ThrownWeapon ? Weapons.PolearmThrow.RecallDistance : 12f;
+                    if (CoopSession.TryPosition(from, out var p) && Vector3.Distance(CoopSession.ToUnity(p), at) > reach)
+                    {
+                        CoopSession.SendTo(new DropAnswer(dq.RequestId, 0, false), from);
+                        break;
+                    }
                     // Personal loot: what a client throws or overflows is its own, so nobody else sees it (COS-234).
                     uint? thrownBy = WorldState.Rules.PersonalLoot ? CoopSession.IdOf(from) : null;
-                    var made = LootFeature.SpawnAt(dq.Item, at, dq.Source == DropSource.Overflow ? DropSource.Overflow : DropSource.Thrown, thrownBy);
+                    var source = dq.Source is DropSource.Overflow or DropSource.ThrownWeapon ? dq.Source : DropSource.Thrown;
+                    var made = LootFeature.SpawnAt(dq.Item, at, source, thrownBy);
+                    CoopSession.SendTo(new DropAnswer(dq.RequestId, (uint)made.Id, true), from);
                     RLog.Msg($"{CoopTestJoin.Tag} host: player {CoopSession.IdOf(from)} dropped {dq.Item.BaseId} as drop {made.Id}");
+                    break;
+                case DropAnswer answer when CoopSession.IsClient:
+                    OnAnswer(answer);
                     break;
                 case PickupReq req when CoopSession.IsHost && CoopFeature.Verified.Contains(from):
                     OnPickupRequest(req, from);
@@ -166,13 +237,14 @@ public sealed class CoopLoot : IModFeature
 
     private static void OnGranted(PickupGranted grant)
     {
+        if (Unwanted.Remove(grant.DropId)) return; // we have this item already
         LastGranted = grant.Item;
         int stack = ModContent.Db.Items.TryGetValue(grant.Item.BaseId, out var def) ? def.StackSize : 1;
         if (!PlayerState.Character.Inventory.AddToBag(grant.Item, stack, out var rest))
         {
-            // The bag filled up between the request and the answer: the rest drops at our feet (local only).
+            // The bag filled up between the request and the answer: the rest drops at our feet, once there is a place for it.
             LootFeature.Message(UI.UiText.T("ui.loot.bag_full", "Your bag is full."));
-            if (rest != null && TheForest.Utils.LocalPlayer.IsInWorld) RequestDrop(rest, TheForest.Utils.LocalPlayer.Transform.position, DropSource.Overflow);
+            if (rest != null) { Waiting.Add(rest); _waitTimer = 0; }
         }
         else LootFeature.AutoBind(grant.Item);
         RLog.Msg($"{CoopTestJoin.Tag} client: picked up {grant.Item.BaseId} (granted by the host)");

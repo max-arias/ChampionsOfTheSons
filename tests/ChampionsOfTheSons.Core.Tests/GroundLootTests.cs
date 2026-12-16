@@ -19,6 +19,18 @@ public class GroundLootTests
     }
 
     [Fact]
+    public void A_clients_own_drops_do_not_collide_with_the_hosts()
+    {
+        var ground = new GroundLoot();
+        ground.NumberFrom(GroundLoot.ClientIds);
+        var own = ground.Add(Item("item.own"), 0, 0, 0);
+        var host = ground.Mirror(1, Item("item.host"), 0, 0, 0);
+        Assert.Equal(2, ground.Count);
+        Assert.False(own.Mirrored);
+        Assert.True(host.Mirrored);
+    }
+
+    [Fact]
     public void Full_bag_leaves_the_drop_on_the_ground()
     {
         var ground = new GroundLoot();

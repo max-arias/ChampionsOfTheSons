@@ -20,6 +20,23 @@ public class EnemyCombatStateTests
     }
 
     [Fact]
+    public void A_clients_mirror_follows_the_hosts_shield_and_damage()
+    {
+        var s = State(EnemyAbility.Shielding);
+        Assert.True(s.AbsorbsHit()); // the client's own guess
+        s.FollowHost(shieldUp: false, raining: false, revived: false, damageDealt: 1.75);
+        Assert.False(s.ShieldUp);
+        Assert.False(s.AbsorbsHit()); // still recharging
+        Assert.Equal(1.75, s.DamageDealtMultiplier);
+
+        var other = State(EnemyAbility.Shielding);
+        other.FollowHost(shieldUp: true, raining: false, revived: false, damageDealt: 1); // raised by someone else's hit
+        Assert.True(other.AbsorbsHit());
+        other.Tick(AbilityTuning.ShieldSeconds, true);
+        Assert.False(other.AbsorbsHit());
+    }
+
+    [Fact]
     public void Dot_ticks_once_per_second_for_ceil_duration()
     {
         var s = State();

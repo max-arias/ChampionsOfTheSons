@@ -32,8 +32,11 @@ public sealed class ServerConfig : IModFeature
     public static readonly bool OnDedicatedServer =
         System.Diagnostics.Process.GetCurrentProcess().ProcessName.StartsWith("SonsOfTheForestDS", StringComparison.OrdinalIgnoreCase);
 
-    public void Init()
+    public void Init() => Setup();
+
+    private static void Setup()
     {
+        if (_extraLevels != null) return;
         var category = ConfigSystem.CreateFileCategory("ChampionsOfTheSonsServer", "Champions of the Sons (dedicated server)", "ChampionsOfTheSonsServer.cfg");
         _extraLevels = category.CreateEntry("extra_enemy_levels", 0, "Extra enemy levels",
             "Levels added to every enemy on top of the players' level and the game's difficulty (0-100).");
@@ -59,7 +62,43 @@ public sealed class ServerConfig : IModFeature
     public void OnGameStart()
     {
         if (!IsDedicatedServer) return;
+        _applied = true;
+        _syncTimer = SyncSeconds;
         Apply();
+    }
+
+    private const float SyncSeconds = 10;
+    private static float _syncTimer = SyncSeconds;
+    private static bool _applied;
+
+    /// <summary>The server creates the world's enemies before OnGameStart (COS-165): the config and the game's difficulty are read
+    /// when the first one is rolled, or they would all be made by the default rules (COS-266).</summary>
+    public static void BeforeFirstRoll()
+    {
+        if (_applied || !OnDedicatedServer) return;
+        _applied = true;
+        try
+        {
+            Setup();
+            Apply();
+        }
+        catch (Exception e)
+        {
+            RLog.Error($"{CoopTestJoin.Tag} server config could not be applied before the first enemy: {e}");
+        }
+    }
+
+    /// <summary>The server re-reads the game's difficulty and PvP setting now and then and repeats its settings to the clients, as
+    /// a playing host does in <see cref="HostRules.WorldRulesFeature"/>, which is not loaded here (COS-266).</summary>
+    public void Update(float dt, bool inWorld)
+    {
+        if (!OnDedicatedServer || !_applied || !CoopSession.IsHost) return;
+        _syncTimer -= dt;
+        if (_syncTimer > 0) return;
+        _syncTimer = SyncSeconds;
+        HostRules.WorldRulesFeature.ReadGameDifficulty();
+        HostRules.PvpRule.Read();
+        HostRules.WorldRulesFeature.Broadcast();
     }
 
     /// <summary>Applies the config to the world rules (dedicated server start).</summary>
@@ -67,6 +106,7 @@ public sealed class ServerConfig : IModFeature
     {
         int extra = Math.Clamp(_extraLevels?.Value ?? 0, 0, 100);
         WorldState.Update(r => r with { ExtraEnemyLevels = extra });
+        HostRules.WorldRulesFeature.ReadGameDifficulty();
         HostRules.PvpRule.Read();
         if (Enum.TryParse<LootLevelPolicy>(_lootLevel?.Value, true, out var policy))
             WorldState.Update(r => r with { LootLevel = policy });

@@ -20,7 +20,9 @@ public sealed class EnemySyncFeature : IModFeature
     private const int MaxPerTick = 30;
 
     // host
-    private static readonly Dictionary<ulong, (float Health, float Armor)> Announced = new();
+    /// <summary>Last sent health and armor by net id; Repeat: that went out as a lone <see cref="EnemyHealth"/>, which may get lost, so
+    /// it is sent once more on the next tick without a change (COS-267).</summary>
+    private static readonly Dictionary<ulong, (float Health, float Armor, bool Repeat)> Announced = new();
     private static float _timer;
 
     // client
@@ -28,6 +30,15 @@ public sealed class EnemySyncFeature : IModFeature
     private static readonly Dictionary<ulong, EnemyRuntime> Mirrors = new();
     private static readonly Dictionary<ulong, EnemySync> ReceivedProfiles = new();
     private static float _clientTimer;
+
+    /// <summary>Client: what the host said about each boss noticing a player, kept for a mirror that is not made yet or made again (COS-267).</summary>
+    private static readonly Dictionary<ulong, bool> AwareFromHost = new();
+
+    /// <summary>Host: the clients have this enemy's profile.</summary>
+    public static bool IsAnnounced(ulong netId) => netId != 0 && Announced.ContainsKey(netId);
+
+    /// <summary>Client: the mirror of the host's enemy with this net id.</summary>
+    public static EnemyRuntime? MirrorOf(ulong netId) => Mirrors.GetValueOrDefault(netId);
 
     /// <summary>Profiles the client has received, by net id (self-tests and nameplates read this).</summary>
     public static IReadOnlyDictionary<ulong, EnemySync> Received => ReceivedProfiles;
@@ -111,6 +122,7 @@ public sealed class EnemySyncFeature : IModFeature
         ByNetId.Clear();
         Joiners.Clear();
         AwareSent.Clear();
+        AwareFromHost.Clear();
     }
 
     // ---------------------------------------------------------------- host
@@ -173,13 +185,19 @@ public sealed class EnemySyncFeature : IModFeature
             {
                 CoopSession.SendToPeers(Describe(r, id));
                 if (CoopTest.Enabled || Net.CoopSelfTest.ServerDriver) RLog.Msg($"{CoopTestJoin.Tag} host: announced enemy {id} ({r.Kind.Id}, level {r.Profile.Level}) to {CoopFeature.Verified.Count} peer(s)");
-                Announced[id] = (hp, armor);
+                Announced[id] = (hp, armor, false);
                 sent++;
             }
             else if (System.Math.Abs(last.Health - hp) > 0.5f || System.Math.Abs(last.Armor - armor) > 0.5f)
             {
                 CoopSession.SendToPeers(new EnemyHealth(id, hp, armor));
-                Announced[id] = (hp, armor);
+                Announced[id] = (hp, armor, true);
+                sent++;
+            }
+            else if (last.Repeat)
+            {
+                CoopSession.SendToPeers(new EnemyHealth(id, hp, armor));
+                Announced[id] = (hp, armor, false);
                 sent++;
             }
         }
@@ -189,6 +207,7 @@ public sealed class EnemySyncFeature : IModFeature
                 Announced.Remove(gone);
                 AwareSent.Remove(gone);
                 ByNetId.Remove(gone);
+                StateNetFeature.Forget(gone);
                 // COS-226: the clients drop what they kept for it (they looked every such enemy up twice a second for the
                 // rest of the session). One that comes back is announced again in full, as it left Announced here.
                 CoopSession.SendToPeers(new EnemyGone(gone));
@@ -217,6 +236,7 @@ public sealed class EnemySyncFeature : IModFeature
                 sent++;
                 CoopSession.SendTo(Describe(r, id), conn);
                 if (r.Profile.Tier == EnemyTier.Boss && AwareSent.TryGetValue(id, out var aware)) CoopSession.SendTo(new EnemyAware(id, aware), conn);
+                if (StateNetFeature.ForJoiner(r, id) is { } state) CoopSession.SendTo(state, conn);
             }
             if (!more) Joiners.RemoveAt(j);
         }
@@ -283,7 +303,7 @@ public sealed class EnemySyncFeature : IModFeature
                 }
                 var actor = mirror.Actor;
                 if (actor == null || !actor.gameObject.activeInHierarchy) continue;
-                float want = (float)mirror.Profile.Scale;
+                float want = EnemyAbilityFeature.WantedScale(mirror); // a revived Undead is larger (COS-262)
                 if (Mathf.Abs(want - 1) > 0.001f && Mathf.Abs(actor.GetScaleMult() - want) > 0.01f) actor.SetScaleMult(want);
             }
             catch
@@ -331,6 +351,8 @@ public sealed class EnemySyncFeature : IModFeature
         // Scale is applied by the mirror loop once the actor is active: scaling an actor mid-setup zeroes its CharacterController (COS-219).
         Mirrors[sync.EnemyNetId] = runtime;
         ApplyHealth(runtime, sync.MaxHealth, sync.Health);
+        if (AwareFromHost.TryGetValue(sync.EnemyNetId, out var aware)) runtime.NetAware = aware;
+        StateNetFeature.ApplyTo(runtime, sync.EnemyNetId);
         return true;
     }
 
@@ -368,14 +390,19 @@ public sealed class EnemySyncFeature : IModFeature
                 Pending.Remove(g.EnemyNetId);
                 ReceivedProfiles.Remove(g.EnemyNetId);
                 _missLogged.Remove(g.EnemyNetId);
+                AwareFromHost.Remove(g.EnemyNetId);
+                StateNetFeature.Forget(g.EnemyNetId);
                 break;
             case EnemyAware a when !CoopSession.IsHost:
-                if (ActorOf(a.EnemyNetId) is { } awareActor && EnemyRegistry.Get(awareActor) is { } awareRuntime) awareRuntime.NetAware = a.Aware;
+                AwareFromHost[a.EnemyNetId] = a.Aware;
+                if (MirrorOf(a.EnemyNetId) is { } awareMirror) awareMirror.NetAware = a.Aware;
                 break;
             case EnemyHealth h when !CoopSession.IsHost:
                 if (ReceivedProfiles.TryGetValue(h.EnemyNetId, out var known))
                 {
-                    ReceivedProfiles[h.EnemyNetId] = known with { Health = h.Health, Armor = h.Armor };
+                    var latest = known with { Health = h.Health, Armor = h.Armor };
+                    ReceivedProfiles[h.EnemyNetId] = latest;
+                    if (Pending.ContainsKey(h.EnemyNetId)) Pending[h.EnemyNetId] = latest; // or the mirror starts with the old health (COS-267)
                     if (Mirrors.TryGetValue(h.EnemyNetId, out var mirror))
                     {
                         ApplyHealth(mirror, known.MaxHealth, h.Health);

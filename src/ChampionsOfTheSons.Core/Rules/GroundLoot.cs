@@ -21,6 +21,9 @@ public sealed class GroundDrop
     /// <summary>Personal loot (COS-234): the player id this drop belongs to; null = shared, first come first served.</summary>
     public uint? Owner { get; init; }
 
+    /// <summary>Co-op client: the host made this drop (its id is the host's), so the host gives it out. False: made on this machine.</summary>
+    public bool Mirrored { get; init; }
+
     public ItemInstance Item { get; set; } = new();
     public float X { get; init; }
     public float Y { get; init; }
@@ -48,6 +51,12 @@ public sealed class GroundLoot
 {
     private readonly Dictionary<int, GroundDrop> _drops = new();
     private int _nextId = 1;
+
+    /// <summary>First id of a co-op client's own drops, out of the way of the host's ids it mirrors (COS-263).</summary>
+    public const int ClientIds = 1 << 30;
+
+    /// <summary>A new session: drops made here are numbered from <paramref name="first"/> on.</summary>
+    public void NumberFrom(int first) => _nextId = first;
 
     /// <summary>COTF's lifetime by source (enemy 120 s, thrown 60 s, death or overflow 900 s) plus 2 × tier² seconds, where the tier is
     /// the old eight-step rarity each of the four mostly came from (Common 0, Magic 2, Rare 3, Legendary 5): +0, +8, +18, +50 s.</summary>
@@ -85,7 +94,7 @@ public sealed class GroundLoot
     public GroundDrop Mirror(int id, ItemInstance item, float x, float y, float z, int stackSize = 1, double? remaining = null)
     {
         Remove(id);
-        var drop = new GroundDrop { Id = id, Item = item, X = x, Y = y, Z = z, StackSize = stackSize, Lifetime = remaining ?? LifetimeFor(DropSource.Enemy, item.Rarity) };
+        var drop = new GroundDrop { Id = id, Mirrored = true, Item = item, X = x, Y = y, Z = z, StackSize = stackSize, Lifetime = remaining ?? LifetimeFor(DropSource.Enemy, item.Rarity) };
         _drops[id] = drop;
         Added?.Invoke(drop);
         return drop;

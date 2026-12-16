@@ -41,6 +41,7 @@ public enum MessageType : byte
     WorldHit = 57,
     PlayerSpellHit = 58,
     EnemyGone = 59,
+    DropAnswer = 60,
 }
 
 public interface IMessage
@@ -115,9 +116,16 @@ public enum HitFlags : byte
 }
 
 /// <summary>Client → host: the client threw an item out of its bag (or its bag overflowed); the host makes the drop for everyone (COS-14).</summary>
-public sealed record DropRequest(ItemInstance Item, Vec3 Position, DropSource Source) : IMessage
+public sealed record DropRequest(uint RequestId, ItemInstance Item, Vec3 Position, DropSource Source) : IMessage
 {
     public MessageType Type => MessageType.DropRequest;
+}
+
+/// <summary>Host → the client that sent <see cref="DropRequest"/> (COS-263): the item lies in the world as <paramref name="DropId"/>, or
+/// (<paramref name="Made"/> false) it was refused and the client keeps it.</summary>
+public sealed record DropAnswer(uint RequestId, uint DropId, bool Made) : IMessage
+{
+    public MessageType Type => MessageType.DropAnswer;
 }
 
 /// <summary>Host → clients: a boss noticed a player or lost track (only the host runs the AI), for the boss bar (COS-116).</summary>
@@ -141,10 +149,13 @@ public enum EnemyStateFlags : byte
     ShieldUp = 1,
     /// <summary>Undead came back once (green tint).</summary>
     Revived = 2,
+    /// <summary>Rain Empowerment is on (no tint).</summary>
+    RainFed = 4,
 }
 
-/// <summary>Host → clients: an enemy's visible state changed (COS-106). Sent on change; late joiners get it with the next change.</summary>
-public sealed record EnemyState(ulong EnemyNetId, EnemyStateFlags Flags) : IMessage
+/// <summary>Host → clients: an enemy's state changed (COS-106). Sent on change, and to a joiner for every enemy whose state is not
+/// the default. <paramref name="DamageDealt"/>: the multiplier on its damage from rain, Avenger and Sacrifice (COS-262).</summary>
+public sealed record EnemyState(ulong EnemyNetId, EnemyStateFlags Flags, float DamageDealt = 1f) : IMessage
 {
     public MessageType Type => MessageType.EnemyState;
 }
@@ -216,7 +227,8 @@ public sealed record Hit(ulong EnemyNetId, float Amount, HitFlags Flags, float A
 }
 
 /// <summary>Host → one client: XP earned (kill share, bounty, massacre payout).</summary>
-public sealed record XpGranted(long Amount) : IMessage
+/// <param name="YourKill">This client landed the last hit: its on-kill item effects run (COS-264).</param>
+public sealed record XpGranted(long Amount, bool YourKill = false) : IMessage
 {
     public MessageType Type => MessageType.XpGranted;
 }

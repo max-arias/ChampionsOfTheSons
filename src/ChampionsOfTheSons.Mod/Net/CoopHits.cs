@@ -28,6 +28,28 @@ public sealed class CoopHits : IModFeature
     /// <summary>True on a host that has verified clients: remote players' vanilla hits are replaced by <see cref="Hit"/> messages.</summary>
     public static bool ReplacesVanillaRemoteHits => CoopSession.IsHost && CoopFeature.Verified.Count > 0;
 
+    /// <summary>Host: whether the vanilla hit of a remote player is dropped because their <see cref="Hit"/> message replaces it: only
+    /// for a player that passed the handshake (COS-265). One without the mod, refused or still joining sends no messages, and did
+    /// no damage at all. A hitter that cannot be told from the stimuli counts as verified, so no hit lands twice.</summary>
+    public static bool ReplacesVanillaHitOf(MonoBehaviourStimuli? source)
+    {
+        if (!ReplacesVanillaRemoteHits) return false;
+        try
+        {
+            var entity = source == null ? null : source.GetComponentInParent<BoltEntity>();
+            if (entity == null || !entity.isAttached) return true;
+            var connection = entity.source ?? entity.controller; // the client the player's body is replicated from
+            return connection == null || CoopFeature.Verified.Contains(connection);
+        }
+        catch (Exception e)
+        {
+            if (!_hitterWarned) { _hitterWarned = true; RLog.Warning($"{CoopTestJoin.Tag} host: could not tell whose hit it was: {e.Message}"); }
+            return true;
+        }
+    }
+
+    private static bool _hitterWarned;
+
     /// <summary>Self-tests: the last hit message the host applied.</summary>
     public static (uint Player, ulong Enemy, double Landed)? LastApplied { get; private set; }
 
@@ -206,7 +228,8 @@ public sealed class CoopHits : IModFeature
                     break;
                 case XpGranted xp when CoopSession.IsClient:
                     XpReceived += xp.Amount;
-                    PlayerState.Character.OnKill(xp.Amount);
+                    if (xp.Amount != 0 || !xp.YourKill) PlayerState.Character.OnKill(xp.Amount); // 0 for our kill: made from out of XP range
+                    if (xp.YourKill) PlayerEffects.HealOnKill(); // COS-264
                     if (CoopTest.Enabled) RLog.Msg($"{CoopTestJoin.Tag} client: granted {xp.Amount} XP by the host");
                     CoopTest.Check("xp: client received its kill XP", true, $"{xp.Amount}");
                     break;
@@ -254,7 +277,7 @@ public sealed class CoopHits : IModFeature
             _ => System.Math.Max(0, fx.Amount),
         };
         // Sources are per player: two players' bleeds run side by side, like their own hits would.
-        string source = fx.Source.Length == 0 ? "" : $"{fx.Source}#{playerId}";
+        string source = KillCredit.EffectSource(fx.Source, playerId);
         LastHitter[fx.EnemyNetId] = playerId;
         _applyingEffect = true;
         try { runtime.Combat.Apply(new EnemyEffect(fx.Kind, source, amount, seconds, fx.Dot)); }
@@ -273,7 +296,7 @@ public sealed class CoopHits : IModFeature
         LastHitter[hit.EnemyNetId] = playerId;
         double before = runtime.Stats == null ? 0 : EnemyRegistry.Health(runtime.Stats)?._currentValue ?? 0;
         _applyingRemote = true;
-        try { EnemyPatches.DealForced(runtime, outgoing, creditPlayer: false); }
+        try { EnemyPatches.DealForced(runtime, outgoing, creditPlayer: false, by: playerId); }
         finally { _applyingRemote = false; }
         double after = runtime.Stats == null ? 0 : EnemyRegistry.Health(runtime.Stats)?._currentValue ?? 0;
         double landed = before - after;
@@ -329,12 +352,16 @@ public sealed class CoopHits : IModFeature
         var inRange = KillCredit.Recipients(players, CoopSession.ToVec(at));
         if (inRange.Count == 0) inRange = players.Select(p => p.Id).ToList(); // positions unknown: nobody is left out
         double share = KillCredit.ShareFor(runtime.Profile.Bounty, inRange.Count);
+        uint killer = runtime.LastHitBy ?? CoopSession.HostId;
         foreach (var id in inRange)
         {
             if (id == CoopSession.HostId) continue;
             var conn = CoopSession.ByPlayerId(id);
-            if (conn != null) CotsNetEvent.Instance.SendTo(new XpGranted((long)share), conn);
+            if (conn != null) CotsNetEvent.Instance.SendTo(new XpGranted((long)share, YourKill: id == killer), conn);
         }
+        // The killer hears of its kill even from out of XP range (COS-264).
+        if (killer != CoopSession.HostId && !inRange.Contains(killer) && CoopSession.ByPlayerId(killer) is { } far)
+            CotsNetEvent.Instance.SendTo(new XpGranted(0, YourKill: true), far);
         LastHitter.Remove(EnemySyncFeature.NetIdOf(runtime.Actor));
         if (CoopTest.Enabled || CoopSelfTest.ServerDriver) RLog.Msg($"{CoopTestJoin.Tag} host: kill XP {share:F0} each to {inRange.Count} player(s)");
         return inRange.Contains(CoopSession.HostId) ? share : 0;

@@ -26,8 +26,6 @@ public sealed class StateTintsFeature : IModFeature
     private static Color? _localTint;
 
     private static readonly Dictionary<IntPtr, EnemyStateFlags> Shown = new();
-    private static readonly Dictionary<ulong, EnemyStateFlags> FromHost = new();
-
     private static readonly Dictionary<ulong, EnemyStateFlags> EverFromHost = new();
 
     /// <summary>Co-op test: every state flag the host has sent for an enemy so far (a shield is up only a few seconds, COS-154).</summary>
@@ -59,7 +57,6 @@ public sealed class StateTintsFeature : IModFeature
     public void OnGameStart()
     {
         Shown.Clear();
-        FromHost.Clear();
         EverFromHost.Clear();
         foreach (var r in Remotes.Values) ClearFx(r);
         Remotes.Clear();
@@ -94,7 +91,7 @@ public sealed class StateTintsFeature : IModFeature
     public static EnemyStateFlags StateOf(EnemyRuntime e)
     {
         if (CoopSession.IsClient)
-            return e.Actor != null && FromHost.TryGetValue(EnemySyncFeature.NetIdOf(e.Actor), out var f) ? f : EnemyStateFlags.None;
+            return StateNetFeature.FromHost(EnemySyncFeature.NetIdOf(e.Actor)) & (EnemyStateFlags.ShieldUp | EnemyStateFlags.Revived);
         return Net.StateNetFeature.StateOf(e);
     }
 
@@ -178,7 +175,6 @@ public sealed class StateTintsFeature : IModFeature
             switch (message)
             {
                 case EnemyState s when CoopSession.IsClient:
-                    FromHost[s.EnemyNetId] = s.Flags;
                     EverFromHost[s.EnemyNetId] = EverFromHost.GetValueOrDefault(s.EnemyNetId) | s.Flags;
                     break;
                 case PlayerStateNet p:

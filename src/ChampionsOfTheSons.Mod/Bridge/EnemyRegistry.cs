@@ -80,6 +80,9 @@ public sealed class EnemyRuntime
     public double VanillaMaxHealth { get; }
     public double ArmorReduction { get; set; }
     public bool LastHitByLocalPlayer { get; set; }
+
+    /// <summary>Host (or alone): the player whose hit or effect did damage last, by player id; null when no player has (COS-264).</summary>
+    public uint? LastHitBy { get; set; }
 }
 
 /// <summary>
@@ -120,6 +123,7 @@ public static class EnemyRegistry
     public static EnemyRuntime GetOrRoll(StatsManager stats, EnemyKind kind, double vanillaMaxHealth, VailActor? actor = null)
     {
         if (ByStats.TryGetValue(stats.Pointer, out var existing)) return existing;
+        Net.ServerConfig.BeforeFirstRoll();
         UnityEngine.Vector3? at = null;
         try { if (actor != null) at = actor.transform.position; }
         catch { /* a dying actor: roll against the whole party */ }

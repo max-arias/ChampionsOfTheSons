@@ -89,6 +89,7 @@ public sealed class EnemyCombatState
     private double _fireMark, _fireMarkLeft;
     private double _furyLeft;
     private int _furyStacks;
+    private double? _hostDamage;
 
     public EnemyProfile Profile { get; }
     public DifficultyTier Difficulty { get; }
@@ -142,11 +143,12 @@ public sealed class EnemyCombatState
         }
     }
 
-    /// <summary>Rain, Avenger fury and Sacrifice buffs on the enemy's own damage.</summary>
+    /// <summary>Rain, Avenger fury and Sacrifice buffs on the enemy's own damage (a client's mirror: what the host says it is).</summary>
     public double DamageDealtMultiplier
     {
         get
         {
+            if (_hostDamage is { } told) return told;
             double m = RainActive ? AbilityTuning.RainDamage : 1;
             m *= 1 + _furyStacks * AbilityTuning.AvengerDamagePerStack;
             if (_buffLeft > 0) m *= _buffMult;
@@ -261,6 +263,24 @@ public sealed class EnemyCombatState
 
     /// <summary>Shielding's shield is up right now (COS-106 tint).</summary>
     public bool ShieldUp => _shieldLeft > 0;
+
+    /// <summary>
+    /// A co-op client's mirror takes over what only the host can know (COS-262): the shield as it really stands, rain, the
+    /// used revive and the enemy's damage multiplier. Between messages the mirror runs its own timers, so the client's own
+    /// first hit still raises the shield at once and the host's next state corrects a wrong guess.
+    /// </summary>
+    public void FollowHost(bool shieldUp, bool raining, bool revived, double damageDealt)
+    {
+        if (shieldUp)
+        {
+            _shieldLeft = AbilityTuning.ShieldSeconds;
+            if (_shieldCooldownLeft <= 0) _shieldCooldownLeft = Difficulty.ShieldingCooldown;
+        }
+        else _shieldLeft = 0;
+        Raining = raining;
+        UndeadUsed = revived;
+        _hostDamage = double.IsFinite(damageDealt) && damageDealt >= 0 ? damageDealt : 1;
+    }
 
     /// <summary>Self-test: raises the shield as a first hit would.</summary>
     public void ForceShieldForTest() => _shieldLeft = AbilityTuning.ShieldSeconds;

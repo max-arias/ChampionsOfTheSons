@@ -78,7 +78,7 @@ public sealed class LootFeature : IModFeature
                 NoAutoPickup.Add(drop.Id);
             }
         }
-        else Ground.Add(rest, 0, 0, 0, stackSize, DropSource.Overflow);
+        else PendingGround.Add(rest); // no place to put it yet (the guide book is open, loading): at the player's feet later (COS-263)
         Message(UI.UiText.T("ui.loot.bag_full", "Your bag is full."));
     }
 

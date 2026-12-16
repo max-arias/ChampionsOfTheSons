@@ -7,6 +7,13 @@ namespace ChampionsOfTheSons.Core.Tests;
 public class CoopRulesTests
 {
     [Fact]
+    public void An_effect_source_names_the_client_it_came_from()
+    {
+        Assert.Equal(3u, KillCredit.EffectOwner(KillCredit.EffectSource("player.bleed", 3), hostId: 0));
+        Assert.Equal(0u, KillCredit.EffectOwner("player.bleed", hostId: 0));
+    }
+
+    [Fact]
     public void Handshake_accepts_equal_versions_and_explains_a_mismatch()
     {
         Assert.Null(Handshake.Check(new Hello(1, "0.1.0"), 1, "0.1.0"));

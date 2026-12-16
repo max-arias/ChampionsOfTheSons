@@ -30,6 +30,16 @@ public static class KillCredit
         });
     }
 
+    /// <summary>Source of a client's effect on a host enemy: the same effect of two players runs side by side.</summary>
+    public static string EffectSource(string source, uint playerId) => source.Length == 0 ? "" : $"{source}#{playerId}";
+
+    /// <summary>Whose effect a source names: the client's id from <see cref="EffectSource"/>, else <paramref name="hostId"/> (the host's own).</summary>
+    public static uint EffectOwner(string source, uint hostId)
+    {
+        int at = source.LastIndexOf('#');
+        return at >= 0 && uint.TryParse(source.AsSpan(at + 1), out uint id) ? id : hostId;
+    }
+
     /// <summary>XP each recipient gets (all recipients get the same amount).</summary>
     public static double ShareFor(double bounty, int recipients) => EnemyScaler.KillXpShare(bounty, recipients);
 

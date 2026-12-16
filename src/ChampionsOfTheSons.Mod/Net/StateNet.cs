@@ -6,21 +6,62 @@ using SonsSdk.Networking;
 namespace ChampionsOfTheSons.Mod.Net;
 
 /// <summary>
-/// The host's half of the state tints (COS-106, COS-154): enemy states (shield up, revived) go to the clients, and a player's
-/// state effects are relayed to the other players. In <c>Net</c> so a dedicated server runs it too (it loads only the networking,
+/// Enemy states (COS-106, COS-154, COS-262): the host sends shield, revive, rain and the damage multiplier of each enemy to the
+/// clients, and a client puts them on its mirrors. A player's
+/// state effects are relayed by the host to the other players. In <c>Net</c> so a dedicated server runs it too (it loads only the networking,
 /// loot and admin features); the tints themselves are drawn by <see cref="Visuals.StateTintsFeature"/>.
 /// </summary>
 public sealed class StateNetFeature : IModFeature
 {
     private const float Scan = 0.15f;
-    private static readonly Dictionary<IntPtr, EnemyStateFlags> Sent = new();
+    /// <summary>Host: the state last sent of each announced enemy, by net id; one that is missing was sent nothing (the default).</summary>
+    private static readonly Dictionary<ulong, (EnemyStateFlags Flags, float Damage)> Sent = new();
+    /// <summary>Client: the host's state of each enemy, kept for the enemies whose mirror is not made yet (COS-267).</summary>
+    private static readonly Dictionary<ulong, EnemyState> Received = new();
     private float _scan;
 
     public void Init() => CotsNetEvent.Received += OnNet;
 
-    public void OnGameStart() => Sent.Clear();
+    public void OnGameStart()
+    {
+        Sent.Clear();
+        Received.Clear();
+    }
 
-    /// <summary>An enemy's state as the host sees it.</summary>
+    /// <summary>The enemy left the scene (either side): one that comes back starts from the default state again.</summary>
+    public static void Forget(ulong netId)
+    {
+        Sent.Remove(netId);
+        Received.Remove(netId);
+    }
+
+    /// <summary>Client: the flags the host sent for this enemy.</summary>
+    public static EnemyStateFlags FromHost(ulong netId) => Received.TryGetValue(netId, out var s) ? s.Flags : EnemyStateFlags.None;
+
+    /// <summary>Client: puts the host's state on a mirror (a new one, or when the state changed).</summary>
+    public static void ApplyTo(EnemyRuntime mirror, ulong netId)
+    {
+        if (Received.TryGetValue(netId, out var s))
+            mirror.Combat.FollowHost(s.Flags.HasFlag(EnemyStateFlags.ShieldUp), s.Flags.HasFlag(EnemyStateFlags.RainFed), s.Flags.HasFlag(EnemyStateFlags.Revived), s.DamageDealt);
+    }
+
+    /// <summary>Host: an enemy's state for a client that was just sent its profile, or null when it is the default one.</summary>
+    public static EnemyState? ForJoiner(EnemyRuntime e, ulong netId)
+    {
+        var (flags, damage) = Now(e);
+        return IsDefault(flags, damage) ? null : new EnemyState(netId, flags, damage);
+    }
+
+    private static bool IsDefault(EnemyStateFlags flags, float damage) => flags == EnemyStateFlags.None && Math.Abs(damage - 1) < 0.001f;
+
+    private static (EnemyStateFlags Flags, float Damage) Now(EnemyRuntime e)
+    {
+        var flags = StateOf(e);
+        if (e.Combat.RainActive) flags |= EnemyStateFlags.RainFed;
+        return (flags, (float)e.Combat.DamageDealtMultiplier);
+    }
+
+    /// <summary>An enemy's visible state as the host sees it.</summary>
     public static EnemyStateFlags StateOf(EnemyRuntime e)
     {
         var flags = EnemyStateFlags.None;
@@ -32,7 +73,7 @@ public sealed class StateNetFeature : IModFeature
     public void Update(float dt, bool inWorld)
     {
         // Not gated on inWorld: a dedicated server has no player in the world.
-        if (!CoopSession.Active || !CoopSession.IsHost) return;
+        if (!CoopSession.IsHost || CoopFeature.Verified.Count == 0) return;
         _scan -= dt;
         if (_scan > 0) return;
         _scan = Scan;
@@ -41,13 +82,15 @@ public sealed class StateNetFeature : IModFeature
             foreach (var e in EnemyRegistry.Live)
             {
                 if (e.Actor == null) continue;
-                var flags = StateOf(e);
-                if (Sent.GetValueOrDefault(e.Actor.Pointer) == flags) continue;
-                Sent[e.Actor.Pointer] = flags;
                 ulong id = EnemySyncFeature.NetIdOf(e.Actor);
-                if (id != 0) CoopSession.SendToPeers(new EnemyState(id, flags));
+                if (!EnemySyncFeature.IsAnnounced(id)) continue; // the profile goes first
+                var (flags, damage) = Now(e);
+                var (lastFlags, lastDamage) = Sent.TryGetValue(id, out var last) ? last : (EnemyStateFlags.None, 1f);
+                if (flags == lastFlags && Math.Abs(damage - lastDamage) < 0.001f) continue;
+                Sent[id] = (flags, damage);
+                CoopSession.SendToPeers(new EnemyState(id, flags, damage));
                 if ((CoopTest.Enabled || CoopSelfTest.ServerDriver) && flags != EnemyStateFlags.None)
-                    RLog.Msg($"{CoopTestJoin.Tag} host: enemy {id} state {flags} {(id != 0 ? "sent" : "not sent (no net id)")}, host {CoopSession.IsHost}");
+                    RLog.Msg($"{CoopTestJoin.Tag} host: enemy {id} state {flags}, damage x{damage:0.##} sent");
             }
         }
         catch (Exception ex)
@@ -58,6 +101,12 @@ public sealed class StateNetFeature : IModFeature
 
     private static void OnNet(IMessage message, BoltConnection from)
     {
+        if (message is EnemyState s && CoopSession.IsClient)
+        {
+            Received[s.EnemyNetId] = s;
+            if (EnemySyncFeature.MirrorOf(s.EnemyNetId) is { } mirror) ApplyTo(mirror, s.EnemyNetId);
+            return;
+        }
         if (message is not PlayerStateNet p || !CoopSession.IsHost) return;
         try
         {
