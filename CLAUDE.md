@@ -7,6 +7,7 @@ RPG overhaul mod for Sons of the Forest (RedLoader 0.8.6, .NET 6, IL2CPP, HDRP, 
 - `src/ChampionsOfTheSons.Mod` — the RedLoader mod: game bridge (Harmony patches), UI (SUI; the mod screen in `ModScreen/`), gamepad layer (`Gamepad/`), spells and effects. Compiles the Core sources in, so the mod ships as one DLL. Content JSON is embedded.
 - `content/` — item, item-stat, player-stat, perk, spell, set, enemy and player buff/debuff (`buffs.json`) definitions plus `text/` tables (JSON, stable string IDs). Level bands and the game-difficulty rule are in code (`Core/Rules/Difficulty.cs`); spell buffs are timed stat sources (`SpellBuffs.cs`). Embedded in the mod, copied next to the tests.
 - `tests/ChampionsOfTheSons.Core.Tests` — xUnit tests for the rules core, save model and net protocol only.
+- `docs/internals.md` — how the game, IL2CPP interop, Bolt and the mod's co-op work underneath, and how to review co-op by reading. Read it before touching hooks, enemies, networking or the dedicated server; add what you learn.
 - `docs/mechanics.md` — the rules and formulas we implement (taken from the original mod's behavior).
 - `unity/CotsBundles` — Unity 2022.2.16f1 HDRP project for the mod's asset bundle (`tools/build-bundles.ps1`, docs/asset-bundles.md).
 - `docs/release.md` — releases (`just release`: version from conventional commits, tag, GitHub release with the zip; `tools/release.ps1`) and packaging for sotf-mods.com (`tools/package-release.ps1` writes `dist/`).
