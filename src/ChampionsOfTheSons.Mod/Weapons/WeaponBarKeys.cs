@@ -66,6 +66,7 @@ internal static class WeaponBarKeys
         var kb = Keyboard.current;
         // Alt+1..6 are the spell keys (and Ctrl/Shift combos other mod keys): only a plain number counts.
         if (kb == null || kb.altKey.isPressed || kb.ctrlKey.isPressed || kb.shiftKey.isPressed) return -1;
+        if (Settings.TextEntry.Typing) return -1; // COS-259: digits typed into the chat
         for (int i = 0; i < WeaponBar.Keys; i++)
         {
             var key = kb[Key.Digit1 + i]; // Digit1..Digit9, then Digit0

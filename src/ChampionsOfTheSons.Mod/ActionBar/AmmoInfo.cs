@@ -68,6 +68,8 @@ internal static class AmmoInfo
         if (inv == null || player == null) return null;
         int held = inv.RightHandItem?._itemID ?? -1;
         if (held <= 0) { _ranged = null; _rangedFor = -1; return null; }
+        // COS-257: melee weapons (most of the time) never search the player hierarchy below.
+        if (AmmoOf(held).Length == 0) { _ranged = null; _rangedFor = -1; return null; }
         // The player hierarchy is large: search again only when the item in hand changes, its weapon went away, or (once a
         // second) while a fresh draw has not shown its weapon yet.
         float now = UnityEngine.Time.unscaledTime;
@@ -78,7 +80,6 @@ internal static class AmmoInfo
             _searchedAt = now;
             _ranged = player.GetComponentInChildren<RangedWeapon>(false);
         }
-        if (AmmoOf(held).Length == 0) return null; // melee (spears) and items with no ammo: no readout
         var ammo = _ranged?.GetAmmo();
         if (ammo == null) return null;
         int type = ammo._type;

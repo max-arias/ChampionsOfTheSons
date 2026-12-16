@@ -184,7 +184,7 @@ internal static class FlickerRun
         foreach (var h in Physics.RaycastAll(at + Vector3.up * 3f, Vector3.down, 8f, ~0, QueryTriggerInteraction.Ignore).OrderBy(h => h.distance))
         {
             if (h.transform != null && LocalPlayer.Transform != null && h.transform.IsChildOf(LocalPlayer.Transform)) continue;
-            if (EnemyRegistry.Live.Any(e => e.Actor != null && h.transform.IsChildOf(e.Actor.transform))) continue;
+            if (h.transform != null && EnemyRegistry.Get(h.transform.GetComponentInParent<Sons.Ai.Vail.VailActor>()) != null) continue; // an enemy's body, O(depth) not O(enemies)
             return h.point + Vector3.up * 0.05f;
         }
         return at;

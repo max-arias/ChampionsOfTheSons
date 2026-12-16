@@ -179,6 +179,7 @@ public sealed class CoopSyncSelfTest : IModFeature
     private static int _shapesBefore;
     private static VailActor? _deer;
     private static float _deerHp;
+    private static float _plateWait = -1, _perfFrom = -1, _chatOpenFrom = -1;
 
     /// <summary>Called by <see cref="CoopSelfTest"/> before its last (version check) step.</summary>
     internal static void RegisterClientSteps()
@@ -239,6 +240,65 @@ public sealed class CoopSyncSelfTest : IModFeature
             var actor = sync == null ? null : EnemySyncFeature.ActorOf(sync.EnemyNetId);
             float scale = actor == null ? 0 : actor.GetScaleMult();
             CoopTest.Check("enemy scale shows on the client", sync != null && Mathf.Abs(scale - TestScale) < 0.05f, $"synced {sync?.Scale:F2}, actor {scale:F2}");
+            return true;
+        });
+
+        // COS-258: the client draws plates over the host's enemies (the camera is the game's: any enemy in view counts).
+        CoopTest.Add("nameplates: the host's enemies get plates on the client", () =>
+        {
+            var sync = EnemySyncFeature.Received.Values.FirstOrDefault(s => s.Scale > 1.5f);
+            var actor = sync == null ? null : EnemySyncFeature.ActorOf(sync.EnemyNetId);
+            var plates = Hud.HudFeature.Instance?.Plates;
+            if (actor == null || plates == null) { CoopTest.Check("nameplates: the host's enemies get plates on the client", false, actor == null ? "no synced enemy" : "no HUD"); return true; }
+            if (_plateWait < 0) _plateWait = Time.realtimeSinceStartup;
+            var why = plates.Diagnose(actor);
+            if (why != "plate" && plates.Visible == 0 && Time.realtimeSinceStartup - _plateWait < 6) return false;
+            _plateWait = -1;
+            var runtime = EnemyRegistry.Get(actor);
+            CoopTest.Check("nameplates: the host's enemies get plates on the client", why == "plate" || plates.Visible > 0,
+                $"{why}; mirrored {runtime != null}, hud shown {Hud.HudFeature.Instance?.Shown}, {plates.Tracked} tracked, {plates.Visible} visible");
+            return true;
+        });
+
+        // COS-257: the mod's own frame cost on a client next to a host enemy that casts.
+        CoopTest.Add("perf: the mod's frame cost on the client", () =>
+        {
+            if (_perfFrom < 0)
+            {
+                _perfFrom = Time.realtimeSinceStartup;
+                Perf.PerfFeature.Manual = true;
+                Perf.Perf.Enabled = true;
+                Perf.Perf.Reset();
+                return false;
+            }
+            if (Time.realtimeSinceStartup - _perfFrom < 10) return false;
+            _perfFrom = -1;
+            var f = Perf.Perf.Frames();
+            foreach (var line in Perf.Perf.Report().Split('\n')) RLog.Msg($"{CoopTestJoin.Tag} client perf: {line.TrimEnd('\r')}");
+            Perf.Perf.Enabled = false;
+            Perf.PerfFeature.Manual = false;
+            CoopTest.Check("perf: the mod's update stays within budget on the client", f.ModAvg <= 1.0 && f.ModP99 <= 3.0,
+                $"mod avg {f.ModAvg:F2} ms, p99 {f.ModP99:F2} ms, max {f.ModMax:F2} ms over {f.Frames} frames (frame avg {f.FrameAvg:F1} ms)");
+            return true;
+        }, timeout: 30f);
+
+        // COS-259: keys typed into the game's chat are not mod keys.
+        CoopTest.Add("chat: mod keys are quiet while the chat is open", () =>
+        {
+            var box = UnityEngine.Object.FindObjectOfType<TheForest.UI.Multiplayer.ChatBox>();
+            if (box == null) { CoopTest.Check("chat: the game's chat box exists", false); return true; }
+            if (_chatOpenFrom < 0)
+            {
+                _chatOpenFrom = Time.realtimeSinceStartup;
+                box._mustOpen = true; // the game's own open request (what its chat key sets)
+                return false;
+            }
+            if (!TheForest.UI.Multiplayer.ChatBox.IsChatOpen && Time.realtimeSinceStartup - _chatOpenFrom < 3) return false;
+            _chatOpenFrom = -1;
+            bool open = TheForest.UI.Multiplayer.ChatBox.IsChatOpen, typing = Settings.TextEntry.Typing, quiet = !Settings.ModKeys.ModifiersOk("character_key");
+            box.Close();
+            CoopTest.Check("chat: the game's chat opened", open);
+            CoopTest.Check("chat: mod keys are quiet while the chat is open", typing && quiet, $"typing {typing}, character key blocked {quiet}");
             return true;
         });
 

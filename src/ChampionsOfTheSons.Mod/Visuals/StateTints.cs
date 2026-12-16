@@ -216,8 +216,8 @@ public sealed class StateTintsFeature : IModFeature
             if (live && r.Flags.HasFlag(PlayerStateFlags.Multishot)) wantHands = true;
         }
         if (!any) return;
-        // Held items are found by a scan of every object in memory (~55 ms, COS-140): only while a teammate's Multishot needs
-        // a hand to sit on, and at most once a second. This ran every frame before.
+        // Held items are searched under the teammates' bodies (COS-257; it was a scan of every object in memory, COS-140): only
+        // while a teammate's Multishot needs a hand to sit on, and at most once a second.
         if (wantHands && now >= _handsAt)
         {
             _handsAt = now + 1f;

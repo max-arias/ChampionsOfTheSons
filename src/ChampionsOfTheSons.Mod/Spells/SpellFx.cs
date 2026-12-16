@@ -30,6 +30,9 @@ internal static class SpellFx
     private sealed class Item
     {
         public GameObject Go = null!;
+        public IntPtr Ptr;
+        /// <summary>Position in Items, kept by Track and RemoveAt.</summary>
+        public int Index;
         public float Left;
         public Transform? Follow;
         public Vector3 Offset;
@@ -54,7 +57,7 @@ internal static class SpellFx
     public static void SetLife(GameObject? go, float seconds, float fade)
     {
         if (go == null) return;
-        var it = Items.FirstOrDefault(x => x.Go == go);
+        var it = Find(go);
         if (it == null) return;
         it.Left = seconds;
         it.Fade = fade;
@@ -68,11 +71,12 @@ internal static class SpellFx
     public static void SetHoming(GameObject? go, Transform target)
     {
         if (go == null) return;
-        var it = Items.FirstOrDefault(x => x.Go == go);
+        var it = Find(go);
         if (it != null) it.Homing = target;
     }
 
     private static readonly List<Item> Items = new();
+    private static readonly Dictionary<IntPtr, Item> ByGo = new();
     private static Shader? _unlit;
     private static bool _looked;
 
@@ -158,7 +162,7 @@ internal static class SpellFx
     public static void SetVelocity(GameObject? go, Vector3 velocity)
     {
         if (go == null) return;
-        var it = Items.FirstOrDefault(x => x.Go == go);
+        var it = Find(go);
         if (it != null) it.Velocity = velocity;
     }
 
@@ -333,7 +337,9 @@ internal static class SpellFx
 
     private static GameObject Track(GameObject go, float seconds, Transform? follow)
     {
-        Items.Add(new Item { Go = go, Left = seconds, Follow = follow, Offset = follow != null ? go.transform.position - follow.position : Vector3.zero });
+        var it = new Item { Go = go, Ptr = go.Pointer, Index = Items.Count, Left = seconds, Follow = follow, Offset = follow != null ? go.transform.position - follow.position : Vector3.zero };
+        Items.Add(it);
+        ByGo[it.Ptr] = it;
         return go;
     }
 
@@ -376,8 +382,7 @@ internal static class SpellFx
     public static void Remove(GameObject? go)
     {
         if (go == null) return;
-        int i = Items.FindIndex(x => x.Go == go);
-        if (i >= 0) Items.RemoveAt(i);
+        if (Find(go) is { } it) RemoveAt(it.Index);
         Spells.SpellNet.Removed(go);
         UnityEngine.Object.Destroy(go);
     }
@@ -453,7 +458,7 @@ internal static class SpellFx
             var it = Items[i];
             if (it.Go == null)
             {
-                Items.RemoveAt(i);
+                RemoveAt(i);
                 continue;
             }
             if (it.Follow != null) it.Go.transform.position = it.Follow.position + it.Offset;
@@ -473,8 +478,22 @@ internal static class SpellFx
             if (it.Left > 0) continue;
             Spells.SpellNet.Expired(it.Go);
             UnityEngine.Object.Destroy(it.Go);
-            Items.RemoveAt(i);
+            RemoveAt(i);
         }
+    }
+
+    /// <summary>COS-257: the tracked item of a visual, O(1) by its object pointer (was a list search per call).</summary>
+    private static Item? Find(GameObject go) => ByGo.TryGetValue(go.Pointer, out var it) && it.Go == go ? it : null;
+
+    /// <summary>O(1) removal: the last item takes the freed place (the update walks the list backwards, so it was already stepped).</summary>
+    private static void RemoveAt(int i)
+    {
+        if (i < 0 || i >= Items.Count) return;
+        ByGo.Remove(Items[i].Ptr);
+        int last = Items.Count - 1;
+        Items[i] = Items[last];
+        Items[i].Index = i;
+        Items.RemoveAt(last);
     }
 
     public static void Clear()
@@ -482,6 +501,7 @@ internal static class SpellFx
         foreach (var it in Items)
             if (it.Go != null) UnityEngine.Object.Destroy(it.Go);
         Items.Clear();
+        ByGo.Clear();
         TempestFx.Clear();
         TempestSky.Clear();
     }

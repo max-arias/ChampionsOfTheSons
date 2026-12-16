@@ -142,25 +142,14 @@ internal static class WideReachPickup
         Pending.Clear();
         Queued.Clear();
         PickupOf.Clear();
-        _sledCheck = 0;
     }
 
-    private static float _sledCheck;
-    private static bool _sled;
-
-    /// <summary>Whether the local player pushes a sled; the scene search runs at most once a second (the boots cast every second).</summary>
+    /// <summary>Whether the local player pushes a sled (the few enabled sleds, recorded by the game's own enable calls).</summary>
     private static bool PushingSled()
-    {
-        if (Time.realtimeSinceStartup < _sledCheck) return _sled;
-        _sledCheck = Time.realtimeSinceStartup + 1f;
-        return _sled = SearchSled();
-    }
-
-    private static bool SearchSled()
     {
         try
         {
-            foreach (var sled in UnityEngine.Object.FindObjectsOfType<LogSledController>())
+            foreach (var sled in Bridge.GameObjectHooks.Sleds) // the enabled sleds (COS-257: no scene search)
                 if (sled != null && sled.IsLocalPlayerConnected()) return true;
         }
         catch

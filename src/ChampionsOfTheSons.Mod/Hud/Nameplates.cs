@@ -47,6 +47,8 @@ internal sealed class Nameplates
         public float NextRangeCheck;
         public string Why = "new";
         public float LastHit = -100f;
+        /// <summary>Position in _entries, kept by Add and the swap in Remove, so removal by sim is O(1).</summary>
+        public int Index;
     }
 
     /// <summary>A plate that could be drawn this frame. Filled into a reused array: no per-frame allocations.</summary>
@@ -195,7 +197,7 @@ internal sealed class Nameplates
     public void Add(WorldSimActor sim)
     {
         if (sim == null || _bySim.ContainsKey(sim.Pointer)) return;
-        var e = new Entry { Sim = sim, Ptr = sim.Pointer };
+        var e = new Entry { Sim = sim, Ptr = sim.Pointer, Index = _entries.Count };
         _bySim[e.Ptr] = e;
         _entries.Add(e);
     }
@@ -203,7 +205,7 @@ internal sealed class Nameplates
     public void OnSimRemoved(WorldSimActor? sim)
     {
         if (sim == null || !_bySim.TryGetValue(sim.Pointer, out var e)) return;
-        Remove(_entries.IndexOf(e));
+        Remove(e.Index);
     }
 
     /// <summary>A hit proves the enemy is ours: make sure it is tracked even if the added event was missed.</summary>
@@ -233,6 +235,7 @@ internal sealed class Nameplates
         _bySim.Remove(e.Ptr);
         int last = _entries.Count - 1;
         _entries[index] = _entries[last];
+        _entries[index].Index = index;
         _entries.RemoveAt(last);
     }
 
@@ -436,6 +439,21 @@ internal sealed class Nameplates
 
     /// <summary>Self-tests only: where the crosshair is, in screen pixels (the headless camera cannot be aimed). Null = screen centre.</summary>
     public Vector2? TestCrosshair { get; set; }
+
+    /// <summary>Self-tests (COS-258): why this enemy shows a plate or not, from the tracking state up to the last frame's reason.</summary>
+    public string Diagnose(VailActor? actor)
+    {
+        var sim = actor?.GetWorldSimActor();
+        if (sim == null) return "no world-sim actor";
+        if (!_bySim.TryGetValue(sim.Pointer, out var e)) return $"untracked ({_entries.Count} tracked)";
+        if (e.Runtime == null)
+        {
+            var simStats = e.Sim.StatManager;
+            var actorStats = actor!.GetStatsManager()?.GetStatsManager();
+            return $"unresolved: sim stats {(simStats == null ? "null" : simStats.Pointer.ToString("X"))}, actor stats {(actorStats == null ? "null" : actorStats.Pointer.ToString("X"))}, registry {(actorStats != null && EnemyRegistry.Get(actorStats) != null)}";
+        }
+        return e.Plate != null && !e.Plate.Hidden ? "plate" : e.Why;
+    }
 
     public void ForceFocus(VailActor? actor) => _forced = actor?.GetWorldSimActor()?.Pointer ?? IntPtr.Zero;
 

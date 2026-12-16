@@ -203,27 +203,33 @@ public sealed class GameRulesFeature : IModFeature
     private static Vector3 _trapAt;
     private static float _trapUntil;
 
-    private static readonly List<Sons.Gameplay.Traps.BaseTrapController> Traps = new();
     private static readonly HashSet<IntPtr> Triggered = new();
     private static float _trapScan, _trapPoll;
 
-    /// <summary>Every 5 s: the traps within 60 m. Every 0.1 s: a trap that just went off sets the trap context.</summary>
+    private static readonly List<Sons.Gameplay.Traps.BaseTrapController> Near = new();
+
+    /// <summary>
+    /// Host only (trap hits on enemies are applied there). The scene's traps come from the game's own Awake/Start/OnDestroy
+    /// (COS-257: a FindObjectsOfType every 5 s cost up to ~70 ms on every player). Every 1 s: the traps within 60 m. Every 0.1 s:
+    /// one of them that just went off sets the trap context.
+    /// </summary>
     private static void PollTraps(float dt)
     {
         var me = LocalPlayer.Transform;
-        if (me == null) return;
+        if (me == null || !EnemyRegistry.IsAuthority) return;
         _trapScan -= dt;
         if (_trapScan <= 0)
         {
-            _trapScan = 5f;
-            Traps.Clear();
-            foreach (var t in UnityEngine.Object.FindObjectsOfType<Sons.Gameplay.Traps.BaseTrapController>())
-                if (t != null && Vector3.Distance(t.transform.position, me.position) < 60f) Traps.Add(t);
+            _trapScan = 1f;
+            Near.Clear();
+            var at = me.position;
+            foreach (var t in GameObjectHooks.Traps)
+                if (t != null && (t.transform.position - at).sqrMagnitude < 60f * 60f) Near.Add(t);
         }
         _trapPoll -= dt;
         if (_trapPoll > 0) return;
         _trapPoll = 0.1f;
-        foreach (var t in Traps)
+        foreach (var t in Near)
         {
             if (t == null) continue;
             bool on = t.IsTriggered;

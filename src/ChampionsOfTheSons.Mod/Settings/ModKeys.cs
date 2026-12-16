@@ -98,6 +98,7 @@ internal static class ModKeys
     /// </summary>
     public static bool ModifiersOk(string id)
     {
+        if (TextEntry.Typing) return false; // COS-259: keys typed into the chat are text, not mod keys
         var (ctrl, shift, alt) = Held();
         return Combo(id).Fires(All.Where(k => k.Id != id).Select(k => Combo(k.Id)), ctrl, shift, alt);
     }

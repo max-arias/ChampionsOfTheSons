@@ -130,6 +130,7 @@ public static class EnemyRegistry
         var runtime = new EnemyRuntime(kind, profile, vanillaMaxHealth, actor, new EnemyCombatState(profile));
         runtime.Stats = stats;
         ByStats[stats.Pointer] = runtime;
+        ByCombat[runtime.Combat] = runtime;
         Dirty = true;
         return runtime;
     }
@@ -143,14 +144,20 @@ public static class EnemyRegistry
             Stats = stats,
         };
         ByStats[stats.Pointer] = runtime;
+        ByCombat[runtime.Combat] = runtime;
         Dirty = true;
         return runtime;
     }
 
     public static void Remove(StatsManager? stats)
     {
-        if (stats != null) ByStats.Remove(stats.Pointer);
+        if (stats != null && ByStats.Remove(stats.Pointer, out var r)) ByCombat.Remove(r.Combat);
     }
+
+    /// <summary>COS-257: the enemy a combat state belongs to, O(1) (was a search of the live list per forwarded effect).</summary>
+    private static readonly Dictionary<EnemyCombatState, EnemyRuntime> ByCombat = new(ReferenceEqualityComparer.Instance);
+
+    public static EnemyRuntime? Of(EnemyCombatState? state) => state != null && ByCombat.TryGetValue(state, out var r) ? r : null;
 
     private static readonly int PerfResolve = Perf.Perf.Register("  EnemyRegistry.ResolveActors");
 

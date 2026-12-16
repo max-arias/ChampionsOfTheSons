@@ -96,7 +96,7 @@ public sealed class CoopExtras : IModFeature
     {
         if (!Previewing) { HidePreview(); return; }
         bool held = false, controllable = false;
-        try { held = _pingKey?.GetAction().IsPressed() == true; controllable = SonsSdk.GameState.IsPlayerControllable; } catch { /* no input yet */ }
+        try { held = _pingKey?.GetAction().IsPressed() == true && !Settings.TextEntry.Typing; controllable = SonsSdk.GameState.IsPlayerControllable; } catch { /* no input yet */ }
         if (!inWorld || !controllable) { Previewing = false; HidePreview(); return; }
         if (!held)
         {

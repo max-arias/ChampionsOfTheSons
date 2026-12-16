@@ -1,5 +1,6 @@
 using ChampionsOfTheSons.Core.Rules;
 using ChampionsOfTheSons.Mod.Spells;
+using HarmonyLib;
 using RedLoader;
 using Sons.Weapon;
 using TheForest.Utils;
@@ -11,6 +12,7 @@ namespace ChampionsOfTheSons.Mod.PerkHooks;
 /// Game side of the perks that react to the world every frame (COS-87): Light the Way (flashlight data), Momentum Transfer and
 /// Bunny Hopping (landing burst). Rules and numbers are in Core (<see cref="PerkRules"/>).
 /// </summary>
+[HarmonyPatch]
 public sealed class PerkHooksFeature : IModFeature
 {
     private sealed record LightOriginal(float Intensity, float Drain);
@@ -33,7 +35,6 @@ public sealed class PerkHooksFeature : IModFeature
     {
         Lights.Clear();
         OwnLights.Clear();
-        _lightSearch = 0;
         ShotTracker.Reset();
         WideReachPickup.Reset();
         _crossbow = null;
@@ -135,30 +136,29 @@ public sealed class PerkHooksFeature : IModFeature
     private static readonly int PerfLights = Perf.Perf.Register("  PerkHooks.ApplyFlashlights");
 
     private static readonly List<FlashlightController> OwnLights = new();
-    private static float _lightSearch;
+    private static readonly Queue<FlashlightController> NewLights = new();
+
+    /// <summary>Only records the controller; the perk is applied from the mod's update (never change game objects in setup).</summary>
+    [HarmonyPatch(typeof(FlashlightController), nameof(FlashlightController.Initialize))]
+    [HarmonyPostfix]
+    private static void AfterFlashlightInit(FlashlightController __instance)
+    {
+        if (__instance != null && NewLights.Count < 16 && __instance.TryCast<FlashlightController>() != null) NewLights.Enqueue(__instance);
+    }
 
     private static void ApplyFlashlights()
     {
         using var perf = Perf.Perf.Scope(PerfLights);
         var (intensity, drain) = PerkRules.Flashlight(Pc.Stats);
         AppliedLight = (intensity, drain);
-        // The game's flashlight (FlashlightHeld) is its own root object, not under the player. A scan of every object cost ~60 ms;
-        // finding the active object by name costs ~5 ms (COS-140). The perk only matters while the flashlight is out (active),
-        // and once found it stays cached, so look by name every 5 s only while none is cached or one was destroyed.
-        _lightSearch -= 0.5f;
-        if (_lightSearch <= 0 && (OwnLights.Count == 0 || OwnLights.Exists(l => l == null)))
+        // COS-257: flashlights are picked up when the game initialises them (AfterFlashlightInit), never by a search
+        // (COS-140: a scan of every object cost ~60 ms, the name search 5-8 ms).
+        while (NewLights.Count > 0)
         {
-            _lightSearch = 5f;
-            OwnLights.RemoveAll(l => l == null);
-            var root = GameObject.Find("FlashlightHeld");
-            if (root != null)
-                foreach (var l in root.GetComponentsInChildren<FlashlightController>(true))
-                {
-                    if (l == null || OwnLights.Contains(l)) continue;
-                    if (!Lights.ContainsKey(l.Pointer)) RLog.Msg($"Champions of the Sons: flashlight {l.name} under {(l.transform.root != null ? l.transform.root.name : "-")}");
-                    OwnLights.Add(l);
-                }
+            var l = NewLights.Dequeue();
+            if (l != null && !OwnLights.Contains(l)) OwnLights.Add(l);
         }
+        OwnLights.RemoveAll(l => l == null);
         foreach (var light in OwnLights)
         {
             if (light == null) continue;

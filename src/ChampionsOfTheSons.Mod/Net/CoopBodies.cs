@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ChampionsOfTheSons.Mod.Net;
 
 /// <summary>
-/// The players' networked bodies (Bolt entities with a player state): where the other players stand, for visuals that ride on a
+/// The players' networked bodies (the game's PlayerTracker entities with a player state): where the other players stand, for visuals that ride on a
 /// teammate (COS-80) and their name tags (COS-81), and the local player's own name. Scanned at most twice a second.
 /// </summary>
 public static class CoopBodies
@@ -39,8 +39,13 @@ public static class CoopBodies
         try
         {
             var me = LocalPlayer.Transform != null ? LocalPlayer.Transform.root : null;
-            foreach (var e in UnityEngine.Object.FindObjectsOfType<BoltEntity>())
+            // COS-257: the game's own player list. A FindObjectsOfType<BoltEntity> scan here walked every networked object in the
+            // world (structures, items, enemies) twice a second: 70-90 ms spikes on a co-op client.
+            var list = PlayerTracker.Instance?.AllPlayerEntities;
+            if (list == null) return;
+            for (int i = 0; i < list.Count; i++)
             {
+                var e = list[i];
                 if (e == null || !e.isAttached || !e.StateIs<IPlayerState>()) continue;
                 string name = "";
                 try { name = e.GetState<IPlayerState>().name ?? ""; } catch { /* state not filled yet */ }

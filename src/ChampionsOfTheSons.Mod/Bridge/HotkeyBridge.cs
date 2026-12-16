@@ -25,7 +25,6 @@ internal static class HotkeyBridge
     }
 
     private static ItemHotkeyController? _controller;
-    private static float _nextSearch;
     private static readonly Dictionary<int, Texture?> Icons = new();
     private static readonly Dictionary<int, string> Names = new();
 
@@ -43,14 +42,8 @@ internal static class HotkeyBridge
         get
         {
             if (_controller != null) return _controller;
-            var inv = LocalPlayer.Inventory;
-            if (inv != null) _controller = inv.GetComponentInChildren<ItemHotkeyController>(true);
-            // The scene search is slow and the action bar asks for every slot every frame: retry it once a second at most.
-            if (_controller == null && Time.realtimeSinceStartup >= _nextSearch)
-            {
-                _nextSearch = Time.realtimeSinceStartup + 1f;
-                _controller = UnityEngine.Object.FindObjectOfType<ItemHotkeyController>();
-            }
+            // Recorded when the game enables it (COS-257: no scene or hierarchy search; the bar asks every frame).
+            _controller = GameObjectHooks.Hotkeys;
             return _controller;
         }
     }

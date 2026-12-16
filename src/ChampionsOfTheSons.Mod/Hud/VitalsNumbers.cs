@@ -16,7 +16,7 @@ internal sealed class VitalsNumbers
 {
     private HudCard _health = null!, _energy = null!;
     private VitalsGui? _gui;
-    private float _search, _timer;
+    private float _timer;
     private string _lastHealth = "", _lastEnergy = "";
 
     /// <summary>The texts shown now and where (self-test).</summary>
@@ -47,7 +47,6 @@ internal sealed class VitalsNumbers
     public void Clear()
     {
         _gui = null;
-        _search = 0;
         Placed = false;
         _health?.Hide();
         _energy?.Hide();
@@ -107,10 +106,7 @@ internal sealed class VitalsNumbers
     private bool Find()
     {
         if (_gui != null) return true;
-        _search -= 0.1f;
-        if (_search > 0) return false;
-        _search = 2f;
-        _gui = UnityEngine.Object.FindObjectOfType<VitalsGui>();
+        _gui = Bridge.GameObjectHooks.Vitals; // recorded when the game starts it (COS-257: no scene search)
         return _gui != null;
     }
 

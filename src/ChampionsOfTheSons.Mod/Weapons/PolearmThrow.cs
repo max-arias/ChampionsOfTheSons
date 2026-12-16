@@ -176,14 +176,22 @@ internal static class PolearmThrow
         _lastRot = _seen.rotation;
     }
 
+    // An Il2Cpp array: a managed Collider[] would be copied into the call and the results lost.
+    private static readonly Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Collider> Near = new(2048);
+    private static int? _mask;
+    private static int Mask => _mask ??= ~LayerMask.GetMask("Terrain", "Water");
+
     /// <summary>The game's spear projectile just thrown: the nearest live one to the player (looked up once per throw).</summary>
     private static Transform? FindProjectile()
     {
         Transform? best = null;
         float bestD = 12f;
         var from = LocalPlayer.Transform.position;
-        foreach (var rb in UnityEngine.Object.FindObjectsOfType<Rigidbody>())
+        // COS-257: the colliders within reach, not every Rigidbody in the scene.
+        int n = Physics.OverlapSphereNonAlloc(from, bestD, Near, Mask, QueryTriggerInteraction.Collide);
+        for (int i = 0; i < n; i++)
         {
+            var rb = Near[i] != null ? Near[i].attachedRigidbody : null;
             if (rb == null || !rb.gameObject.activeInHierarchy || !rb.name.Contains("SpearAmmoProjectile", StringComparison.Ordinal)) continue;
             float d = Vector3.Distance(rb.transform.position, from);
             if (d < bestD) { bestD = d; best = rb.transform; }
@@ -308,8 +316,11 @@ internal static class PolearmThrow
         Sons.Gameplay.PickUp? best = null;
         float bestD = tracked ? 6f : 60f;
         var from = tracked ? near : LocalPlayer.Transform.position;
-        foreach (var p in UnityEngine.Object.FindObjectsOfType<Sons.Gameplay.PickUp>())
+        // COS-257: the colliders within reach, not every pickup in the scene.
+        int n = Physics.OverlapSphereNonAlloc(from, bestD, Near, Mask, QueryTriggerInteraction.Collide);
+        for (int i = 0; i < n; i++)
         {
+            var p = Near[i] != null ? Near[i].GetComponentInParent<Sons.Gameplay.PickUp>() : null;
             if (p == null || !p.gameObject.activeInHierarchy || !p.name.Contains("SpearPickup", StringComparison.Ordinal)) continue;
             float d = Vector3.Distance(p.transform.position, from);
             if (d < bestD) { bestD = d; best = p; }

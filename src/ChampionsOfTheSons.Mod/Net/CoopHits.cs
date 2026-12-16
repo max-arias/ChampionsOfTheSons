@@ -151,7 +151,7 @@ public sealed class CoopHits : IModFeature
         try
         {
             if (_applyingEffect || !ForwardsToHost) return;
-            var runtime = EnemyRegistry.Live.FirstOrDefault(r => ReferenceEquals(r.Combat, state));
+            var runtime = EnemyRegistry.Of(state);
             ulong id = runtime == null ? 0 : EnemySyncFeature.NetIdOf(runtime.Actor);
             if (id == 0) return;
             CoopSession.SendToHost(new EnemyEffectNet(id, e.Kind, e.Source, (float)e.Amount, (float)e.Seconds, e.Dot));

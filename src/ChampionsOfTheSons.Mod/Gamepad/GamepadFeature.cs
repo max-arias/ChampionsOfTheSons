@@ -46,7 +46,15 @@ internal sealed class GamepadFeature : IModFeature
     /// <summary>The action bar pad action that ran last ("next_weapon", ...), for tests.</summary>
     internal static string LastBarAction { get; set; } = "";
 
-    internal static PadPanel? OpenPanel => _panels.FirstOrDefault(p => p.IsOpen());
+    /// <summary>The open panel, if any (a plain loop over the few panels: read several times a frame).</summary>
+    internal static PadPanel? OpenPanel
+    {
+        get
+        {
+            for (int i = 0; i < _panels.Count; i++) if (_panels[i].IsOpen()) return _panels[i];
+            return null;
+        }
+    }
 
     public void Init()
     {

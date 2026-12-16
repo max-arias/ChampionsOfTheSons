@@ -90,16 +90,19 @@ internal static class HeldWeapons
         return null;
     }
 
-    /// <summary>Weapons held by other players' bodies.</summary>
-    public static IEnumerable<Held> Remote() => All().Where(h => !IsUnderLocalPlayer(h.Holder));
-
-    private static IEnumerable<Held> All()
+    /// <summary>Weapons held by other players' bodies: searched under those bodies only (COS-257: was every
+    /// HeldItemIdentifier in memory, ~55 ms).</summary>
+    public static IEnumerable<Held> Remote()
     {
-        foreach (var id in Resources.FindObjectsOfTypeAll<HeldItemIdentifier>())
+        foreach (var body in Net.CoopBodies.All)
         {
-            if (id == null || !id.gameObject.activeInHierarchy) continue;
-            var kind = Classify(id._itemId);
-            if (kind != HeldKind.Other) yield return new Held(id.transform, id._itemId, kind);
+            if (body.Local || body.Root == null) continue;
+            foreach (var id in body.Root.GetComponentsInChildren<HeldItemIdentifier>(false))
+            {
+                if (id == null) continue;
+                var kind = Classify(id._itemId);
+                if (kind != HeldKind.Other) yield return new Held(id.transform, id._itemId, kind);
+            }
         }
     }
 
@@ -108,14 +111,5 @@ internal static class HeldWeapons
     {
         var held = Local();
         return held?.Holder.GetComponent<MeleeWeaponController>();
-    }
-
-    private static bool IsUnderLocalPlayer(Transform t)
-    {
-        var root = LocalPlayer.Transform;
-        if (root == null) return false;
-        for (var p = t; p != null; p = p.parent)
-            if (p == root) return true;
-        return false;
     }
 }

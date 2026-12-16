@@ -647,7 +647,7 @@ internal static class ProjectileDrop
     private static global::Ballistics.BallisticSettings? Settings()
     {
         if (_settings != null) return _settings;
-        var handler = UnityEngine.Object.FindObjectOfType<global::Ballistics.BulletHandler>();
+        var handler = global::Ballistics.BulletHandler.instance; // the game's singleton (COS-257: no scene search)
         _settings = handler != null ? handler.GetSettings() : null;
         return _settings;
     }
